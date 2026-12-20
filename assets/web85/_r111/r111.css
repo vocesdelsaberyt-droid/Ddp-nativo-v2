@@ -1,0 +1,81 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R111 · CSS — v14.47.0
+   1 · EL CAJÓN UN POCO MÁS ARRIBA (orden del Director: «sube toda
+       la pantalla un poco más arriba en el móvil, solo un poco»).
+   2 · EL MODO BLANCO Y NEGRO de la casa (gancho .fuego-bn).
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · EL CAJÓN, MÁS CERCA DEL CIELO ──────────────────────────
+   La cabeza del cajón (.dr-head) baja su aire superior de 18 px a
+   8 px; el listado seamless arranca 2 px más arriba (antes 10):
+   toda la pantalla sube UN POCO (~10 px), como se pidió — ni un
+   pelo más (las tarjetas siguen respirando debajo del buscador). */
+.dr-head { padding-top: 8px !important; }
+.dr-scroll.seamless { padding-top: 2px !important; }
+.dr-scroll { padding-top: 6px !important; }
+/* v14.47 · LA ESPECIFICIDAD JUSTA — el aire del r91/r92 (la barra
+   de estado + 18 px) ganaba a la ley simple: aquí el aire EXTRA
+   baja de 18 a 8 px con la MISMA especificidad (la barra de estado
+   se respeta; el margen de más, no). El cajón sube UN POCO, ni un
+   pelo más — como pidió el Director. */
+html.fp-native .f-anim-fade-up[data-r91="1"] .dr-head,
+html.fp-native .f-anim-fade-up[data-r92="1"] .dr-head {
+  padding-top: calc(var(--fuego-sat, 34px) + 8px) !important;
+}
+
+/* ── 2 · BLANCO Y NEGRO ──────────────────────────────────────────
+   Con .fuego-bn en el <html>, la casa entera vive en grises: la
+   home, el cajón, la búsqueda, las hojas y los ajustes. El filtro
+   vive en el <html> (un solo raster para todo el árbol — barato) y
+   respeta al tour, que ya nace oscuro de por sí. */
+html.fuego-bn body,
+html.fuego-bn .fp-stage,
+html.fuego-bn .f-screen {
+  filter: grayscale(1);
+}
+/* el propio <html> cuando la casa llena la pantalla (nativo) */
+html.fuego-bn.fp-native body { filter: grayscale(1); }
+
+/* ── 3b · BLANCO Y NEGRO — los chips y el permiso único ───────── */
+.r111-chips { display: flex; gap: 8px; }
+.r111-chip {
+  flex: 1; cursor: pointer; border: 1px solid rgba(255,213,102,.16);
+  background: rgba(255,213,102,.04); color: #8a857a;
+  font-family: inherit; font-size: 9px; font-weight: 800;
+  letter-spacing: 1.6px; padding: 9px 4px; border-radius: 10px;
+  transition: color .18s, border-color .18s, background .18s;
+}
+.r111-chip.on {
+  color: #FFD166; border-color: rgba(255,209,102,.8);
+  background: linear-gradient(150deg, rgba(255,181,61,.18), rgba(255,209,102,.07));
+  box-shadow: 0 0 14px rgba(255,181,61,.14);
+}
+.r111-bn-ayuda {
+  margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid rgba(255,90,60,.28);
+  background: rgba(224,66,27,.06);
+}
+.r111-bn-t {
+  font-size: 8px; font-weight: 900; letter-spacing: 2.2px;
+  color: #FF7A5C; margin-bottom: 6px;
+}
+.r111-bn-d, .r111-bn-d2 {
+  font-size: 9.5px; line-height: 1.5; color: #a09a8e;
+}
+.r111-bn-d2 { margin-top: 6px; }
+.r111-bn-cmd {
+  margin-top: 8px; padding: 9px 10px; border-radius: 8px;
+  background: #0d0d10; border: 1px solid rgba(255,213,102,.22);
+  font-family: 'JetBrainsMono', monospace; font-size: 8.5px;
+  color: #FFD166; word-break: break-all; cursor: pointer;
+  position: relative;
+}
+.r111-bn-cmd[data-copiado]::after {
+  content: 'COPIADO'; position: absolute; right: 8px; top: 6px;
+  font-size: 7px; letter-spacing: 1.5px; color: #7AC8FF;
+}
+.r111-ico-bn {
+  width: 17px; height: 17px; border-radius: 5px; flex: none;
+  background: linear-gradient(135deg, #d8d3c8 0%, #6f6a60 100%);
+}
+html.fuego-bn .r111-ico-bn { filter: none; }

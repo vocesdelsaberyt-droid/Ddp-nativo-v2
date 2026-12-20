@@ -1,0 +1,65 @@
+══════════════════════════════════════════════════════════════════
+GUÍA DE COMPILACIÓN Y FIRMA · DOPAMINE DETOX PHONE v17.2.0
+Para el propietario — SIN secretos en este archivo (el ZIP que se
+comparte no contiene claves: keys/ está en .gitignore del fuente y
+el keystore de RELEASE lo generas tú localmente).
+══════════════════════════════════════════════════════════════════
+
+0 · REQUISITOS
+   · Flutter SDK (la versión con la que ya compilaste v17: 3.35.x
+     con Dart 3.9 — cualquier ≥3.32 debería funcionar).
+   · JDK 17 y Android SDK con platforms;android-36.
+   · El ZIP descomprimido (DOPAMINE-DETOX-PHONE-v17.2.0…).
+
+1 · PREPARAR (una vez)
+   flutter pub get            (regenera local.properties y
+                               .flutter-plugins-dependencies)
+
+2 · APK DEBUG (pruebas en tu móvil — como siempre)
+   flutter build apk --debug
+   → build/app/outputs/flutter-apk/app-debug.apk
+   flutter install            (o adb install -r …)
+
+3 · AAB RELEASE PARA GOOGLE PLAY
+   3.1 · Genera TU upload key (UNA sola vez, guárdala para siempre):
+     keytool -genkey -v -keystore ~/fuego-upload.jks \
+       -alias upload -keyalg RSA -keysize 2048 -validity 10000
+     (apunta la contraseña en un gestor seguro; NUNCA la pegues en
+     chats ni la subas al repositorio).
+   3.2 · Crea android/key.properties (solo en TU máquina):
+     storePassword=TU_CONTRASEÑA
+     keyPassword=TU_CONTRASEÑA
+     keyAlias=upload
+     storeFile=/ruta/absoluta/a/fuego-upload.jks
+   3.3 · build.gradle ya está preparado (signingConfigs.release
+     lee key.properties si existe; minifyEnabled/R8 activo).
+   3.4 · Compila el bundle:
+     flutter build appbundle --release
+     → build/app/outputs/bundle/release/app-release.aab
+   3.5 · Al subirlo por primera vez, Play Console te ofrece PLAY
+     APP SIGNING (obligatorio para apps nuevas desde ago-2021):
+     déjalo ACTIVO — Google guarda la clave de firma final y tu
+     upload key firma cada subida. Nunca pierdas el .jks.
+
+4 · VERSIONADO PARA PUBLICAR
+   El pubspec.yaml ya dice 17.2.0+1702000 (versionName 17.2.0,
+   versionCode 1702000). Cada subida a Play necesita un versionCode
+   MAYOR: súbelo en pubspec (flutter usa ese número automáticamente).
+
+5 · ANTES DE ENVIAR A REVISIÓN (resumen — ver CHECKLIST)
+   · Política de privacidad alojada (borrador incluido).
+   · Data safety rellenado con el inventario incluido.
+   · Icono de Play 512×512 (incluido en assets-tienda/icono/).
+   · Declaración del permiso VPN y los permisos sensibles.
+   · Capturas de pantalla (mín. 4) y gráfico destacado.
+
+NOTAS DE COMPATIBILIDAD VERIFICADAS
+   · compileSdk/targetSdk 36 = política Play 2026 ✓
+     (developer.android.com/google/play/requirements/target-sdk:
+     «Starting August 31 2026: New apps and app updates must target
+     Android 16 (API level 36) or higher»).
+   · minSdk 24 (Android 7.0).
+   · AAB + Play App Signing: requisito para apps nuevas
+     (developer.android.com/guide/app-bundle: «From August 2021,
+     new apps are required to publish with the Android App Bundle»).
+   · El firmado DEBUG nunca vale para Play: usa tu upload key.

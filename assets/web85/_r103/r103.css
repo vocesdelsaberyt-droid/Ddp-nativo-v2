@@ -1,0 +1,26 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R103 · EL PRECIO DE VERDAD — la piel (v14.21.0)
+   La hoja es la de la v14.13: nada de su estética se toca.
+   Solo la llama que se paga (su sustituto del glifo) y la fila
+   del oro entre los pases.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── la llama que se paga (su sustituto del glifo) ─────────── */
+.fl-vida{display:inline-flex;align-items:flex-end;justify-content:center;flex:none}
+.pass-opt .cur .fl-vida{width:22px;height:30px;margin-right:3px}
+.pass-custom .pc-dial .cur .fl-vida{width:22px;height:30px;margin-right:3px}
+.pa-entrega-cost .fl-vida{width:22px;height:30px;margin-right:2px}
+
+/* ── LA FILA DEL ORO — TU MEDIDA entre los pases normales ──── */
+.r103-oro{position:relative;overflow:hidden;margin-top:12px;width:100%;display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:13px;border:.5px solid rgba(255,209,102,.36);background:rgba(255,209,102,.05);text-align:left;cursor:pointer}
+.r103-oro:after{content:"";position:absolute;inset:0;border-radius:13px;background:radial-gradient(75% 130% at 50% -30%,rgba(255,209,102,.16),rgba(255,209,102,0) 62%);animation:r103-oro-aliento 3.4s ease-in-out infinite;pointer-events:none}
+@keyframes r103-oro-aliento{0%,100%{opacity:.45}50%{opacity:1}}
+.r103-oro:active{transform:scale(.985)}
+.r103-oro-med{flex:none;color:var(--gold,#ffd166);display:flex;filter:drop-shadow(0 0 6px rgba(255,209,102,.45));animation:r103-oro-aliento 3.4s ease-in-out infinite}
+.r103-oro-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2.5px}
+.r103-oro-tx .t{font-size:11.5px;font-weight:600;letter-spacing:1.6px;color:var(--pearl,#e8e4d8);font-family:Sora,sans-serif}
+.r103-oro-tx .s{font-family:JetBrainsMono,monospace;font-size:7px;letter-spacing:.8px;color:var(--ink2,#8a8a8a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r103-oro-pill{flex:none;position:relative;overflow:hidden;font-family:JetBrainsMono,monospace;font-size:6.5px;font-weight:400;letter-spacing:1.1px;color:#FFD166;background:rgba(255,209,102,.13);border:.5px solid rgba(255,209,102,.42);border-radius:99px;padding:3.5px 7px}
+.r103-oro-pill:after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,236,180,.35),rgba(255,255,255,0));animation:r103-oro-brillo 3.4s ease-in-out infinite}
+@keyframes r103-oro-brillo{0%,55%,100%{left:-60%}80%{left:120%}}
+.r103-oro-go{flex:none;font-size:16px;font-weight:300;color:rgba(255,209,102,.75);line-height:1}

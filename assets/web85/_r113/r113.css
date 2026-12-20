@@ -1,0 +1,19 @@
+/* ═══ FUEGO R113 · LA CASA INVIOLABLE — v14.49.0 ═══
+   Orden del Director: «intento abrir el monje pulsando el fuego y
+   se me selecciona el número. Yo pensaba que eso en nativo no
+   pasaba». Pues en la casa TAMPOCO: nada de la home es texto
+   seleccionable — es un lanzador, no un documento. */
+.f-screen, .home-wrap, .home-top, .home-clock-col, .home-clock,
+.home-date, .home-fire-col, .home-flame-box, .home-fire-num,
+.home-divider, .home-anchor, .anchor-phrase, .anchor-streak,
+.home-apps, .home-dock26 {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+/* los campos de verdad (búsqueda, frases editables) siguen vivos */
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: auto !important;
+  user-select: auto !important;
+  -webkit-touch-callout: default !important;
+}

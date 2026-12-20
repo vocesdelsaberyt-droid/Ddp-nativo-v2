@@ -1,0 +1,37 @@
+═══ KEYS · SEGURIDAD DE FIRMA Y SECRETOS (v16.1.2) ═══
+
+QUÉ VIAJA EN EL PAQUETE DE FUENTES:
+- keys/keystore.properties.PLANTILLA  (plantilla, SIN valores)
+- keys/LEEME-SEGURIDAD.txt            (este archivo)
+
+QUÉ NO VIAJA (y cómo restaurarlo en tu build privada):
+1. fuego-release.keystore
+   → Cópialo de tu material original (está en los tres ZIP que tú
+     guardas: FUEGO-FUENTE-v15.7.0, v16.1.0-EDITABLE y KIT) a:
+       android/../keys/fuego-release.keystore  (keys/ de este proyecto)
+     o a  ~/.fuego/fuego-release.keystore
+2. keystore.properties  (storePassword / keyPassword / keyAlias)
+   → cp keystore.properties.PLANTILLA keystore.properties y rellena
+     las contraseñas (las tenías en el build.gradle original de tus
+     ZIPs; al estar expuestas, cámbialas si el keystore salió alguna
+     vez de tu entorno: se regeneran con keytool -storepasswd).
+3. assets/league.json  (supabaseUrl + anonKey de TU proyecto)
+   → Lo lee LA LIGA REAL (ligareal: liga_cache lo carga al boot).
+     Cópialos de tu ZIP v16.1.0-EDITABLE. ROTA la anon key en el
+     panel de Supabase (Settings → API) si salió de tu entorno.
+4. lib/services/supabase_service.dart  (_kSupabaseUrl/_kSupabaseAnonKey)
+   → Sistema DISTINTO del 3: el ALTAR DEL FUEGO (leaderboard v1.5.5).
+     Pega ahí TUS valores (o déjalos vacíos y usa sólo la Liga Real).
+   → El fuente v16.1.2 viaja con estas constantes VACÍAS.
+
+POR QUÉ: el paquete anterior llevaba el keystore de release, sus
+contraseñas EN CLARO en build.gradle, y las credenciales Supabase en
+league.json Y hardcodeadas en supabase_service.dart. Cualquier copia
+filtrada del paquete = firma de APKs en tu nombre + escritura en tu
+base de datos. Rotar y sacarlo del repo es la única cura real.
+
+NOTA sobre el historial git LOCAL: el commit BASE (44bc880) de la copia
+de trabajo aún contiene league.json con credenciales (es la foto
+histórica del material original). Ese historial NO viaja en el ZIP;
+si algún día quieres publicar el repo completo, púrgalo antes
+(git filter-repo o BFG) o empieza un historial limpio.

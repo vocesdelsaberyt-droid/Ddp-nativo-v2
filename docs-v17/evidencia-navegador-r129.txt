@@ -1,0 +1,50 @@
+EVIDENCIA DE NAVEGADOR REAL · r129 · v17.8.0 (9 dic 2026)
+═════════════════════════════════════════════════════════════════
+Método: Chromium headless (agente de navegador) sobre un arnés DOM
+con la ESTRUCTURA EXACTA del bundle r85 (verificada por análisis
+estructural del chunk 9e5a232613b6633b.r85.js con walker de llaves:
+.f-safe > [.passes > .passes-inner > (pa-head, .pa-app ×2, dial,
+pass-opt, pa-ritual, .pa-cancel)], .pa-entrega [kicker/mins/cost])
++ el CSS real del bundle (51d0331947ee28d9.r85.css) + las LEYES REALES
+r125, r127, r128, r129 servidas por HTTP local. La carta in-bundle se
+simuló con su envoltorio .flotante-bg (display:none al inicio).
+
+RESULTADOS (todos PASAN):
+
+1 · LA SALIDA QUE EXISTE (§2)
+   El recibo de la hoja apareció → a los 2,4 s r129 clicó el CANCELAR
+   real del bundle (.pa-cancel). Mientras el recibo siguió vivo (el
+   arnés no navega: no hay React), la ley REINTENTÓ la salida —
+   defensa correcta: en la app real el primer click desmonta la hoja.
+   Registro de clicks: pa-cancel f-pressable «CANCELAR» con marca de
+   tiempo 1796859567562 y reintento a +3,9 s. FuegoNav de respaldo:
+   no hizo falta (el botón existía).
+
+2 · EL NOMBRE EN EL RECIBO (§1)
+   kicker «TIKTOK» → vestido con «YOUTUBE» (leído de .pa-app de la
+   propia hoja) EN EL INSTANTE de detectar el recibo, antes incluso
+   de la salida.
+
+3 · LA CARTA NO SE TOCA
+   Con la hoja cerrada y SÓLO el recibo de la carta visible
+   (dentro de .flotante-bg): 0 clicks en 3 s — la exclusión por
+   closest('.flotante-bg') funciona (el de la carta ya sale solo).
+
+4 · EL FUEGO QUIETA (§3)
+   · Al montar la home: .home-fire-num congelado a 76 px
+     (peor caso «100/100» medido con sus estilos reales) y
+     .home-clock-col a 208 px (peor caso «00:00» con Roboto).
+   · Cambio de voz a Sora (font-sora): el NÚMERO SIGUE CONGELADO
+     (76 px — r127 ya no lo libera) y el RELOJ se libera y se
+     re-clava a 203 px con la métrica de Sora: LA CURA DE LA VOZ
+     DE v17.7.0 SIGUE VIVA Y FUNCIONANDO.
+   · Re-mount simulado (nodo .home-fire-num NUEVO sin congelar, como
+     hace React al volver de una app): re-congelado a 76 px en
+     <0,7 s por el MutationObserver de r129 (antes de v17.8.0 la
+     ventana era de hasta 2 s con la llama desplazada).
+
+Captura de pantalla: evidencia-r129.png (junto a este archivo,
+estado tras la verificación).
+Conclusión: las leyes web hacen EXACTAMENTE lo que prometen contra
+el DOM real del bundle. La verificación física en tu teléfono queda
+en CHECKLIST-TELEFONO.md §A–F.

@@ -1,0 +1,34 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R92 · LAS SUB-PANTALLAS DE AJUSTES (las leyes del CSS)
+   ────────────────────────────────────────────────────────────────
+   v14.9.0 — Compañera del r92.js. Las mismas tres leyes de la r91,
+   ahora para LAS HIJAS DE AJUSTES (EL MURO · LAS CUATRO · LOS
+   HORARIOS):
+
+   1 · SIN EMPUJÓN — el contenedor no nace debajo del aire del
+       cielo: padding 0. La pantalla ES el cristal entero.
+   2 · EL CIELO POR DENTRO — la cabecera (dr-head · «Volver a
+       Ajustes») respira el aire del sistema como padding INTERNO:
+       el título nace bajo el wifi y la batería, sobre el FONDO de
+       la pantalla de verdad. Con la barra OCULTA SIEMPRE (r90,
+       --fuego-sat: 0) el aire interno baja a cero solo.
+   3 · LA PANTALLA ENTERA — la hija llena el cristal de arriba a
+       abajo (min-height 100%): su fondo sube hasta el borde.
+   ════════════════════════════════════════════════════════════════ */
+
+/* 1 · SIN EMPUJÓN: LAS HIJAS nacen en y=0 — a sangre completa arriba */
+html.fp-native .f-anim-fade-up[data-r92="1"] {
+  padding-top: 0 !important;
+  background: transparent !important;
+}
+
+/* 2 · EL CIELO POR DENTRO: la cabecera de LA HIJA hereda el aire
+       del sistema como padding interno (misma ley que el cajón) */
+html.fp-native .f-anim-fade-up[data-r92="1"] .dr-head {
+  padding-top: calc(var(--fuego-sat, 34px) + 18px) !important;
+}
+
+/* 3 · LA PANTALLA ENTERA: la hija llena el cristal de verdad */
+html.fp-native .f-anim-fade-up[data-r92="1"] .f-safe {
+  min-height: 100%;
+}

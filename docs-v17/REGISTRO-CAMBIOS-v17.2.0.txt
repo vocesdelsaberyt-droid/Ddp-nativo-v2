@@ -1,0 +1,152 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.2.0 · ESTABILIZACIÓN DEFINITIVA + PLAY
+Base: DOPAMINE-DETOX-PHONE-v17.1.0-FUENTE-CORREGIDO.zip
+      (SHA-256 a78c152658a65adf9f25cb33eb80293931ca620be532f1bfab056541faf8a7a3)
+══════════════════════════════════════════════════════════════════
+
+1 · LAS TRES EXCEPCIONES — UNA SOLA CAUSA RAÍZ (A + B + C)
+──────────────────────────────────────────────────────────────────
+  Error A: framework.dart:6417 «check that it really is our descendant»
+  Error B: «This widget has been unmounted, so the State no longer
+            has a context»
+  Error C: «A RenderFlex was mutated in _RenderLayoutBuilder.
+            performLayout»
+CAUSA RAÍZ (código): lib/ligareal/boot.dart, _Home.build — los DOS
+  MediaQuery.paddingOf(context) se leían DENTRO del builder del
+  LayoutBuilder (que ejecuta en plena FASE DE LAYOUT): registrar
+  dependencias de ASPECTOS de MediaQuery durante el layout corrompe
+  la contabilidad de dependencias del InheritedModel. Cuando los
+  insets cambian (teclado animándose —la captura del cajón lo trae
+  abierto—, o _aplicarInmersivo() en cada RESUME del launcher, que
+  re-esconde barras), la auditoría de dependientes encuentra
+  elementos con cadenas de padres a medio actualizar → los tres
+  mensajes son la MISMA corrupción vista desde tres asserts.
+  EXPLICACIÓN DEL SÍNTOMA DEL DUEÑO: «como launcher sale roja, desde
+  Recientes funciona» — al entrar como launcher tras otra app,
+  _aplicarInmersivo() CAMBIA los insets (barras se re-esconden) y
+  dispara la bomba; desde Recientes los insets ya estaban asentados.
+CORRECCIÓN: los paddings se leen en BUILD (antes del LayoutBuilder)
+  y el builder sólo RECIBE números. La dependencia vive en su fase
+  legítima. Mismo lienzo 371×829, mismo escalado, cero cambios
+  visuales.
+ARCHIVO: lib/ligareal/boot.dart (sólo _Home.build).
+NOTA: las 4 correcciones v17.1.0 de post-frames/context-tras-await
+  siguen siendo correctas (defensa en profundidad contra B).
+
+2 · EL «52» FILTRADO AL CAJÓN (§5) + OVERFLOW 0.913 px (§6)
+──────────────────────────────────────────────────────────────────
+CAUSA RAÍZ: la cadena de commit de los vuelos de recompensa
+  (BrasaFlight = la hora del monje, CosechaCinematica, el vuelo de
+  la resistencia) era UNA flecha sin blindaje: un pago colgado (un
+  runJavaScript al WebView ocupado) o una excepción dejaban el
+  rodillo kBonusOdometer ACTIVO para siempre — el proxy pintaba el
+  número congelado (52) ENCIMA de cualquier vista de la casa
+  (cajón incluido), y su Row desbordaba el rect del dígito 0.913 px
+  (métricas Bebas de Flutter ≠ métricas del «.n» del web — verificado
+  contra la fuente oficial de Flutter: la etiqueta blanca con texto
+  0xFF900000 rotada es el indicador de overflow).
+CORRECCIONES (4 capas):
+  · lib/casa/brasa.dart + cosecha.dart + wall_resist_flight.dart +
+    ddp_bonus_flight.dart — commits con try/catch + techo de 8 s +
+    finally: el rodillo se apaga SIEMPRE (el relevo honrado sigue
+    mandando en el camino normal, que dura milisegundos).
+  · lib/casa/casa_tour.dart — EL TECHO DEL CONGELADO: si el rodillo
+    lleva congelado >6 s (el relevo está diseñado para ≤1.6 s), el
+    proxy se libera a sí mismo. Ningún camino (ni los desconocidos)
+    puede dejar el número pegado.
+  · casa_tour.dart — FittedBox(scaleDown) en el rodillo y el
+    congelado: la franja de overflow es IMPOSIBLE (idéntico cuando
+    cabe; 0.08 % menor si no).
+  · La píldora «45» de la cabecera del temporizador: la cabecera
+    v17.1 ya no la trae (hogata + TEMPORIZADOR + X). El dueño
+    autorizó eliminarla si no aporta — no aporta.
+
+3 · TEMPORIZADOR: RENDIMIENTO TÁCTIL (§3)
+──────────────────────────────────────────────────────────────────
+ARCHIVO: assets/brasas/.../2pfrz-5-gxg1l.js (node --check OK).
+  · VIBRACIÓN CON COMPUERTA 80 ms: cada minuto cruzado en el dial
+    hacía una llamada AL PUENTE NATIVO (navigator.vibrate → Kotlin
+    → Vibrator). Un arrastre de 90 minutos = decenas de llamadas al
+    Vibrator por segundo = la lentitud del dueño. El tick háptico a
+    ~12 Hz se siente igual (el teléfono no puede vibrar más rápido
+    de forma distinguible).
+  · RECT DEL DIAL CACHEADO: getBoundingClientRect en CADA
+    pointer-move fuerza un reflow. El dial no cambia de tamaño
+    durante el gesto: se cachea (validado con offsetWidth/Height,
+    baratos) y el arrastre deja de leer layout.
+  · El resto del camino del gesto ya era sano: el estado sólo
+    cambia al cruzar un minuto entero (React hace bail-out), no hay
+    llamadas a Flutter por movimiento, el número ya va a 500 ms
+    (v17.1) y el anillo interpola con transition CSS de 400 ms.
+  · LLAMA (§3.4): mantiene el asset/identidad de la casa (rR, la
+    misma del selector), fija en las 12 (v17.1). El mapeo dinámico
+    al nivel 1-100 real requiere un puente de datos casa→navegante:
+    PROPUESTO y documentado (v17.3) — no inventado.
+
+4 · PESTAÑEO DEL CANDADO DE PERMISOS DE LA LIGA (§4.1)
+──────────────────────────────────────────────────────────────────
+ARCHIVO: lib/screens/liga_screen.dart
+CAUSA: _velaEscudos nacía TRUE (fail-closed v16.2.1) y la consulta
+  asíncrona la retiraba → fracción de candado en cada entrada.
+CORRECCIÓN: LA MEMORIA DEL ÚLTIMO VERIFICADO — la vela nace del
+  último resultado REAL de la sesión (verificado antes): con
+  escudos concedidos, la Liga aparece DIRECTO y la reverificación
+  asíncrona sigue (cada entrada y cada resume). Primera entrada de
+  la sesión o último verificado negado → vela (fail-closed
+  INTACTO: nunca se pinta «concedido» sin un verificado real).
+
+5 · «PRÓXIMAMENTE» DEL CAJÓN (§8)
+──────────────────────────────────────────────────────────────────
+ARCHIVO: assets/web85/.../9e5a232613b6633b.r85.js (node --check OK).
+  La hoja de pases ocultaba «A TU MEDIDA» a los no-premium sin
+  explicación. Ahora muestra la fila «A TU MEDIDA · PRÓXIMAMENTE ·
+  1-30 MIN · PREMIUM» (clases del canon: pass-opt/tu) con toast al
+  tocar: qué es, qué traerá y qué dosis hay hoy. Sin falsa
+  disponibilidad, sin urgencia.
+
+6 · NUEVO ICONO OFICIAL (§10)
+──────────────────────────────────────────────────────────────────
+  Concepto del dueño: la respiración del peaje en su exhalación +
+  la llama al 85 %. Tres anillos que se abren y desvanecen al
+  ascender (jerarquía de grosor/alfa = la exhalación) + la llama de
+  la casa (misma paleta y silueta, escala de la ley 0.78+0.30·0.85).
+  · XMLs vectoriales: foreground (anillos+llama), background
+    (negro volcánico + halo radial), monochrome (forma completa
+    para iconos temáticos Android 13+). Zona segura 66×66 respetada.
+  · PNGs: mipmap 48/72/96/144/192 + round; Play Store 512; preview
+    1024. Todo en android/res + assets-tienda/icono/.
+  · Verificado con visión (composición legible, nada roto).
+
+7 · PREPARACIÓN GOOGLE PLAY (§14)
+──────────────────────────────────────────────────────────────────
+  assets-tienda/: FICHA-GOOGLE-PLAY (textos), POLITICA-PRIVACIDAD-
+  BORRADOR (inventario real), DATA-SAFETY-INVENTARIO, GUIA-
+  COMPILACION-Y-FIRMA (APK debug + AAB release + Play App Signing,
+  sin secretos), CHECKLIST-PUBLICACION (estados ✓/△/pendiente/Google).
+  Verificado con fuentes oficiales: targetSdk 36 ya cumplido
+  (política 31-ago-2026); AAB + Play App Signing obligatorios para
+  apps nuevas. Materiales que faltan: capturas, gráfico destacado,
+  URL de privacidad alojada, clasificación IARC, cuenta de
+  desarrollador.
+
+8 · AUDITORÍA FUNCIONAL + DIAGRAMAS (§7)
+──────────────────────────────────────────────────────────────────
+  Auditoría con evidencia archivo:línea (10 rutas de entrada,
+  cuarto intento, respiración 45 s, minuto pagado 60 s, sangre con
+  sus 6 veredictos, anti-duplicación, recuperación tras proceso
+  muerto). Diagramas: download/diagramas-v172/ (ciclo del pase,
+  rutas de entrada, compartir). Excepciones honestas documentadas:
+  RemoteInput sin detección; camino muerto PASS_WALL_REQUEST;
+  compartir = diseño aprobable pendiente de decisión del dueño.
+
+9 · VALIDACIÓN EJECUTADA (limitaciones honestas)
+──────────────────────────────────────────────────────────────────
+  · node --check en los DOS chunks parcheados (brasas + r85): exit 0.
+  · Cada reemplazo web con unicidad exacta (aborta si ≠1 aparición).
+  · Balance de llaves/paréntesis idéntico al original en todos los
+    Dart editados.
+  · flutter analyze / test NO ejecutados (sin SDK en este entorno):
+    las 7 modificaciones Dart son locales y de patrones del propio
+    proyecto. Compilación y pruebas en el móvil: el dueño.
+  · Icono verificado con el modelo de visión; diagramas verificados.
+  · Diff completo entrada a entrada contra v17.1.0 (ver informe G).

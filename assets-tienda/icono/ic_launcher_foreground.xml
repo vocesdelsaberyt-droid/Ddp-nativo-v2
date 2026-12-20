@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v17.2.0 · LA RESPIRACIÓN DEL PEAJE (icono oficial) — el cuarto
+     intento capturado en su EXHALACIÓN: tres anillos que se abren y
+     desvanecen al ascender, y la llama de la casa al 85 % de la ley
+     de fuego (0.78+0.30·0.85 ≈ plena) alzándose entre ellos.
+     Zona segura 66×66dp (caja 21..87) respetada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Anillo de exhalación · r=15dp -->
+    <path android:strokeColor="#FFB53DF2" android:strokeWidth="1.8"
+        android:fillColor="#00000000"
+        android:pathData="M61.73,49.14 A15.00,15.00 0 1 1 46.27,49.14"/>
+    <!-- Anillo de exhalación · r=22dp -->
+    <path android:strokeColor="#FFB53D8C" android:strokeWidth="1.3"
+        android:fillColor="#00000000"
+        android:pathData="M65.33,43.14 A22.00,22.00 0 1 1 42.67,43.14"/>
+    <!-- Anillo de exhalación · r=29dp -->
+    <path android:strokeColor="#FFD16647" android:strokeWidth="0.9"
+        android:fillColor="#00000000"
+        android:pathData="M68.94,37.14 A29.00,29.00 0 1 1 39.06,37.14"/>
+    <!-- Llama exterior · ámbar de casa (85 % de intensidad) -->
+    <path android:fillColor="#FFB53D" android:pathData="M54,28 C61,39.5 69,45.5 69,58 C69,73 62.5,81 54,81 C45.5,81 39,73 39,58 C39,45.5 47,39.5 54,28 Z"/>
+    <!-- Llama interior · oro -->
+    <path android:fillColor="#FFD166" android:pathData="M54,47 C57.8,53.8 62.5,56.8 62.5,63.5 C62.5,72 58,77.5 54,77.5 C50,77.5 45.5,72 45.5,63.5 C45.5,56.8 50.2,53.8 54,47 Z"/>
+    <!-- La brasa · núcleo crema (el origen de la respiración) -->
+    <path android:fillColor="#FFF3D9" android:pathData="M49.2,66.2 a4.8,4.8 0 1,0 9.6,0 a4.8,4.8 0 1,0 -9.6,0 Z"/>
+</vector>

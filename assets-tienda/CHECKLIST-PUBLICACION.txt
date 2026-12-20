@@ -1,0 +1,59 @@
+══════════════════════════════════════════════════════════════════
+CHECKLIST DE PUBLICACIÓN · DE CÓDIGO A GOOGLE PLAY (v17.2.0)
+Estados: [✓] listo en esta entrega · [△] lo genera el dueño al
+compilar · [ ] pendiente del propietario · [G] sujeto a Google.
+══════════════════════════════════════════════════════════════════
+
+A · PROYECTO (estado en v17.2.0)
+  [✓] compileSdk 36 / targetSdk 36 / minSdk 24 — política API 2026.
+  [✓] applicationId com.fuego.launcher (estable; NO cambiar).
+  [✓] Icono adaptativo nuevo (fondo/foreground/monocromo) + PNGs
+      legacy por densidad + Play 512 (assets-tienda/icono/).
+  [✓] minifyEnabled/R8 en release.
+  [✓] versionCode/versionName por pubspec (17.2.0+1702000).
+  [✓] Sin claves ni keystore en el ZIP (keys/ fuera; guía de firma
+      incluida sin secretos).
+  [△] AAB release: el dueño lo genera (guía paso 3).
+  [ ] BORRAR el permiso WRITE_SECURE_SETTINGS antes de enviar a
+      Play si la revisión lo objeta (la app NO lo necesita para
+      funcionar: el grayscale es ColorFiltered; es un resto para
+      instalaciones ADB locales). Decisión del dueño: mantenerlo
+      (sideload) o quitarlo (Play) — documentado, no cambiado
+      silenciosamente.
+
+B · FICHA DE TIENDA
+  [✓] Textos (nombre, subtítulo, breve, completa) — FICHA-…txt.
+  [✓] Icono 512×512.
+  [ ] 4–8 capturas de pantalla (hacerlas en el móvil del dueño).
+  [ ] Gráfico destacado 1024×500 (diseño propuesto en la ficha).
+  [ ] Categoría y etiquetas.
+  [G] Clasificación de contenido (cuestionario IARC).
+  [ ] URL de soporte y email de contacto.
+
+C · PRIVACIDAD Y CUMPLIMIENTO
+  [✓] Inventario Data safety (verificado contra el código).
+  [✓] Política de privacidad en borrador (honesto, sin colecciones
+      inventadas ni ocultas).
+  [ ] Alojar la política en URL pública (obligatorio).
+  [G] Declaración del servicio VPN (BIND_VPN_SERVICE) en Console.
+  [G] Notas de revisión para permisos sensibles (usage stats +
+      overlay): texto propuesto en la política §4.
+  [G] Play App Signing: aceptar en la primera subida del AAB.
+
+D · CUENTA Y LEGAL
+  [ ] Cuenta de desarrollador (25 USD, verificación de identidad;
+      para organizaciones: D-U-N-S).
+  [ ] Datos fiscales/bancarios si habrá venta (la app es gratuita:
+      no aplica facturación — sin IAP ni suscripciones).
+  [ ] Cumplir 14 días de prueba interna recomendada antes de
+      producción (buena práctica Play).
+
+E · BLOQUEOS CONOCIDOS (honestidad)
+  · Ninguno técnico bloqueante detectado para el AAB.
+  · WRITE_SECURE_SETTINGS: ver A — decisión documentada.
+  · La revisión de Google puede pedir contexto del uso de
+    PACKAGE_USAGE_STATS + SYSTEM_ALERT_WINDOW + VPN: responder con
+    la sección 4 de la política (autocontrol del propio usuario).
+  · Apps tipo «launcher/digital wellbeing» pasan revisión humana:
+    preparar el vídeo de demostración si lo piden (Acceso a la
+    revisión → instrucciones para el revisor).

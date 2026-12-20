@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""PARIDAD DOM — la casa nativa contra el DOM web85 medido a 360×800.
+
+Uso: comparar_dom.py <captura.xml> <salida.json>
+
+El emulador corre a 1080×2400 @480dpi = 360×800dp = 3 px/dp. El script lee
+las cajas de uiautomator (testTagsAsResourceId) y las compara con las
+medidas del DOM (HomeMetrics.kt, Playwright/Chromium @360×800 DPR3).
+Tolerancia: 3dp (9px) — el redondeo de uiautomator y las cajas de texto.
+Falla (exit 1) si la frase pisa la foto, si la cuarta fila se cae del dock
+o si la fecha y 45/100 no comparten línea base.
+"""
+import json
+import re
+import sys
+
+PXDP = 3.0
+TOL_DP = 3.0
+
+
+def bounds(path: str, rid: str):
+    t = open(path, encoding="utf-8", errors="replace").read()
+    m = re.search(
+        r'<node[^>]*resource-id="' + re.escape(rid) + r'"[^>]*'
+        r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t
+    )
+    if not m:
+        return None
+    x1, y1, x2, y2 = map(int, m.groups())
+    return {"x": x1 / PXDP, "y": y1 / PXDP, "w": (x2 - x1) / PXDP, "h": (y2 - y1) / PXDP,
+            "bottom": y2 / PXDP, "right": x2 / PXDP}
+
+
+def text_bounds(path: str, text: str):
+    t = open(path, encoding="utf-8", errors="replace").read()
+    # el texto exacto (no contiene): la fecha completa o la cifra
+    pat = (r'<node[^>]*text="' + re.escape(text) + r'"[^>]*'
+           r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+    m = re.search(pat, t)
+    if not m:
+        return None
+    x1, y1, x2, y2 = map(int, m.groups())
+    return {"x": x1 / PXDP, "y": y1 / PXDP, "w": (x2 - x1) / PXDP, "h": (y2 - y1) / PXDP,
+            "bottom": y2 / PXDP, "right": x2 / PXDP}
+
+
+def date_bounds(path: str):
+    t = open(path, encoding="utf-8", errors="replace").read()
+    # la fecha de la casa: MAYÚSCULAS, «DÍA, N DE MES»
+    for m in re.finditer(
+        r'<node[^>]*text="([A-ZÁÉÍÓÚÜÑ]+, \d+ DE [A-ZÁÉÍÓÚÜÑ]+)"[^>]*'
+        r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t
+    ):
+        x1, y1, x2, y2 = map(int, m.groups()[1:])
+        return {"text": m.group(1), "y": y1 / PXDP, "bottom": y2 / PXDP,
+                "x": x1 / PXDP, "w": (x2 - x1) / PXDP, "h": (y2 - y1) / PXDP}
+    return None
+
+
+def close(a, b, tol=TOL_DP):
+    return abs(a - b) <= tol
+
+
+def main():
+    path, out = sys.argv[1], sys.argv[2]
+    checks = []
+
+    def check(name, ok, detail):
+        checks.append({"name": name, "ok": bool(ok), "detail": detail})
+
+    photo = bounds(path, "anchor-photo")
+    phrase = bounds(path, "anchor-phrase")
+    dock = bounds(path, "home-dock")
+    rows = [bounds(path, f"home-app-row-{i}") for i in range(4)]
+    date = date_bounds(path)
+    num = text_bounds(path, "45")
+
+    check("foto_existe", photo is not None, photo)
+    check("frase_existe", phrase is not None, phrase)
+    check("dock_existe", dock is not None, dock)
+    check("cuatro_filas_existen", all(r is not None for r in rows), [r is not None for r in rows])
+
+    if photo and phrase:
+        check(
+            "frase_debajo_de_la_foto",
+            phrase["y"] >= photo["bottom"] - TOL_DP,
+            f"frase.top={phrase['y']:.1f}dp · foto.bottom={photo['bottom']:.1f}dp",
+        )
+        check(
+            "hueco_de_frase_reservado",
+            close(phrase["h"], 68.41, 4.0),
+            f"frase.h={phrase['h']:.1f}dp (esperado 68.41)",
+        )
+        check(
+            "foto_330x291",
+            close(photo["w"], 330.7, 4.0) and close(photo["h"], 291.47, 4.0),
+            f"foto={photo['w']:.1f}x{photo['h']:.1f}dp (esperado 330.7x291.47)",
+        )
+    if rows[3] and dock:
+        check(
+            "cuarta_fila_sobre_el_dock",
+            rows[3]["bottom"] <= dock["y"] + TOL_DP,
+            f"fila4.bottom={rows[3]['bottom']:.1f}dp · dock.top={dock['y']:.1f}dp",
+        )
+    for i, r in enumerate(rows):
+        if r:
+            check(
+                f"fila_{i + 1}_46_47",
+                close(r["h"], 46.47, 4.0),
+                f"fila{i + 1}.h={r['h']:.1f}dp (esperado 46.47)",
+            )
+    if date and num:
+        check(
+            "fecha_y_numero_misma_linea",
+            abs(date["bottom"] - num["bottom"]) <= TOL_DP,
+            f"fecha.bottom={date['bottom']:.1f}dp · 45.bottom={num['bottom']:.1f}dp",
+        )
+
+    ok = all(c["ok"] for c in checks)
+    report = {"captura": path, "px_por_dp": PXDP, "tolerancia_dp": TOL_DP,
+              "ok": ok, "checks": checks}
+    json.dump(report, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    for c in checks:
+        print(("PASS " if c["ok"] else "FAIL ") + c["name"] + " · " + str(c["detail"]))
+    print("DOM PARIDAD:", "PASS" if ok else "FAIL")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

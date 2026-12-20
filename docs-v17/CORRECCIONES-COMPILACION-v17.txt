@@ -1,0 +1,103 @@
+══════════════════════════════════════════════════════════════════
+CORRECCIONES DE COMPILACIÓN · v17.0.0 — FUENTE CORREGIDO
+Base: DOPAMINE-DETOX-PHONE-FUENTE-v17.0.0-FASE5-7.zip
+      (SHA-256 acf84982973e4ad7f8f33d5712164c7ab9ec2c45f1c9b320e7591ec83b3051be)
+Motivo: 4 errores de :app:compileDebugKotlin en la compilación real
+del dueño (flutter build apk --debug). El código Kotlin nunca había
+pasado por un compilador (fase 5-7 documentó el bloqueo del sandbox
+por el NDK).
+══════════════════════════════════════════════════════════════════
+
+LOS 4 ERRORES DE COMPILACIÓN (corregidos)
+
+1) NaveganteActivity.kt:1507-1508 — «Argument type mismatch:
+   actual type is 'Float', but 'Int' was expected» (×2).
+   CAUSA RAÍZ: `dp(40f)` resuelve la sobrecarga `fun dp(v: Float):
+   Float` (Float) y `Int.coerceAtLeast(...)` exige Int.
+   CORRECCIÓN: `dp(40)` / `dp(20)` — la sobrecarga
+   `fun dp(v: Int): Int = dp(v.toFloat()).toInt()` produce EXACTO el
+   mismo píxel (misma llamada a TypedValue.applyDimension + el mismo
+   toInt() que usa todo el archivo: dp(88)/dp(79) en la línea 1491).
+   El CLAMP anti-phishing (F4.2 P2) conserva sus valores 40dp/20dp
+   y su semántica íntegra. Cero pérdida de precisión frente al canon
+   del archivo.
+
+2) PeajeAlarmReceiver.kt:236 — «Only safe (?.) or non-null asserted
+   (!!.) calls allowed on nullable receiver String?».
+   CAUSA RAÍZ: SharedPreferences.getString declara retorno String?
+   en Kotlin (firma Java @Nullable); `.isNotEmpty()` directo no
+   compila.
+   CORRECCIÓN: `if (!sp.getString("sangre_result", "").isNullOrEmpty())
+   return` — tabla de decisión idéntica a la intención original:
+   null/vacío → sigue (no hay veredicto); no vacío → retorna (un
+   resultado ya escrito es la verdad final). Sin `!!`. Idempotencia
+   de la alarma 7778 y cierre de huérfanas intactos.
+
+3) SangreOverlay.kt:483 — mismo error y misma causa (String?).
+   CORRECCIÓN: `if (!sp.getString("sangre_result", "").isNullOrEmpty())
+   return false` — la regla E (D-2, F4.2) «el PRIMER veredicto es la
+   verdad» queda exactamente como estaba: sólo escribe si no hay
+   veredicto previo. Temporizadores, vigías y estados intactos.
+
+DEFECTO ADICIONAL ENCONTRADO EN EL BARRIDO (corregido)
+
+4) NaveganteActivity.kt:667-669 — `naveEnPantalla = true` TRIPlicado
+   (artefacto de codemod). Idempotente en ejecución, pero código
+   duplicado real. Reducido a UNA línea (valor y comentario
+   idénticos). Cero cambio de comportamiento.
+
+EXCLUSIONES DEL ZIP (se regeneran solas en la máquina del dueño)
+
+· android/local.properties — llevaba rutas del sandbox
+  (/tmp/fwork/…): `flutter build` lo reescribe con las rutas locales.
+· .flutter-plugins-dependencies — archivo GENERADO («do not check
+  into version control») con rutas /tmp/fwork/pubcache: lo reescribe
+  `flutter pub get`.
+· android/.gradle/ y android/build/ — cachés/lockfiles de Gradle del
+  sandbox (236K+156K): se recrean al compilar.
+El RESTO del fuente viaja ÍNTEGRO (código, tests, assets, sql, keys,
+wrapper de Gradle, pubspec.yaml + pubspec.lock).
+
+AUDITORÍA ADICIONAL REALIZADA (sin más defectos de compilación)
+
+· Barrido nullable: llamadas a miembros sobre resultados/variables
+  String? en los 33 archivos Kotlin — sólo los 2 casos corregidos;
+  los 18 usos con elvis `?: ""` o smart-cast `if (x != null)` son
+  correctos.
+· Barrido Float/Int: todos los sitios dp()/coerce*/setPadding/
+  setMargins/coerceIn de los 33 archivos — cada archivo usa su
+  sobrecarga coherente (SangreOverlay.dp devuelve Int; PaseFlotante/
+  NavUi/FuegoBrand devuelven Float con .toInt() en contexto Int).
+· Los 14 usos de `!!` del proyecto: todos siguen el patrón
+  asignación-inmediata-previa o guarda nula previa (compilan y son
+  seguros en ejecución). Sin cambios.
+· Referencias cruzadas entre clases del proyecto (FireState.*,
+  MuroService.P/PFg, NavegantePrefs.*, EscudoDns.*, guardian…):
+  todos los símbolos existen.
+· AndroidManifest: los 10 componentes declarados existen en Kotlin;
+  recursos referenciados (@style/Theme.Fuego, @mipmap/ic_launcher,
+  @mipmap/ic_navegante, @xml/file_paths + iconos adaptativos):
+  presentes en res/. Las 3 referencias R.* del Kotlin son recursos
+  del framework (android.R.drawable.*).
+· Canales Dart↔Kotlin: contrato completo. Nota documentada (sin
+  impacto): el canal Dart 'com.fuego.launcher/peaje_callback'
+  (audio_fade_service) es código legado sin invocador Kotlin desde
+  v5.2.0 «LA DEMOCIÓN» — la contabilidad del peaje vive hoy en
+  PEAJE_ALARM_FIRED + enqueuePeajeExit + sync_queue.
+· Dependencias: pubspec.lock (110 paquetes) alineado con
+  pubspec.yaml (Dart 3.9.2 / Flutter 3.35.x). Los mensajes
+  «Changed 5 dependencies!» y «54 packages have newer versions» del
+  terminal del dueño son INFORMATIVOS, no errores (su build resolvió
+  dependencias y llegó a :app:compileDebugKotlin).
+
+VALIDACIÓN (limitaciones honestas)
+
+Sin SDK de Flutter/Android en este entorno (y con la prohibición
+expresa de instalarlos o descargar dependencias masivas), NO se ha
+podido ejecutar: flutter analyze, dart format, flutter test ni
+:app:compileDebugKotlin. La validación realizada es estática:
+análisis por patrones, verificación cruzada de símbolos, diff exhaustivo contra el
+original (sólo cambian 4 líneas corregidas + 2 duplicadas eliminadas,
+en 3 archivos) y revisión manual de las causas raíz. El código Dart
+NO se ha tocado: es el mismo que en la fase 5-7 pasó
+flutter analyze (0 errores) y la suite de 790 tests (verde).

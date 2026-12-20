@@ -1,0 +1,28 @@
+/* ═══════════════════════════════════════════════════════════════
+   FUEGO R106 · CSS — la fila de la simulación (temporal), vestida
+   como una fila más de AJUSTES con su brasa propia y su sello
+   TEMPORAL en ámbar tenue.
+   ═══════════════════════════════════════════════════════════════ */
+.r106-sim .r106-ico {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #ffd9a0 0%, #ff8a1f 55%, #ff8a1f00 100%);
+  box-shadow: 0 0 10px #ff8a1f66;
+  animation: r106-brasa 2.6s ease-in-out infinite;
+}
+@keyframes r106-brasa {
+  0%, 100% { opacity: .75; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+.r106-sim .r106-tag {
+  font-family: Sora;
+  font-size: 7.5px;
+  letter-spacing: 1.6px;
+  color: #ffb53db3;
+  border: .5px solid #ffb53d3d;
+  border-radius: 3px;
+  padding: 3px 6px;
+  white-space: nowrap;
+}

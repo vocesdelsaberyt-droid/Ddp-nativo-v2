@@ -1,0 +1,11 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R109 · LA FOTO FIRME — el vestido
+   Las imgs del ancla no se desvanecen ni titilan: cuando la home
+   re-nace, la foto ya está puesta (el decodificador va caliente).
+   ════════════════════════════════════════════════════════════════ */
+
+.anchor-mat img,
+.anchor-photo img {
+  transition: none !important;
+  animation: none !important;
+}

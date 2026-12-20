@@ -1,0 +1,152 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.1.0 · FASE DE ESTABILIZACIÓN
+Base: DOPAMINE-DETOX-PHONE-v17.0.0-FUENTE-CORREGIDO.zip
+      (SHA-256 ae94a63416535ff6813d84c69b28b3f68dcbc0b5725cc309043749813ead0000)
+Motivo: errores de EJECUCIÓN detectados por el dueño usando la app
+como launcher predeterminado (3 capturas reales del dispositivo).
+══════════════════════════════════════════════════════════════════
+
+1 · ERROR A · LA EXCEPCIÓN DEL LIGA (aserción de framework)
+──────────────────────────────────────────────────────────────────
+  'package:flutter/src/widgets/framework.dart':
+  Failed assertion: '_elements.contains(element)': is not true.
+CAUSA RAÍZ: el pager del shell de la Liga (_SlotVivo, shell.dart)
+  alternaba Offstage ↔ Transform.translate al cruzar el umbral
+  «visible» (|i - pos| < 1.9) DURANTE el swipe entre pestañas: cada
+  cruce DESMONTABA la vista entera (LigaView incluida) y reinstaba
+  otra en el mismo frame. Las filas del tablón llevan GlobalKeys
+  ESTÁTICAS por rango (RowAnchors) — la clave se reclamaba mientras
+  su elemento anterior aún se desactivaba → corrupción del árbol →
+  la aserción moría y el tablón se pintaba rojo.
+CORRECCIÓN: la estructura del slot es AHORA SIEMPRE la misma
+  (Transform.translate + Offstage con bandera): nada se desmonta al
+  cruzar umbrales, el viaje del swipe sigue siendo composición pura
+  y el scroll/animaciones/claves de cada vista sobreviven.
+ARCHIVO: lib/ligareal/screens/shell.dart (sólo _SlotVivo.build).
+
+2 · ERROR B · «This widget has been unmounted…» (State difunto)
+──────────────────────────────────────────────────────────────────
+CAUSA RAÍZ (4 instancias verificadas): context leído sobre un State
+  ya desmontado — en post-frames sin guarda y tras awaits.
+CORRECCIONES:
+  · screens/peaje_screen.dart:370 — el context.read TRAS TRES awaits
+    del _checkAlarmFired: si la pantalla moría a mitad (el propio
+    alarmado la cierra por otra vía), el hachazo −10 % se perdía EN
+    SILENCIO. Ahora usa «fire» capturado antes del primer await (el
+    patrón que la v16.2.2 dejó a medias: arregló la línea 309 y
+    olvidó esta).
+  · peaje_screen.dart:102 — post-frame sin guarda (onPeajeTriggered).
+  · monk_mode_screen.dart:103 — post-frame sin guarda (setMonkMode /
+    onRedemptionPact).
+  · tribe_screen.dart:43 — post-frame sin guarda (fetchRemoteState).
+  Todas con «if (!mounted) return;» — la guarda correcta para el
+  patrón post-frame, no un parche de ocultamiento.
+
+3 · CONTADOR 45 → 50 (superposición durante el rodillo)
+──────────────────────────────────────────────────────────────────
+CAUSA RAÍZ: el rodillo (proxy tragaperras) nace a t=0.44 del vuelo
+  del +5, pero el «.n» real de la casa se ocultaba por un VIAJE
+  ASÍNCRONO al WebView disparado en ese mismo instante (decenas de
+  ms con la casa cargando): durante la ventana, el rodillo pintaba
+  46, 47, 48… ENCIMA del 45 quieto → «el 50 aparece superpuesto al
+  45».
+CORRECCIONES (casa_tour.dart):
+  · PRE-OCULTACIÓN: al ARMAR el vuelo (más de un segundo antes del
+    rodillo) se oculta el «.n» real; cuando el rodillo nace, el
+    número ya no está. Idempotente con el proxy. Aplicada en el
+    camino normal y en el de respaldo (casa que no despertó).
+  · SELECTOR HONESTO: el ocultamiento usa «:not(.ghost)» como las
+    demás sondas (zonas/espera) — a prueba de futuros gemelos del
+    bundle.
+El pago único/idempotente (landWelcomeBonus), su persistencia y el
+  relevo invisible (esperarNumeroCasa) NO se tocan.
+
+4 · EL «50» PEGADO EN OTRAS VISTAS (indicador de Home filtrado)
+──────────────────────────────────────────────────────────────────
+CAUSA RAÍZ (verificada): el vuelo del +5 NO apagaba el rodillo si
+  se desmontaba a media rodada — kBonusOdometer quedaba ACTIVO y el
+  proxy del número seguía pintando el valor congelado SOBRE toda la
+  casa (cajón, búsqueda, cualquier stage). WallResistFlight ya tenía
+  esta seguridad; DdpBonusFlightOverlay NO.
+CORRECCIÓN: dispose del vuelo apaga kBonusOdometer (espejo del
+  patrón de WallResistFlight). El proxy libera el relevo y el «.n»
+  real vuelve a mandar.
+ARQUITECTURA (verificada, sin cambios necesarios): la casa web
+  DESMONTA la home (y su .home-fire-num) al cambiar de stage — el
+  cajón/búsqueda/liga no pueden heredar el número por diseño.
+NOTA PENDIENTE: en la captura del temporizador (Navegante) aparece
+  una píldora ámbar «45» con llama sobre la hoja — su identidad no
+  pudo confirmarse por análisis estático del bundle minificado (la
+  hoja del temporizador tiene 2 elementos en cabecera y ninguna
+  píldora de nivel de fuego existe en el código del Navegante).
+  A verificar en el dispositivo con la nueva build: si persiste,
+  será rastreable con el inspector del WebView.
+
+5 · TEMPORIZADOR (gestos, X, llama, rendimiento)
+──────────────────────────────────────────────────────────────────
+ARCHIVO: assets/brasas/_next/static/chunks/2pfrz-5-gxg1l.js
+  (bundle del Navegante — cirugía verificada con node --check).
+  · GESTOS: la hoja ya NO se arrastra desde cualquier punto del
+    contenido (el dial competía con el arrastre y la ventana se
+    desplazaba al ajustar minutos). Ahora dragListener apagado +
+    dragControls caseros sobre la API nativa de framer-motion: el
+    arrastre NACE en el ASA (zona táctil de 40×176 px, centrada,
+    touch-action none). Dial, botones y scroll quedan libres.
+  · X: cabecera rediseñada — marca (hogata + «TEMPORIZADOR») a la
+    izquierda, X a la derecha con 40×40 px de zona de pulsación,
+    borde hairline, feedback active:scale-95 y aria-label propio.
+    El asa (centro) y la X (derecha) quedan separados y sin
+    confusión.
+  · LLAMA Y ANILLO: el anillo ya representaba el tiempo restante
+    (se mantiene); la llama del modo EN MARCHA ya NO viaja con el
+    progreso (confundía fuego con minutos) — queda FIJA arriba del
+    anillo (las 12, sobre el trazo) con el MISMO sprite/identidad
+    de la casa (rR, evolución 0.8, mismo asset que el selector).
+  · RENDIMIENTO: el número se actualiza cada 500 ms (antes 250 —
+    mitad de setState; el anillo interpola con su transition CSS de
+    400 ms). Sin deriva: el instante se recalcula de endsAt en cada
+    tick (Date.now()), no restando un segundo acumulativo. La
+    sincronización tras segundo plano es automática.
+  NO se tocan duración, reglas del temporizador ni persistencia.
+
+6 · AMAZON FUERA DE LAS RESTRINGIDAS POR DEFECTO
+──────────────────────────────────────────────────────────────────
+ARCHIVO: lib/services/app_catalog.dart
+  · 'com.amazon.avod.thirdpartyclient' (Prime Video) eliminado de
+    defaultRestrictedApps Y de fallbackRestrictedApps (el fallback
+    es subset de los defaults — la coherencia se mantiene).
+  · No hay apps de compras en ninguna lista por defecto (verificado:
+    el catálogo sólo trae RRSS/streaming/feeds; eBay, AliExpress y
+    similares nunca estuvieron).
+  · El conjunto restringido se RECONSTRUYE en cada arranque desde
+    las fuentes (defaults + blacklist del usuario + juegos +
+    distractores): Amazon no reaparece tras reiniciar. La blacklist
+    DEL USUARIO no se toca (puede re-restringir lo que quiera).
+  · Detectores nativos (DistractorDetector/GameDetector) revisados:
+    no clasifican Amazon ni compras.
+
+7 · AUDITORÍA LIGA (estados) — DOCUMENTADA
+──────────────────────────────────────────────────────────────────
+  · Sin escudos: existe como vista dedicada premium (sinescudo_view:
+    cabecera respirando, banner del canon, CTA real, mapa de tiers,
+    fila fantasma punteada, sticky inferior). Sin datos inventados.
+  · Liga: league local-first + merge de bots + sync con reintento —
+    no hay estados vacíos giratorios: siempre hay liga real (local).
+  · 1..N participantes, con/sin escudos: cubiertos por el tablón
+    (RowsZone), podio y duelo.
+  · El defecto visual de la captura 2 era la EXCEPCIÓN (Error A) —
+    corregida. No se rediseñan estados sin poder verificarlos en el
+    dispositivo (regla: soluciones pequeñas y verificables).
+
+8 · VALIDACIÓN (limitaciones honestas)
+──────────────────────────────────────────────────────────────────
+  · flutter analyze / test: NO ejecutados (sin SDK en este entorno
+    y con instalación prohibida). El código Dart modificado es el
+    mismo que pasó analyze (0 errores) y 790 tests en v17.0.0; las
+    8 modificaciones Dart son locales y de patrón conocido.
+  · Balance de llaves/paréntesis verificado en los 7 Dart editados
+    (idéntico al original en todos).
+  · El chunk del Navegante parcheado pasó node --check (exit 0).
+  · Diff completo contra el original: SOLO los 8 archivos listados
+    cambian (7 Dart + 1 chunk + pubspec de versión).
+  · Compilación y pruebas EN EL DISPOSITIVO: las hace el dueño.

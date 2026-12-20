@@ -1,0 +1,22 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R88 · LA VOZ GRANDE — v13.7.0
+   ────────────────────────────────────────────────────────────────
+   La voz del Director, hecha ley:
+     1 · LA GEMELA ESTRECHA (la ley vive en r88.js): cuando la
+         hora empieza por 0, se mide como si empezara por 1 —
+         misma talla, mismo borde derecho. La .5 exacta, curada:
+         el 0 jamás invade la tierra del fuego.
+     2 · EL VOTO SUSURRADO: la frase baja a 24px Bebas y JAMÁS
+         supera los dos renglones (la ley del ajuste vive en
+         r88.js: encoge con gracia solo si hace falta).
+   ═══════════════════════════════════════════════════════════════ */
+
+/* el envoltorio del reloj: la gemela respira sin coste */
+.home-clock .r88-gemela{will-change:transform}
+
+/* ── 2 · EL VOTO SUSURRADO (la talla base; el ajuste en r88.js) ── */
+.home-anchor .anchor-phrase{
+  font-size:24px !important;
+  letter-spacing:1px !important;
+}
+/* fin v13.7 casa (r88) — LA VOZ GRANDE */

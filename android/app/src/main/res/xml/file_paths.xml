@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v4.9.0 (LA ASCENSIÓN) — rutas del FileProvider.
+     Solo cache/share/: los PNG efímeros de LA SEMANA EN EL FUEGO.
+     Nada más del sistema de archivos queda expuesto. -->
+<paths>
+    <cache-path name="share" path="share/" />
+</paths>

@@ -1,0 +1,48 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.5.2 · LOS CUATRO ERRORES KOTLIN, CERRADOS
+Base: DOPAMINE-DETOX-PHONE-v17.5.1-FUENTE.zip (c9b6cf7e…)
+Diferencia: 3 entradas — NaveganteActivity.kt + pubspec + registro.
+══════════════════════════════════════════════════════════════════
+
+QUÉ PASÓ: v17.5.1 ya compila el DART (el build del dueño pasó
+compileFlutterBuildDebug y llegó a :app:compileDebugKotlin) — el
+fallo nuevo es KOTLIN, todo él en mi código de la brújula del
+tiempo (v17.5.0), en NaveganteActivity.kt. El compilador Kotlin
+reporta TODOS los errores de resolución en una pasada: los cuatro
+que viste son el set completo de ese archivo.
+
+LOS CUATRO, CERRADOS:
+· NaveganteActivity.kt:47 — import android.widget.LinearLayout
+  DUPLICADO (lo añadí yo en el grupo de imports nuevos; la línea
+  69 original ya lo tenía). El K2 del Gradle moderno lo marca como
+  «Conflicting import: imported name is ambiguous». FIX: retirado
+  mi duplicado.
+· NaveganteActivity.kt:1973 — dp(1.6): 1.6 es un literal Double
+  y dp() sólo tiene sobrecargas Float e Int. FIX: dp(1.6f).
+· NaveganteActivity.kt:1980 — dp(2.6): ídem. FIX: dp(2.6f).
+
+AUDITORÍA NATIVA TOTAL (lo que pediste): NaveganteActivity.kt es
+el ÚNICO archivo nativo que difiere del original v17.3.0 que el
+dueño ya compilaba y ejecutaba (diff recursivo del árbol android/
+completo) — mi diff de 290 líneas revisado hunk a hunk: tipos
+(insetsCam Int, NavUi.mono(Context,String,Float,Int), cInk/cEmber
+Int, raiz FrameLayout), APIs Float (elevation, cornerRadius,
+strokeWidth, alpha), literales hex fuera de rango Int con .toInt()
+— todo verificado. Además, BARRIDO MECÁNICO de los 30 archivos
+.kt del proyecto por las mismas familias: imports duplicados,
+dp/sp con Double, Float-API con Double, balance de llaves y
+paréntesis — 0 errores. Los otros 29 archivos son byte a byte el
+original que ya compilaba en el PC del dueño.
+
+NOTA: «54 packages have newer versions» NO es un error (aviso de
+pub: hay versiones nuevas compatibles-no-PINNADAS; el proyecto
+compila con las que resuelve) y «firma de release NO configurada
+— usando la llave DEBUG» es el mensaje esperado del propio app en
+builds de prueba (la llave de release se configura con
+keys/keystore.properties.PLANTILLA + LEEME-SEGURIDAD.txt al
+publicar, no para probar).
+
+LÍMITE HONESTO: sigue sin haber SDK/kotlinc aquí; la auditoría es
+mecánica + revisión manual del diff completo. La palabra final
+sigue siendo el build del PC del dueño — que ahora tiene los
+cuatro cierres y el barrido a cero.

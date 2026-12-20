@@ -1,0 +1,37 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.5.1 · LOS CINCO ERRORES DE COMPILACIÓN
+Base: DOPAMINE-DETOX-PHONE-v17.5.0-NAVEGANTE-FUENTE.zip (deb8ac31…)
+Diferencia: 5 entradas — 3 archivos corregidos + pubspec + registro.
+══════════════════════════════════════════════════════════════════
+
+QUÉ PASÓ: el dueño compiló v17.5.0 en su PC y el build falló con 5
+errores de compilación — preexistentes del material original (la
+misión v17.4.0 los listaba y nunca se cerraron; este entorno no
+tiene SDK de Flutter, límite declarado en cada informe).
+
+LOS CINCO, CERRADOS (causa y fix):
+· main.dart:386 — onTap llamaba a 'fire.cancelPassTimer()' con el
+  getter 'fire' sin definir en FuegoApp (el campo real de la clase
+  es 'fireService', línea 274; el 'fire' de las líneas 326-328 vive
+  sólo dentro del builder del Selector). FIX: fireService.
+· escudos_vela.dart:765-766 — las dos esquinas INFERIORES de las
+  orlas llevaban const Offset(m, size.height - m): 'size' es
+  runtime (el canvas de cada frame) → no constante. FIX: const fuera.
+· vuelo_tour.dart:203+260 — const Rect.fromCircle(...): es un
+  constructor FACTORY, jamás admite const. FIX: const fuera.
+
+BARRIDO PREVENTIVO (que no vuelva a fallar): grep de las tres
+familias en TODO lib/ — constructores no-const con const
+(Rect.fromCircle/Paint), const con argumentos runtime (size/.width/
+.height) y el getter huérfano de main.dart — 0 restantes tras el
+fix. El 'fire.' de las líneas 326-328 de main.dart es legítimo
+(parámetro del builder del Selector).
+
+LO QUE NO SE TOCÓ: todo lo demás — la brújula del tiempo v17.5.0,
+la ceremonia reenganchada, la botonera del telar, la vela (contrato
+verificado de nuevo), r85.js byte a byte.
+
+LÍMITE HONESTO: sigue sin haber SDK aquí; la verificación fue
+mecánica (familias de error barridas por grep + el set exacto que
+reportó el compilador del dueño, que ya listaba los 5 completos).
+flutter analyze en el PC del dueño es la palabra final.

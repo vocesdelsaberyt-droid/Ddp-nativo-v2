@@ -1,0 +1,62 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.4.1 · FASE 5 — LA VELA VESTIDA DE PASE
+Base: DOPAMINE-DETOX-PHONE-v17.4.0-FUENTE.zip (SHA-256 4e5832ee…)
+Diferencia: 3 entradas (escudos_vela.dart, pubspec.yaml, registro).
+══════════════════════════════════════════════════════════════════
+
+QUÉ SE PIDIÓ: rediseñar la pantalla de la Liga cuando faltan
+permisos con la estética del pase flotante, calidad original de la
+app, sin engañar ni presionar, y respetando 10 reglas funcionales.
+
+QUÉ SE HIZO (SOLO presentación — la lógica de permisos intacta):
+· lib/ligareal/widgets/escudos_vela.dart, reescrito:
+  – LA CARTA DEL PASE: el contenido vive en una tarjeta de cristal
+    oscuro (borde 24, filete de oro 0,42) con el ALIENTO radial del
+    pase respirando desde arriba (3,4 s, unido al halo) y las ORLAS:
+    cuatro esquinas firmadas en L (la firma visual del pase flotante).
+    Entra como el pase: escala 0,94→1 y asciende 12 px en 260 ms.
+  – EL SELLO: el candado del canon en su medallón — halo que respira
+    (el de siempre), anillo fino que lo abraza, cuerpo y arco con
+    degradado de oro (FFD166→E8A54A) y línea de luz pulida.
+  – LOS CHIPS: cada escudo con su MICRO-EXPLICACIÓN dentro de la
+    fila (regla 6: «el tablero sobre cualquier pantalla» / «tu uso
+    real, puntuado con justicia») y PÍLDORA de estado: ACTIVO en oro
+    (filete + tinte), PENDIENTE en ámbar honesto. Elásticos (regla
+    10): Expanded en la fila, carta con maxWidth 420 y scroll.
+  – EL CTA: «ACTIVAR MIS ESCUDOS» con la piel del oro — degradado
+    vertical, BRILLO que barre cada 3,4 s (coreografía literal del
+    r103-oro-pill: reposa 55%, barre 25%) y escala 0,985 al pulsar
+    (la ley táctil de las filas del oro). Semántica de botón
+    explícita para TalkBack (label + onTap).
+  – LA HONESTIDAD VESTIDA: bajo los chips, «SÓLO ESTAS DOS
+    AUTORIZACIONES · NADA MÁS SE PIDE» (regla 7, visible).
+  – ¿POR QUÉ LOS NECESITAMOS? y su explicación: textos VERBATIM del
+    canon; typewriter del título intacto (26 ms/char, completo para
+    lectores de pantalla, movimiento reducido respetado).
+  – RepaintBoundary alrededor de la carta y del CTA: el aliento y el
+    brillo repintan SU rectángulo, no el velo ni la Liga detrás
+    (la lección de rendimiento del +5 aplicada al rediseño).
+
+QUÉ NO SE TOCÓ (las 10 reglas, verificadas por máquina):
+1-3. El gate: la vela sólo nace si _velaEscudos (liga_screen, releído
+     del SISTEMA por el canal nativo 'permisosEscudos'); concedidos,
+     desaparece por completo; el halo SOLO respira mientras la vela
+     existe (nunca un candado parpadeando con permisos puestos).
+4.   Al volver de Ajustes: didChangeAppLifecycleState(resumed) →
+     _releerEscudos (VERIFICADO presente, sin tocar).
+5.   ACTIVO/PENDIENTE por escudo: son permisos de Ajustes (overlay y
+     uso) — no existe «denegación permanente de runtime» para ellos;
+     honestidad antes que teatro.
+6.   Micro-explicación en cada chip (arriba).
+7.   Sólo las dos autorizaciones (y la carta lo dice).
+8.   El bloqueo integral ES el canon v15.19.3: AbsorbPointer
+     absorbing:true, test adversarial escudos_guard_v1612 intacto
+     (contrato VERIFICADO por script: absorbing presente, sin el
+     código muerto, guard del botín en app_state intacto).
+9.   Fallo de lectura → vela puesta (fail-closed, sin tocar).
+10.  Scroll + maxWidth + chips elásticos.
+
+LÍMITES HONESTOS: sin SDK aquí — flutter analyze y el test
+escudos_guard no ejecutados (deben correr en el PC del dueño:
+flutter analyze && flutter test test/escudos_guard_v1612_test.dart).
+La valoración VISUAL del rediseño es del dueño en su móvil.

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v17.8.0 · LA CASA CIFRADA MENOS EL LOCALHOST (mandato §11 ·
+     auditoría adversarial P2): `usesCleartextTraffic="true"` GLOBAL
+     abría HTTP sin cifrar para TODOS los hosts — la razón de ser del
+     flag era UNO solo: la casa web .85 se sirve desde 127.0.0.1 (su
+     servidor efímero) y Android 9+ bloquea localhost claro con
+     net::ERR_CLEARTEXT_NOT_PERMITTED. La red de seguridad oficial
+     (developer.android.com/privacy-and-security/security-config):
+     permitir cleartext SOLO para el loopback; el resto de la app
+     viaja cifrado. Google Play ya no pregunta «cleartext» global en
+     Data Safety por esta app. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

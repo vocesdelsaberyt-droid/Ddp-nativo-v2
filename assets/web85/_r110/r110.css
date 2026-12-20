@@ -1,0 +1,67 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R110 · EL TOQUE MAESTRO — el vestido
+   La fila «El tamaño de las apps» y sus dos chips (PALABRA DEL
+   CAJÓN / COMO LAS CUATRO) respiran el canon de ajustes; y cuando
+   el Director elige la talla de la home, la palabra del cajón
+   viste los 16,5 px de las cuatro (peso 300, como ellas).
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 4 · LA TALLA DEL CAJÓN: la palabra, como las cuatro ───────── */
+.r110-talla-home .dr-row:not(.picker) .label {
+  /* v14.46 · la talla EXACTA de las cuatro (.fav-row .label del
+     canon: 16,5 px · peso 300 · .3px) — con important: ninguna
+     regla escondida del bundle la calla jamás. */
+  font-size: 16.5px !important;
+  font-weight: 300 !important;
+  letter-spacing: .3px !important;
+}
+.r110-talla-home .dr-row:not(.picker) .label .t {
+  /* la palabra interna HEREDA la talla nueva (nada se queda corto) */
+  font-size: inherit !important;
+}
+
+/* ── la caja nueva, hija legítima de .st-box ────────────────────── */
+.st-box.r110-talla { cursor: default; }
+.st-box.r110-talla .r110-chips {
+  flex-wrap: wrap;
+  gap: 7px;
+  display: flex;
+}
+.r110-chip {
+  border: .5px solid var(--hairline);
+  color: var(--ink2);
+  cursor: pointer;
+  letter-spacing: 1.1px;
+  background: 0 0;
+  border-radius: 8px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  font-family: JetBrainsMono, monospace;
+  font-size: 7.5px;
+  font-weight: 500;
+  transition: border-color .2s, color .2s, background .2s;
+  display: inline-flex;
+}
+.r110-chip:hover { border-color: var(--ink3); color: var(--ink); }
+.r110-chip.on {
+  color: var(--ember);
+  background: #ff8a1f12;
+  border-color: #ffb53da6;
+}
+
+/* el icono de la fila: las dos alturas de la palabra */
+.r110-ico-talla { position: relative; }
+.r110-ico-talla::before,
+.r110-ico-talla::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: .9;
+}
+.r110-ico-talla::before { top: 7px; }
+.r110-ico-talla::after { top: 13px; width: 15px; opacity: .45; }

@@ -1,0 +1,67 @@
+══════════════════════════════════════════════════════════════════
+FICHA DE GOOGLE PLAY · DOPAMINE DETOX PHONE (FUEGO)
+Borrador v17.2.0 — textos listos para pegar en Play Console.
+Todo lo descrito existe en la app; sin promesas de funciones futuras
+salvo lo marcado como «Próximamente» dentro de la propia app.
+══════════════════════════════════════════════════════════════════
+
+NOMBRE (máx. 30)
+  Dopamine Detox Phone — Fuego
+
+SUBTÍTULO (máx. 30)
+  El launcher que apaga el ruido digital
+
+DESCRIPCIÓN BREVE (máx. 80)
+  Un launcher Android que convierte el autocontrol en un juego:
+  tu fuego crece cuando resistes las tentaciones.
+
+DESCRIPCIÓN COMPLETA (máx. 4000)
+  FUEGO es un launcher pensado para quien quiere recuperar la
+  atención sin dejar de usar el móvil.
+
+  No bloquea a lo bruto: te hace PARTÍPE del autocontrol.
+
+  · TU FUEGO (0–100) — un contador vivo que crece cuando resistes,
+    cuando cumples tus bloques de foco, cuando vuelves al propósito.
+    Cada app de dopamine que no abres, suma. Cada tentación caída,
+    resta.
+  · PASES MINDFUL — 3 pases al día para tus apps de dopamine. Las
+    abres a conciencia; cuando se acaban, llega LA RESPIRACIÓN DEL
+    CUARTO INTENTO: un minuto guiado antes de decidir.
+  · EL PEAJE — las apps restringidas tienen precio. La noche se
+    cobra con Sangre: quédate más y tu racha lo sabe; sal a tiempo
+    y crece.
+  · LA CASA — una home cinematográfica: tu foto, tu reloj, tu llama
+    (tócala y entra al Modo Monje).
+  · EL NAVEGANTE — navegador integrado con temporizador de sesión:
+  la navegación termina cuando el anillo se vacía.
+  · LA LIGA — compite (si quieres) con tu círculo: duelos diarios,
+  tribus y clasificación semanal. 100% opcional: sin login la app
+  funciona completa en local.
+  · MODO MONJE — la pantalla en blanco y negro: el color se gana.
+
+  PRIVACIDAD REAL
+  · Funciona 100% en local por defecto (modo local).
+  · Sin anuncios. Sin rastreadores. Sin perfiles.
+  · La sincronización de la Liga es OPT-IN y solo envía tu alias,
+    tu puntuación y tu identificador anónimo.
+  · Los informes de fallo son anónimos y best-effort.
+
+  FUEGO no es un bloqueador: es un entrenamiento. Cada vez que
+  eliges a propósito, el fuego sube. Cada día se ve en la llama.
+
+NOTAS PARA LA FICHA
+  · Categoría recomendada: Productividad (alternativa: Estilo de
+    vida). Edad sugerida por contenido: Pendiente de clasificación
+    IARC (sin contenido sensible esperado).
+  · Gráfico destacado: 1024×500 — propuesto: la llama + anillos de
+    respiración sobre negro volcánico con el claim «El launcher que
+    apaga el ruido digital» (pendiente de diseño final del dueño).
+  · Capturas sugeridas (mín. 4): 1) La casa (home) con la llama.
+    2) El cajón con el sello de PASE. 3) La respiración del cuarto
+    intento. 4) La Liga (duelo). 5) El navegante con su temporizador.
+  · URL de soporte: pendiente (email o web del propietario).
+  · URL de política de privacidad: PENDIENTE DE ALOJAR (borrador en
+    POLITICA-PRIVACIDAD-BORRADOR.md — publicarla antes de enviar a
+    revisión es OBLIGATORIO para apps que declaran permisos
+    sensibles).

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v17.9.5 · CI-FIX · LA CAUSA RAÍZ DE «resource style/Theme not found»:
+         un <style> SIN atributo parent pero con nombre PUNTEADO
+         (Theme.Fuego) hace que AAPT2 resuelva el padre IMPLÍCITO
+         («Theme», el tramo anterior al último punto) en el paquete
+         local com.fuego.launcher — que no existe → processDebugResources
+         muere con «resource style/Theme (aka com.fuego.launcher:style/
+         Theme) not found». Con parent explícito, la resolución implícita
+         desaparece y el enlace de recursos respira.
+
+         Además, un recurso -v27 REEMPLAZA (no fusiona) al de values/ en
+         API 27+: sin re-declarar padre e items, en TODO móvil moderno
+         se perdían windowBackground (#0B0B0D), las barras transparentes
+         y windowLightStatusBar. Aquí queda la variante COMPLETA:
+         la misma piel del values/ base + el modo cutout (shortEdges)
+         para que el notch respire dentro de la casa edge-to-edge
+         (WindowCompat + setDecorFitsSystemWindows(false)) — la misma
+         ley del f-screen original del web85 (safe-area-inset-top:
+         env()). enforceNavigationBarContrast es API 29: en API 27/28
+         el atributo no existe y el runtime lo ignora en silencio;
+         AAPT2 lo compila porque compileSdk=36 lo conoce. -->
+    <style name="Theme.Fuego" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fuego_fondo</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

@@ -1,0 +1,15 @@
+name: Probe de cuota de storage (5 segundos)
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Subir artifact mínimo
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-cuota-${{ github.run_id }}
+          path: README.md
+          retention-days: 1
+          if-no-files-found: ignore

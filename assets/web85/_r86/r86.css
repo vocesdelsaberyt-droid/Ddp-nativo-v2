@@ -1,0 +1,110 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R86 · LA CASA NATIVA — LA PIEL DEL TALLER
+   ────────────────────────────────────────────────────────────────
+   Los campos del taller hablan la lengua de la casa (r84): la
+   misma fila, el mismo aire — solo que ahora escriben.            */
+.r86-paso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.r86-inp {
+  flex: 0 1 150px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: .5px solid var(--hairline);
+  border-radius: 9px;
+  background: #ffffff06;
+  color: var(--ink);
+  font-family: Sora, sans-serif;
+  font-size: 12.5px;
+  font-weight: 300;
+  letter-spacing: .02em;
+  outline: none;
+  transition: border-color .18s;
+}
+.r86-inp::placeholder { color: var(--ink3); opacity: .55; }
+.r86-inp:focus { border-color: #ffb53d80; }
+.r86-num { flex: 0 0 68px; text-align: center; }
+.r86-num::-webkit-outer-spin-button,
+.r86-num::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.r86-num { -moz-appearance: textfield; appearance: textfield; }
+.r86-ok, .r86-no {
+  border: .5px solid var(--hairline);
+  height: 36px;
+  padding: 0 12px;
+  color: var(--ink2);
+  letter-spacing: 1.4px;
+  cursor: pointer;
+  background: 0 0;
+  border-radius: 9px;
+  font-family: Sora, sans-serif;
+  font-size: 9px;
+  font-weight: 400;
+  text-transform: uppercase;
+  transition: color .18s, border-color .18s;
+  flex: none;
+}
+.r86-ok:hover, .r86-no:hover { color: var(--ember); border-color: #ffb53d80; }
+.r86-ok:active, .r86-no:active { transform: scale(.96); }
+.r86-ok { color: var(--ember); border-color: #ffb53d59; }
+
+/* el taller respira también en pantallas estrechas */
+@media (max-width: 360px) {
+  .r86-paso { flex-wrap: wrap; }
+  .r86-inp { flex: 1 1 120px; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   FUEGO R86 · v13.5 «LA SEDA DE LOS DIOSES» — LAS CURAS
+   ────────────────────────────────────────────────────────────
+   1 · LA LLAMA, 8px MÁS ABAJO (orden literal del Director — SOLO
+      la llama: ni el número, ni el reloj, ni la foto).
+   2 · EL TECLADO QUE NO ROMPE: la casa ya no se re-organiza al
+      abrir el teclado (adjustNothing nativo); la altura real del
+      IME llega como --fuego-teclado y la búsqueda se alza con seda.
+   3 · EL RIEL SIN NIEBLA: el blur(3px) en vivo sobre TODO el
+      cajón al arrastrar el carril costaba un ojo por frame — queda
+      el dim (opacity), el cristal se retira.
+   4 · EL CAJÓN LIGERO: filas y secciones fuera de pantalla no se
+      organizan ni pintan (content-visibility) — el cajón vuela.  */
+/* 1 · LA LLAMA, 8PX MÁS ABAJO — SOLO LA LLAMA */
+.home-fire-col .home-flame-box{transform:translateY(8px)}
+/* 2 · LA BÚSQUEDA SE ALZA CON EL TECLADO REAL (una sola rama viva) */
+.qs2-inner.typing{padding-bottom:calc(var(--fuego-teclado, 0px) + 10px)}
+/* 3 · EL RIEL SIN NIEBLA (el dim queda, el blur en vivo muere) */
+.dr2.rail-live .dr-scroll{opacity:.3;filter:none !important}
+.dr-scroll{transition:opacity .22s !important}
+/* 4 · EL CAJÓN LIGERO (lo invisible no cuesta) */
+.dr-row{content-visibility:auto;contain-intrinsic-size:auto 56px}
+.dr-sec{content-visibility:auto;contain-intrinsic-size:auto 640px}
+/* fin v13.5 casa */
+
+/* ══════════════════════════════════════════════════════════════
+   v13.16 · EL VUELO DEL PLIEGUE — compañera de la ley del salto
+   (r86.js): el pliegue de la búsqueda ya no persigue al IME foto-
+   grama a fotograma; SALTA a la altura aprendida y la GPU anima
+   el vuelo. Estas transiciones visten el salto: transform puro
+   en el pliegue (compositor, cero reflow), y para los consumidores
+   de layout (el aire del historial, el riel del cajón, el scroll
+   del cajón) un alivio de 200ms — UNA vez por apertura, no una
+   por latido del teclado.                                       */
+/* (el vuelo del pliegue vive en r89.css v13.16 — una sola fuente) */
+/* el aire del historial respira con una sola escritura */
+.qs2-inner.typing {
+  transition: padding-bottom .2s ease-out;
+}
+/* el riel del cajón sube con seda (una vez, al asentarse) */
+.dr-rail {
+  transition: bottom .2s ease-out;
+}
+/* la lista del cajón respira sobre el teclado (una vez) */
+.dr2 .dr-scroll {
+  transition: padding-bottom .2s ease-out;
+}
+/* fin v13.16 — el vuelo del pliegue */

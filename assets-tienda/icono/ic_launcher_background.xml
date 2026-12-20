@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v17.2.0 · fondo: negro volcánico con el halo tibio de la brasa
+     (radial, sutil — la respiración ilumina desde la brasa). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#0B0B0B"/>
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="54dp"
+                android:centerX="0.5"
+                android:centerY="0.58"
+                android:startColor="#26FF8A1F"
+                android:endColor="#000B0B0B"/>
+        </shape>
+    </item>
+</layer-list>

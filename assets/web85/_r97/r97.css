@@ -1,0 +1,19 @@
+/* ═══════════════════════════════════════════════════════════════
+   FUEGO R97 · LA PLACA — LA PIEL
+   Una línea hairline al final de Ajustes: la identidad de la casa
+   en el idioma del canon (Rajdhani, espaciado de etiqueta, brasa
+   apagada).
+   ═══════════════════════════════════════════════════════════════ */
+
+.r97-placa {
+  margin: 26px 0 12px;
+  padding: 11px 0 2px;
+  border-top: 1px solid rgba(255, 180, 61, .13);
+  text-align: center;
+  font: 600 10px/1.6 'Rajdhani', 'Sora', sans-serif;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: rgba(255, 209, 102, .45);
+  user-select: none;
+  pointer-events: none;
+}

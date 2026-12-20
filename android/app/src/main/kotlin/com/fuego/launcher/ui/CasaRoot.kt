@@ -1,0 +1,100 @@
+package com.fuego.launcher.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import com.fuego.launcher.ui.screens.DrawerScreen
+import com.fuego.launcher.ui.screens.HomeScreen
+import com.fuego.launcher.ui.state.HomeUiEvent
+import com.fuego.launcher.ui.state.HomeUiState
+import com.fuego.launcher.ui.theme.FuegoColor
+import kotlinx.coroutines.launch
+
+/**
+ * FUEGO · LA CASA DE DOS PÁGINAS (FASE 3 · C).
+ *
+ * HorizontalPager de DOS páginas, 100% nativo:
+ *   · Página 0 (izquierda) — LA HOME completa (FASE B: tres zonas,
+ *     insets reales, escala de diseño --fp-s).
+ *   · Página 1 (derecha, swipe hacia la izquierda) — EL CAJÓN de apps
+ *     completo (FASE C: buscador, secciones, riel A-Z, hoja del
+ *     long-press con FIJAR/INFO/DESINSTALAR/NOMBRE).
+ *
+ * El botón ATRÁS del sistema vive en la página 1: vuelve SUAVEMENTE a la
+ * página 0 (la animación de la casa — r89 «la casa veloz»), jamás cierra
+ * el launcher. El ghost «— elegir —» de la home abre el cajón en modo
+ * elegir para su ranura; abrir una app (o fijarla) desde el cajón
+ * devuelve la casa a su página 0 con el buscador limpio.
+ */
+@Composable
+fun CasaRoot(
+    state: HomeUiState,
+    onEvent: (HomeUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pager = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    val scope = rememberCoroutineScope()
+
+    fun openDrawer() {
+        scope.launch { pager.animateScrollToPage(1) }
+    }
+
+    fun goHome(clearDrawer: Boolean) {
+        if (clearDrawer) onEvent(HomeUiEvent.GoHome)
+        scope.launch { pager.animateScrollToPage(0) }
+    }
+
+    // ATRÁS: en el cajón, la casa vuelve suavemente (jamás cierra).
+    BackHandler(enabled = pager.currentPage == 1) {
+        goHome(clearDrawer = true)
+    }
+
+    HorizontalPager(
+        state = pager,
+        modifier = modifier
+            .fillMaxSize()
+            .background(FuegoColor.Bg)
+            // v17.9.9 · Maestro/uiautomator leen los testTag como resource-id
+            // (assertVisible con precisión del 100 % antes de cada captura).
+            .semantics { testTagsAsResourceId = true },
+    ) { page ->
+        if (page == 0) {
+            HomeScreen(
+                state = state,
+                onEvent = onEvent,
+                onOpenDrawer = { slot ->
+                    if (slot >= 0) onEvent(HomeUiEvent.PickForSlot(slot))
+                    openDrawer()
+                },
+            )
+        } else {
+            DrawerScreen(
+                state = state,
+                onEvent = { event ->
+                    when (event) {
+                        // La app nace y la casa vuelve a su home (la ley
+                        // del original: buscador limpio, página 0).
+                        is HomeUiEvent.OpenDrawerApp -> {
+                            onEvent(event)
+                            goHome(clearDrawer = false)
+                        }
+                        // La ranura pidió su app y la vistió: a casa.
+                        is HomeUiEvent.AssignFavorite -> {
+                            onEvent(event)
+                            goHome(clearDrawer = false)
+                        }
+                        else -> onEvent(event)
+                    }
+                },
+                onGoHome = { goHome(clearDrawer = true) },
+            )
+        }
+    }
+}

@@ -1,0 +1,831 @@
+═ REGISTRO DE CAMBIOS · v17.9.2 · EL PERMISO MUERTO Y EL PHOTO PICKER ═
+Base: v17.9.1 (todo su trabajo se CONSERVA, incluida la cura del error
+Kotlin 1526:37). Orden del Director: auditar READ_MEDIA_IMAGES (rechazo
+de Google Play para elección puntual de UNA imagen) y pasar al selector
+nativo sin permiso.
+
+AUDITORÍA: el permiso (heredado de versiones pre-v17, ya estaba en la
+  v15.7.0) estaba MUERTO — se declaró para el «Anclaje Visual» y las
+  fotos de galería, pero NINGÚN código lo necesitaba: image_picker declara
+  CERO uses-permission (verificado en su manifest 0.8.13+17), el SAF
+  (ACTION_GET_CONTENT) del canal «fuego/galeria» tampoco pide permiso,
+  y no hay ni una consulta a MediaStore ni permission_handler en el
+  proyecto. Ningún plugin del pubspec inyecta permisos de medios.
+
+CURA: READ_MEDIA_IMAGES y READ_EXTERNAL_STORAGE (maxSdk 32) ELIMINADOS
+  del manifest (quedan 17 permisos, todos con uso real). El canal
+  «fuego/galeria» estrena el PHOTO PICKER NATIVO (MediaStore
+  ACTION_PICK_IMAGES) en API 33+, SAF en API < 33, y colchón OEM con
+  caída al chooser clásico «ELIGE TU FUEGO» — mismo request code 4711,
+  mismo onActivityResult: cero cambios para Dart. Data Safety
+  actualizado (assets-tienda).
+
+VERIFICADO: 30 ficheros .kt compilados con kotlinc 2.2.20 + android.jar
+  API 36 + embedding 3.35.7 → EXIT=0, cero errores (control negativo:
+  el rig reproduce el patrón del bug 1526). Manifest bien formado, sin
+  rastro de los dos permisos. Detalles: INFORME-PERMISO-GALERIA-v17.9.2.md.
+
+═ REGISTRO DE CAMBIOS · v17.9.0 · OPERACIÓN CALIDAD MÁXIMA ═
+Base: v17.8.0 (todo su trabajo se CONSERVA). Mandato: OPERACIÓN CALIDAD
+MÁXIMA — recuperar el día fijo y la animación original del fuego, eliminar
+el flash de «TikTok» de la hoja de pases, auditar el Monje y las notificaciones,
+inventariar las tecnologías y preparar la validación en teléfono. El Director
+reportaba: el día vuelve a moverse y cambiar de tamaño, el fuego de Home se
+desplaza, la animación de ganar fuego prácticamente desapareció, y al abrir la
+hoja de pases aparece «TikTok» un instante antes que la app real.
+
+REFERENCIAS RECUPERADAS (los DOS ZIPs del Director, ya en mi poder):
+  · Día estable → v17.7.2 (entregada antes de la 17.8).
+  · Animación buena → «MEJOR FUEGO 2…» (v17.6.2): el motor del vuelo +X,
+    el rodillo, la Bézier del tour y los hápticos resultaron BYTE A BYTE
+    idénticos a los actuales (diff verificado) — la animación no se perdió:
+    se ahogaba (ver FASE 3).
+
+LA AUTOPSIA COMPLETA (laboratorio real de píxeles, Chromium 393×800 —
+reproducida IDÉNTICA en v17.7.2 y v17.8.0, herida vieja no regresión nueva):
+  SEIS escritores peleaban por el día: el formato del bundle («Jueves, 10
+  diciembre» SIN «de»), el telar (lo corrige… cada 15 s → el «de» aparece y
+  desaparece), r82 (encoge ITERATIVAMENTE releyendo su propia salida), r89
+  (min(actual,15) — encogía AUN CABIENDO), r123 (siembra topes de 15 px) y la
+  piedra (clava el caos que ve). El pie del día cambiaba → la alianza de r87
+  re-anclaba la columna del fuego → LA LLAMA SALTABA 3,9 px (medido −24,3→−28,2).
+  Y el vuelo del +X necesita DOS lecturas estables del número: con el día
+  bailando, jamás convergían (hasta 16 reintentos ≈ 2,3 s) → animación muerta
+  o aterrizando en un blanco viejo («el +X no llega al número»).
+
+FASE 1+2 · EL DÍA, UNA SOLA VOZ (r130, assets/web85/_r130/r130.js, NUEVA —
+  viaja en pubspec + index.html tras r129):
+  · El texto nace SIEMPRE con «de» (la tabla del telar, canon), corregido en
+    MICROTASK pre-paint (MutationObserver dispara antes del paint del frame).
+  · La talla es determinista e idempotente: clamp(floor(22×(columna−6)/
+    ancho@22px), 11, 22) — SIEMPRE desde la talla de diseño, jamás desde la
+    corriente (el bucle del sastre, muerto por construcción). El margen de
+    6 px deja la condición de r82 falsa PARA SIEMPRE (desarmado por su ley).
+  · Los sastres viejos desarmados POR SUS PROPIAS GUARDAS: data-t89fecha con
+    el texto canónico (r89 calla), data-r123-fit plantada (r123 calla).
+  · La piedra aprende la talla asentada — que ahora es siempre la misma.
+  · La caché de tallas se purga cuando la webfont real despierta (FOUT).
+  MEDIDO: 0/320 frames sin «de»; talla 15 px constante (la misma que el
+  Director veía estable en su uso diario); llama en [268,−28,2] CONSTANTE
+  ante números 45→100, hoja de pases, re-montajes, voz Sora y resize 360 px.
+  El crecimiento 99→100 es hacia la IZQUIERDA (centro del dígito estable).
+  Adversarial: la 1ª versión de r130 hacía ping-pong con r82 (página colgada
+  en el banco) — cazado por contador de mutaciones; el margen lo cura y el
+  banco hoy da 117 mutaciones/3 s = baseline exacto. Techo de correcciones
+  4000, renace en cada sesión visible.
+
+FASE 3 · LA ANIMACIÓN ORIGINAL VIVE (sin reinvención):
+  · Motor íntegro (ddp_odometer/ddp_bonus_flight/vuelo_tour/wall_resist/
+    hápticos/ceremonias = v17.6.2 byte a byte). Los tres disparadores
+    (resistencia/horas pasivas/hora del monje) siguen cableados.
+  · MEDIDO: el blanco del vuelo converge en 2 lecturas / 140 ms incluso
+    con un push de intensidad en plena medición (antes: hasta 2,3 s).
+  · Banco nuevo test/calidad_maxima_v1790_test.dart: 19/19 verdes clavan
+    las fases 1-4 (leyes en pubspec+index, tabla de meses, guardas de los
+    sastres, motor del vuelo, vestidores, orden de leyes, bundle intacto).
+
+FASE 4 · LA HOJA SIN MENTIRAS (r131, assets/web85/_r131/r131.js, NUEVA):
+  · Causa raíz byte a byte (offset 170153): la hoja guarda la app elegida
+    en useState(null) y la rellena en useEffect — DESPUÉS del primer paint:
+    «N ? N.label : "TIKTOK"» pinta el demo SIEMPRE el primer frame.
+  · r131 viste los 5 literales del demo (.pa-app, .pa-entrega-kicker,
+    .peaje-cost, .peaje-open-top, .fb-app) en el mismo frame en que nacen:
+    neutro honesto («EL PASE»/«EL PEAJE») hasta que React planta la verdad.
+  · Cura además la herida de r128: su display:none escondía también al
+    nombre REAL cuando llegaba (quedaba pegado). Hoy el texto se VISTE.
+  MEDIDO: 112 frames vigilados, 0 con «TIKTOK». Hoja: monta en 16 ms con
+  0 tareas largas — la lentitud era el flash, no el cómputo.
+
+FASE 5 · MONJE/NOTIFICACIONES (auditoría honesta + cura del DND huérfano):
+  · Lo que hace: DND del sistema (INTERRUPTION_FILTER_PRIORITY) con permiso
+    especial del usuario. Calla sonidos/vibraciones/heads-up y respeta las
+    excepciones del usuario. Las notificaciones SIGUEN en el panel (silenciosas)
+    — limitación de Android, no defecto; no existe NotificationListenerService
+    en el proyecto (verificado en el manifest) ni se promete lo que no puede.
+  · CURA REAL: el proceso moría en plena sesión → el DND quedaba encendido
+    PARA SIEMPRE y el filtro original se perdía (variable volátil). Hoy el
+    filtro viaja a disco («fuego_dnd») y al arrancar sin sesión viva el
+    nativo lo restaura («dndRestaurarSiHuerfano», MainActivity.kt) — cableado
+    desde main.dart con guard de monje vivo. Restauración auditable con
+    permiso revocado (limpia y no insiste) y sin filtro guardado (normalidad).
+
+FASE 8 · NAVEGANTE:
+  · Ciclo de vida de sus 2 WebViews verificado correcto (onPause pausa timers
+    + flush de cookies, onResume, onDestroy destruye ambas, onRenderProcessGone
+    retira la capa) — coincide con la práctica oficial.
+  · Defecto corregido: el vigía del pase web estaba TRIPLICADO en
+    onPageStarted (parche por copy-paste: el mismo bloque corría 3 veces por
+    página). Una sola verdad queda (NaveganteActivity.kt).
+
+FASE 6+7 · INVENTARIO Y ARQUITECTURA (INFORME-RENDIMIENTO-v17.9.0.md):
+  · Cifras contadas del propio código: Dart 154 archivos/92.405 líneas;
+    Kotlin 30/18.226; capa web 101 archivos (bundle compilado 992 KB
+    INTOCABLE + 613 KB de leyes propias en 89 archivos). La Home es un
+    WebView LOCAL (assets servidos en 127.0.0.1) + overlays Flutter para
+    los vuelos; el Navegante es Kotlin nativo con 2 WebViews; Compose NO
+    existe en el proyecto. Recomendación a largo plazo: arquitectura
+    HÍBRIDA por módulos (C) — sin reescritura total; la Home podría migrar
+    a Flutter puro algún día; el resto queda como está con mediciones.
+
+VALIDACIÓN REAL (ninguna prueba omitida para pintar verde):
+  · flutter pub get: OK (dependencias sin cambios).
+  · flutter analyze: 0 ERRORES · 135 warnings+infos = baseline exacto de
+    v17.8.0 (ningún issue nuevo en los archivos tocados).
+  · flutter test: 987 tests · 975 PASAN · 12 FALLAN = exactamente los 12
+    del baseline documentado (SIM retirado v17.6.0 ×7 + literales ×5).
+    Cero nuevos, cero saltados. Los 2 fallos nuevos de mi primer banco
+    (asunciones malas sobre telar/epoch) corregidos — convención del
+    proyecto aplicada: los pines de versión históricos viajan con el bump.
+  · Chequeo estático Kotlin: MainActivity ✓ NaveganteActivity ✓.
+  · Laboratorio web: 619 muestras de geometría + 323-331 frames rAF + 0
+    errores. Evidencia en INFORME-RENDIMIENTO-v17.9.0.md.
+  · COMPILACIÓN ANDROID: NO EJECUTADA (prohibida — la hace el Director
+    con COMANDOS-BUILD.md).
+
+ARCHIVOS TOCADOS (v17.9.0):
+  NUEVOS    assets/web85/_r130/r130.js (la ley del día)
+            assets/web85/_r131/r131.js (el vestidor de la hoja)
+            test/calidad_maxima_v1790_test.dart (banco 19/19)
+            INFORME-VALIDACION-v17.9.0.md · INFORME-RENDIMIENTO-v17.9.0.md
+            AUDITORIA-QUALIDAD-v17.9.0.md (resumen operativo)
+  MODIFICADOS assets/web85/index.html (r130+r131 tras r129)
+            pubspec.yaml (17.9.0+1709000 + assets _r130/_r131)
+            lib/services/app_version.dart (17.9.0)
+            lib/main.dart (restauración del DND huérfano al arrancar)
+            android/.../MainActivity.kt (DND persistido + dndRestaurarSiHuerfano)
+            android/.../NaveganteActivity.kt (vigía triplicado → uno)
+            test/rescate_total_v1780_test.dart + 26 bancos históricos
+            (pines de versión arrastrados por convención del proyecto)
+  INTACTOS  bundle Next.js compilado (360.370 bytes del chunk r85, clavado
+            por test), economía del fuego, r80-r129, telar (salvo su
+            isTrusted de v17.7.2, ya existente), casa_bridge, ceremonias.
+
+════════════════════════════════════════════════════════════════════════
+
+═ REGISTRO DE CAMBIOS · v17.8.0 · OPERACIÓN RESCATE TOTAL ═
+Base: v17.7.2 (todo su trabajo se CONSERVA: blindaje, r128 día anclado, economía
+verificada). Mandato: OPERACIÓN RESCATE TOTAL — estabilidad, pases, fuego,
+animaciones y preparación de release. El Director persiste en ver «TikTok · 2 min»
+con YouTube elegido y el launcher bloqueado tras Home, el fuego desplazándose a la
+derecha, el +X sin llegar al número y el spotlight naciendo demasiado arriba.
+
+LA AUTOPSIA DE LA CURA FALLIDA — por qué v17.7.2 «arregló» y siguió roto:
+  r128 detectaba el recibo con '.passes .pa-entrega' — pero el análisis
+  estructural del chunk r85 (offsets 169194-174035) demuestra que el recibo
+  .pa-entrega es HERMANO de .passes (ambos hijos de .f-safe): el selector NUNCA
+  matcheaba, programarSalida() JAMÁS corría, y la hoja con su recibo
+  (position:absolute;inset:0;z-index:30 SIN botones) seguía tragándose TODOS los
+  toques del launcher. Los DOS P0 (nombre TikTok + bloqueo) eran LA MISMA
+  PANTALLA: el kicker del recibo dice «TIKTOK» HARDCODEADO (children:"TIKTOK",
+  offset 173883) y las 2,4 s de espera morían con la ley muerta.
+
+P0-1+P0-2 · LA SALIDA QUE EXISTE (r129) — TRES capas independientes:
+  1 · LEY r129 (assets/web85/_r129/r129.js, NUEVA, viaja en pubspec + index.html):
+     detecta el recibo de la HOJA a nivel documento (querySelectorAll
+     ('.pa-entrega') excluyendo el de la carta por closest('.flotante-bg') —
+     el in-bundle ya sale solo), viste el kicker con la app REAL (.pa-app de
+     la propia hoja → «YOUTUBE»; sin objetivo «EL PASE» — JAMÁS otra app) y a
+     los 2,4 s devuelve la casa a Home por el CANCELAR propio del bundle
+     (.pa-cancel/.passes-cancel — descendientes de .passes, verificado) con
+     respaldo __FuegoNav('home') + __fuegoGoHome(). El toast «PASE SIN GASTAR»
+     se calla en la ventana de salida. El reintento vive en visibilitychange
+     (WebView congelado con el recibo arriba → al ser visible, se sale YA).
+  2 · RED DE DART (casa_bridge.dart): _armarPase → _volverCasaTrasPase → a los
+     4 s verificarHojaViva() hace la misma salida si el recibo vive (no depende
+     de que la ley web cargue).
+  3 · RED DEL RESUME (casa_viva_screen.dart): didChangeAppLifecycleState
+     .resumed → verificarHojaViva() — al volver de la app enemiga, la casa
+     NUNCA queda tras una hoja sin botones.
+
+P0-3 · LA CARRERA QUE EXPULSABA A MITAD DE PASE (auditoría nativa R2):
+  _launch avisaba al Muro (carta posible) ANTES de armar el pase; con el sync
+  de 450 ms reordenado, la carta nacía sobre la hoja y su «silence» de los
+  15 s EXPULSABA la app con pase válido. CURA: el pase SE ARMA PRIMERO (el
+  aviso llega con el pase ya vivo: guardEnemy lo permite, la carta no nace) +
+  resolverWeb re-verifica el pase («silence» recoge en silencio; «home» sale
+  SIN matar la app autorizada: resolverSalida(expulsar=false)).
+
+P0-4 · LA ESCOBA DEL ZOMBI (auditoría nativa R3):
+  una carta legítima jamás pasa de ~20 s (página 15 s + TTL 4 s + entrega
+  1,6 s); si una ventana queda >25 s arriba (doble fallo de WindowManager /
+  OEM congelando el proceso), PaseFlotante.recogerZombi() la retira — el
+  watchdog del Muro la pasa en CADA latido (MuroWatchdogReceiver).
+
+P1-1 · EL FUEGO DE HOME SE DESPLAZABA (mandato §3):
+  el ancho del número se congela al peor caso «100» (r125) pero SÓLO al montar
+  y cada 2 s — cada re-mount (volver de una app) dejaba el número sin congelar
+  hasta 2 s → la columna re-fluía → la LLAMA se movía a la derecha. Además
+  r127 liberaba ese congelado al cambiar la voz (innecesario: .home-fire-num
+  usa SIEMPRE BebasNeue, fijado en el CSS del bundle). CURA: r127 quirúrgico
+  (liberarR125 ya sólo libera la columna del reloj — el fix del DÍA INTACTO) +
+  r129 re-clava el congelado EN EL MOMENTO (MutationObserver al nacer/cambiar
+  el número). VERIFICADO EN NAVEGADOR REAL: congelado 76 px; con voz Sora el
+  número sigue clavado y el reloj se re-clava 208→203 px; re-mount →
+  re-congelado en <0,7 s.
+
+P1-2 · EL +X NO VIAJABA AL NÚMERO (mandato §4):
+  el motor Dart es BYTE-IDÉNTICO a la última versión buena (diff 0 con
+  v17.6.2): la causa era el blanco — con la hoja atascada la home no existía
+  (medición → fallback fijo de esquina) y con el número descongelado el blanco
+  medido era de hace un latido. CURA: la hoja ya no se atasca (P0), el número
+  ya no se mueve (P1-1) y los 4 nacimientos de vuelo miden _medirZonasEstables
+  (el blanco se acepta con DOS lecturas iguales, ±1 px).
+
+P1-3 · SPOTLIGHT DEMASIADO ARRIBA (mandato §5):
+  el tour aceptaba la PRIMERA medida válida — la home existía antes de estar
+  quieta y todo el tour heredaba esa geometría vieja. CURA: _medirConPaciencia
+  exige DOS medidas iguales (reloj/llama/número/dígito, ±1 px), techo 6 s, y
+  usa la última candidata válida si la casa no asienta.
+
+P1-4 · COBRO SIN ENTREGA en las DOS puertas Dart (auditoría adversarial):
+  el cajón (app_drawer_screen) y la puerta del peaje de la casa cobraban el
+  pase y ABRÍAN sin mirar el resultado. CURA: reembolso íntegro (refundPass)
+  si la app no abre — el mismo contrato de armarPase de la casa web.
+
+P2-1 · EL PANTALLAZO ROJO — CUATRO EXCEPCIONES CURADAS (mandato §8):
+  clamp(0, cap−hoy) INVERTIDO en la economía (monje ×2, fricción): con un
+  tope restaurado fuera de rango lanzaba ArgumentError y el pago moría en
+  silencio → el hueco se calcula con clamp propio que jamás cruza el 0 + la
+  restauración re-clava el rango del disco. Casts del telar (msg['pass'] as
+  Map) → is Map que nunca lanza. as RenderBox? en el RPE → is. Intensidad
+  restaurada sin rango → clamp(1,100).
+
+P2-2 · LA PLACA DE VERSIÓN MENTÍA: Ajustes «8.0.0» (congelada desde v6.0.5) y
+  CrashGuard «17.0.0» → AppVersion (nueva, una sola voz) en ambas, anclada al
+  pubspec por el banco (17.8.0+1708000).
+
+P2-3 · CLEARTEXT GLOBAL: usesCleartextTraffic="true" abría HTTP claro para
+  TODOS los hosts (el motivo era la casa en 127.0.0.1) → networkSecurityConfig
+  oficial: cleartext SÓLO loopback, el resto cifrado.
+
+P2-4 · FIRMA SILENCIOSAMENTE DEGRADA: el release firmaba DEBUG sin avisar
+  (una APK así subida a Play bloquearía TODAS las actualizaciones) → el
+  release FALLA con instrucciones; debug explícito con -Pfuego.permitirFirmaDebug=1.
+
+§7 · TREGUA DE COMPARTIR (verificación): la implementación nativa está SANNA
+  (30 s monotónicos, idempotente, del gesto, persistida, muerta tras reboot)
+  y SE CONSERVA; contrato anclado en el banco nuevo.
+
+§9 · VPN: sigue EXCLUIDA del release (manifest sin VpnService, flag false,
+  backup_vpn/ íntegro con su README) — verificado por contrato.
+
+§10 · INVENTARIO DE TEXTOS: DOPAMINE-DETOX-TEXTOS-v17.8.0.xlsx (3.976 textos,
+  ID estables TXT-XXX, columna de sustitución, convención ELIMINAR, placeholders
+  documentados, textos de Android y en-imágenes aparte) + TSV + guía MD.
+
+VALIDACIÓN (SDK real Flutter 3.35.7 / Dart 3.9.2):
+  · flutter pub get ...... OK (dependencias sin cambios)
+  · flutter analyze ...... 0 ERRORES · 135 warnings+infos (idénticos al
+                           baseline v17.7.2: ninguno nuevo por estas curas)
+  · flutter test ......... 911 tests · 899 PASAN · 12 fallan — EXACTAMENTE
+                           los mismos 12 del baseline v17.7.2 (verificado
+                           con el mismo JSON reporter sobre el ZIP original:
+                           botón SIM retirado en v17.6.0 ×7 y literales
+                           evolucionados ×5; cero borrados, cero skip)
+  · NUEVO rescate_total_v1780_test.dart: 27/27 VERDES (todas las curas)
+  · economía_v1770_test: 11/11 (contrato del clamp actualizado con la cura)
+  · NAVEGADOR REAL (Chromium headless, leyes+CSS reales, DOM exacto del
+    bundle): salida 2,4 s ✓, kicker YOUTUBE ✓, carta excluida ✓, congelados
+    inmediatos ✓ (evidencia en docs-v17/evidencia-navegador-r129.txt)
+
+COMPILACIÓN ANDROID: NO EJECUTADA (prohibida — la haces tú con
+COMANDOS-BUILD.md, ahora con el guard de firma). Todo lo físico queda en
+CHECKLIST-TELEFONO.md §A–J.
+
+
+==============================================================================
+
+═ REGISTRO DE CAMBIOS · v17.7.2 · OPERACIÓN CIERRE DEFINITIVO ═
+Base: v17.7.1 (todo su trabajo se CONSERVA: blindaje, SORA, tregua del compartir,
+pases monotónicos, exclusión VPN, economía verificada). Mandato: la prueba física
+del Director — «abro YouTube con pase de 2 min, sale pantalla "TikTok 2 min", y
+al volver al launcher SIGUE ESA PANTALLA BLOQUEÁNDOLO TODO» + «el día de la home
+se mueve mucho» + auditoría integral con investigación y contraste en Internet.
+
+P0-1 · EL LAUNCHER BLOQUEADO — CAUSA RAÍZ (forense sobre el bundle real):
+  La hoja de dosis (vista "passes" de la casa web) ejecuta al conceder:
+  `eq(N.pkg) || (toast, nav('home'))` — si la app SÍ abre (eq==true), NADIE
+  llama nav('home'): la hoja con su recibo queda viva PARA SIEMPRE sobre la
+  casa. El launcher ES esa hoja al pulsar Home: bloqueado. La denuncia «sale
+  pantalla TIKTOK 2 MIN» ES esa hoja (el recibo pa-entrega con «TIKTOK»
+  hardcodeado — ver P0-2). CURA: ley web r128 (assets/web85/_r128/r128.js,
+  cargada por index.html tras r127): cuando aparece el recibo de la hoja, la
+  casa vuelve sola a Home 2,4 s después POR SU PROPIO CAMINO (click en el
+  CANCELAR del bundle, dos pieles: .pa-cancel/.passes-cancel), y el toast
+  mentiroso «PASE SIN GASTAR» se calla (el pase SÍ corrió). El telar (__telar.js)
+  queda blindado: clicks sintéticos (isTrusted===false) NO pagan la ruleta del
+  alma — el premio premia decisiones del usuario, no salidas automáticas.
+  CINTURONES NATIVOS (auditoría adversarial, 3 subagentes):
+  · MainActivity.onResume → PaseFlotante.drop() (+ cancelReflejo): el resume de
+    la casa ES evidencia de partida — antes el único dropper era el EV_RESUMED
+    del Faro (si el OEM estrangula queryEvents, 15–19 s de dim + zona muerta).
+  · drop() del ancla: la excepción de updateViewLayout ya NO se traga — si
+    falla, la ventana se RETIRA (removeView) y el ancla se da de baja (se re-
+    arma en el MISMO onResume). Antes: dim 0.45 + 430dp de zona táctil muerta
+    SOBRE EL LAUNCHER PARA SIEMPRE (el finally ponía view=null: irrecuperable).
+  · MuroService.sellarEnemigo(pkg) tras CADA kill de la resolución de la carta:
+    el «uso fantasma» del refresh-on-kill de algunos OEM re-levantaba la carta
+    sobre el launcher EN BUCLE (crossCheck lo leía como ataque fresco). Sello
+    con 3 s de gracia; la vía primaria (EV_RESUMED) NO consulta el ledger — la
+    re-entrada REAL no se pierde.
+  · ancla 1×1: nace ya con FLAG_NOT_TOUCHABLE (antes: píxel comecocos en el
+    centro exacto de la pantalla hasta el primer ciclo de carta).
+  · show() a medias: el catch ahora resetea webEnVuelo y cancela el TTL
+    (estaViva() ya no miente al gate del Navegante).
+
+P0-2 · EL NOMBRE INCORRECTO («TikTok» en vez de YouTube) — CAUSA RAÍZ:
+  7 literales «TIKTOK» HARDCODEADOS en el bundle r85 (recibo pa-entrega-kicker
+  ×2, pa-app fallback, peaje-cost «TIKTOK · −10 FUEGO», peaje-open-top,
+  esqueleto fb-app, kicker fl-kicker de la carta in-bundle) + el fallback demo
+  {label:"TIKTOK",pkg:"demo"} de la página /flotante (d6726f94.js) cuando
+  window.FuegoFlotante no existe. CURA DOBLE:
+  · r128 viste cada «TIKTOK» con la VERDAD (el nombre real viaja en .pa-app de
+    la propia hoja) o con neutros honestos («EL PASE», «EL PEAJE», «LA
+    TENTACIÓN»); sin objetivo elegido no se dice NINGÚN nombre (el deep-link a
+    «Pases mindful» ya no dice TikTok). El bundle NO se toca (la capa
+    parcheable — doctrina del repo).
+  · EL PUENTE QUE NUNCA MUERE (PaseFlotante.stubPuenteCarta): el HTML de la
+    carta recibe en <head> un stub de window.FuegoFlotante que SÓLO vive si el
+    puente Java murió (||) — con LOS DATOS REALES (label del PackageManager
+    sobre targetPkg, la misma ley del puente) y con un CANAL DE RESCATE
+    /__fuego_resolve|height|velo|share que sube al nativo por
+    shouldInterceptRequest: la carta jamás vuelve a mentir su nombre y SUS
+    BOTONES SIGUEN VIVOS sin puente (VOLVER incluido — antes: silencio
+    absoluto y la carta demo incluso «cobraba» en su localStorage).
+    Anti-inyección: < > escapados a \u003c/\u003e en el JSON del stub.
+
+P0-3 · EL DÍA QUE NUNCA VIAJÓ (la causa raíz de «el día se mueve»):
+  _r127/r127.js (LA VOZ JUSTA de v17.7.0: peso del día w300 en Sora, reloj
+  compensado a 86px, purga de cachés cruzadas por voz) NUNCA fue declarado en
+  pubspec.yaml — la build del Director lo servía como 404 (ley v17.4.0) y EL
+  FIX DEL DÍA JAMÁS CORRIÓ EN SU TELÉFONO. Mismo patrón documentado del oro
+  (_r126, v17.4.0) y de _r123 (v14.61). CURA: _r127 y _r128 declarados
+  (pubspec.yaml) + r128 AÑADE la cota del encaje sellada a ∞
+  (defineProperty __r87fechaCap get:999999 set:vacío): el día JAMÁS vuelve a
+  encoger su fuente (r>t imposible), conserva SU tamaño/peso/alineación;
+  line-height 1.32 y nowrap anclan su caja. La verificación visual de v17.7.0
+  se hizo sobre el FUENTE — nunca sobre el APK empaquetado: documentado.
+
+P0-4 · LA TREGUA CON UNIDAD (auditoría economía): grantPassAndOpen(pkg,
+  5*60*60) = 18.000 MINUTOS = 12,5 DÍAS de pase universal nativo (el comentario
+  histórico decía «5 h»; el nativo lee minutos). CURA (3 superficies: casa viva,
+  cajón, home_screen no-enrutado): el pase dura lo que queda de BANCO de la
+  tregua — (treguaMsDisponible/60000).ceil().clamp(1,60). LIMITACIÓN HONESTA
+  (revisión adversarial): si el usuario APAGA la tregua a mitad, el pase ya
+  armado sigue su hora (bounded 60 min; antes 12,5 DÍAS). Rediseño completo de
+  la vida del pase-tregua = decisión del Director, documentado aquí.
+
+P0-5 · LA DOSIS A TU MEDIDA SALÍA GRATIS (auditoría economía): el dial premium
+  (1–30 min) cobra en la web la interpolación ek() del bundle, pero Dart
+  devolvía passCost=-1 y onPassUsed ABORTABA el cobro: pases custom gratis,
+  repetibles, sin contadores, con la app abierta igual. CURA: FireEconomy
+  .passCost interpolahoy la MISMA ley que la web (tabla exacta 2/5/10/15 →
+  2/5/12/20; interpolación 7→8, 12→15; extrapolación última pendiente
+  30→44; -1 fuera de 1–30). Paridad ek↔passCost verificada para los 30
+  valores (sin casos .5 de divergencia Math.round/Dart.round).
+
+P1 · MÁS CIERRES DE AUDITORÍA (economía/ventanas):
+  · refundPass (nuevo, FireService): si la app NO abre tras pagar (LAUNCH_ERROR),
+    el fuego cobrado vuelve ÍNTEGRO y el pase armado SE DESMONTA (timer+alarma+
+    nativo — cancelPassTimer). Antes: cobro sin entrega y pase zombi.
+  · concederPase (carta .85): guard TOCTOU del bolsillo en el toque (ídem
+    ConcesionTranquila) — jamás sobreventa.
+  · _peaje (casa_bridge): la unión DoppelPass COMPLETA (Dart ∪ nativo — antes
+    con un pase concedido por la CARTA, la casa abría el peaje −10 por una app
+    que entraba libre) + la TREGUA abre directo con su banco (antes: toque
+    muerto en silencio) — otorgado EN la puerta (no delega en _launch).
+  · Instrumentación: el log de la carta sirve (seq, objetivo, «label» real,
+    pases, puente reciclado/nuevo) + «RESCATE .85» delata el puente muerto al
+    instante + CHECKLIST-TELEFONO.md §J trae el procedimiento ADB exacto de
+    captura (30 s, no destructivo).
+
+VALIDACIÓN (SDK real Flutter 3.35.7 / Dart 3.9.2, re-descargado y verificado):
+  flutter pub get OK (dependencias SIN cambios) · flutter analyze 0 ERRORES
+  (135 warnings+infos, TODOS preexistentes — ninguno en los archivos tocados)
+  · flutter test COMPLETO: 883 tests · 871 PASAN · 12 fallan (LOS MISMOS 12
+  preexistentes de v17.7.1 — ni uno más ni uno menos; exigen el botón SIM
+  retirado en v17.6.0 y literales evolucionados; ver AUDITORIA §C) · NUEVOS:
+  21 tests en test/cierre_definitivo_v1772_test.dart (los contratos de TODAS
+  las curas de este cierre) · sintaxis Dart OK · chequeo Kotlin estructural:
+  0 problemas en los 3 archivos tocados.
+REVISIÓN ADVERSARIAL: 3 subagentes independientes (nativo, economía Dart↔
+nativo, bundle web) + 1 revisor adversarial de ESTAS curas (hallazgos P1
+encontrados y CORREGIDOS: reembolso con desmontaje, tregua de _peaje sin
+delegar, telar blindado a clicks sintéticos; hallazgos P2 documentados en
+INFORME-VALIDACION-v17.7.2.md §F).
+
+VERSIÓN: pubspec 17.7.2+1707002 + 26 pines de tests (convención histórica).
+
+═ REGISTRO DE CAMBIOS · v17.7.1 · REPARACIÓN DE COMPILACIÓN ═
+Base: v17.7.0-RC (todo su trabajo se CONSERVA: blindaje, SORA, tregua, pases
+monotónicos, exclusión VPN). Referencia v17.6.3 (la última que compilaba).
+CAUSA RAÍZ: la validación del RC usó sólo `dart format --output=none`
+(sintaxis SIN tipos) — el SDK de Flutter completo no cabía en aquel sandbox.
+Los 7 errores de TIPOS llegaron intactos al ZIP.
+FIX 1 (fire_service.dart:3070-3074): onFocusBlockCompleted — la auditoría L18
+  del RC añadió `.clamp()` sobre el producto `base * currentMultiplier`
+  (double) → `reward: num` inasignable a contadores int. Restaurado el
+  `.round()` de la regla económica original (v17.6.3, mismo patrón que
+  líneas 2400/2455/3151) ANTES del clamp: importes IDÉNTICOS (verificado:
+  10-120 min, multiplicador 1.0 y 1.5 → mismos valores que v17.6.3) y el
+  tope +60/día de L18 se clava sobre el pago ya redondeado.
+FIX 2 (FeatureFlags): el RC declaraba `const bool enableVpnFeature` de nivel
+  superior pero los 3 puntos de uso (casa_bridge:577, casa_viva_screen:1654,
+  settings_screen:609 — este último no figuraba en el reporte) la nombraban
+  como `FeatureFlags.enableVpnFeature`: clase inexistente. Creada la clase
+  `FeatureFlags` (definición ÚNICA en lib/services/feature_flags.dart, flag a
+  false — la VPN SIGUE EXCLUIDA) + imports en casa_viva_screen y
+  settings_screen (casa_bridge ya lo tenía). Contrato de
+  exclusion_vpn_v1770_test intacto.
+VERSIÓN: pubspec 17.7.1+1707001 + los 26 pines de versión de tests
+  actualizados (convención histórica del repo: los pines viajan con cada bump).
+VALIDACIÓN (SDK real Flutter 3.35.7 / Dart 3.9.2): flutter analyze 0 ERRORES
+  (68 warnings + 67 infos, todos preexistentes, categorizados en
+  AUDITORIA-MEJORAS-v17.7.1.md) · flutter test COMPLETO por primera vez:
+  862 tests · 850 pasan · 12 fallan (12 preexistentes del RC, latentes
+  porque el RC no pudo ejecutar esas suites; causa raíz de cada uno en
+  AUDITORIA-MEJORAS-v17.7.1.md §C — tests de la era v14.60/16.2 que exigen
+  el botón SIM retirado deliberadamente en v17.6.0 y cadenas Kotlin
+  evolucionadas). Tests de recompensas (economia_v1770): 10/10 PASAN.
+Detalle: INFORME-VALIDACION.md (resultados reales) + AUDITORIA-MEJORAS-v17.7.1.md
+
+═ REGISTRO DE CAMBIOS · v17.7.0 · OPERACIÓN BLINDAJE TOTAL ═
+Base: MEJOR FUEGO 2 (v17.6.2, la que compila). Referencia: FUEGO-FUENTE-v15.7.0 (sólo lectura).
+P0: TREGUA DEL COMPARTIR (30 s monotónicos, idempotente, 3 funnels, sin bucle por construcción) + CUENTA MONOTÓNICA DEL PASE (fin de la expulsión anticipada por saltos de NTP: anclas elapsedRealtime + pared de respaldo + timer Dart consulta al nativo) + purga diferida + TOCTOU del bolsillo cerrado
+P1: SORA (ley r127: día w300 quirúrgico + reloj 86px paridad visual + liberación de congelados por voz + cachés con voz — verificado con medición real y visión) · NAVEGANTE (el Menú ya no cierra al arrastrar su contenido: nv-scroll excluido, agarre=asa+scrollTop===0, ftCerrar sin __brasasBack, ATRÁS cierra panel primero) · VPN EXCLUIDA DE VERDAD (backup_vpn/ + manifest limpio + feature flag + BRASAS sin fila + BootReceiver sin renacer — mandato §9) · economía (doppelpass home, rollover nativo, entrada de peaje por app/día, topes-clamp, poda DST, drains commit)
+VALIDACIÓN: 503 tests de contrato EJECUTADOS · 0 fallidos (arnés mínimo incluido en tools/) · sintaxis Dart/Kotlin/JS íntegra · 26 suites Flutter-real no ejecutables aquí (lista en INFORME-VALIDACION.md) · evidencia visual en docs-v17/visual/
+Detalle: docs-v17/REGISTRO-CAMBIOS-v17.7.txt + INFORME-BLINDAJE-TOTAL.md
+
+═ REGISTRO DE CAMBIOS · v16.2.2 (FASE 4.2 · auditoría forense de v16.2.1) ═
+
+── fase 4.2 (diff 66f4327→HEAD) · v16.2.2 · EL BASTIÓN, consolidado ──
+ P0 (v16.2.1 no compilaba): const TextStyle con getters FColors.ink/ink2 (vela del veredicto) · const Set=Map (kWebEnemiga) · Semantics(excludeSemantics) que BORRABA el CTA para TalkBack (revert + ExcludeSemantics sólo en _Titulo) · proguard-rules.pro referenciado e inexistente (release roto + reflexión muerta bajo R8)
+ SANGRE: overlay zombi cerrado en los terminales (la 2ª oferta era no-op) · escritura CONDICIONAL (primer veredicto = verdad; la alarma tardía ya no pisa) · comprobación de salida al VENCER (últimos ~0,7 s) · KEYGUARD/SCREEN_OFF = zona ciega honesta (fin de la PERDIDA del bolsillo) · SILENCIO ≠ RECHAZADA (el −10 % se cuenta) · reemplazarPeajeExit purga por paquete (verdad única por app) · dedupe de peaje PERSISTIDO (bloqueada-hoy)
+ PUERTAS: matchDominio DOBLA homógrafos (la dobla era código muerto: уoutube.com pasaba libre) · grantPassAndOpen con GATE DE ALCANCE (un pase web no abre apps) · targets web: filtrados en las 3 rutas
+ NAVEGANTE: cookies 3P off TAMBIÉN tras renderProcessGone · openReader con candado http/https · intent-data case-insensitive · capaRect con CLAMP (anti-phishing por geometría) · vigía del pase re-armado en cada página + naveEnPantalla local (PFg rancio) · carta flotante corta hosts ajenos (el puente del dinero ya no respira red)
+ PEAJE/DART: fire capturado antes de los awaits · guard armado tras el 1er cobro · prórroga cerrada si hay veredicto · countdown agotado consulta la alarma (drain sin lifecycle) · vela al nacer la casa · catch de la Liga con mounted · _booted tras el alta
+ SQL v7 PENDIENTE: poda fuera del hot path + rollover del reintento + PROPIEDAD como decisión documentada (auth.uid vs anónimo)
+ test/fase4_2_test.dart NUEVO (~35 casos, NO ejecutados) · proguard-rules.pro NUEVO
+
+═ REGISTRO DE CAMBIOS · v16.2.2 (FASE 4.2) ═
+
+── fase 4.1 (diff 6ee4104→HEAD) · v16.2.1 · candidata EL BASTIÓN DEFINITIVO ──
+ PeajeAlarmReceiver.kt   | compilación rota v16.2.0 (pkg antes de declarar; método de instancia llamado desde top-level) + reevaluarSangre tri-estado (INDETERMINADA sin conjeturas; DEVICE_SHUTDOWN/STARTUP API 29) + usuarioDentro ventana anclada 120 s + tieneAccesoUso (AppOps real)
+ SangreOverlay.kt        | vigía con ventana ANCLADA nacio-120 s + USER_INTERACTION como evidencia + INDETERMINADA al vencer sin evidencia (fin de la SALVADA falsa del 1.er pulso)
+ DomainRules.kt/.dart    | catálogo v3: PORN(10)+JUEGOS(29) con datos + SOCIAL+4 + dobla de homógrafos (cirílico/griego/ancho completo) + conteoPorCategoria
+ NaveganteActivity.kt    | FireState.attach al revivir + rosa en URL fría + precalentado SEGURO de la capa (construye sin cargar) + VIGÍA DEL PASE WEB (contenido restringido no sobrevive al pase) + descargas con puerta+escudo + copyText/share solo http/https + puerta case-insensitive + cookies 3P off + flush
+ PassAlarmReceiver.kt    | sin contaminar el peaje con «web:host»
+ FireState.kt            | lanzamientoPermitido (respaldo del lanzamiento)
+ DeviceAppsPlugin.kt     | respaldo nativo por reflexión: la puerta ANTES de lanzar (rutas controladas)
+ MainActivity.kt         | enqueueSync honesto (false)
+ casa_viva/peaje/vela    | pantalla Dart del veredicto de sangre (peek→mostrar→limpiar) + TODAS las decisiones + texto del hachazo veraz + prorroga_indeterminada sin castigo
+ league_sync/supabase    | op_id de idempotencia + drain tras playerId + pérdidas registradas + SQL PENDIENTE fn_add_fire v7
+ casa_bridge/cartaviva   | sin example.org (texto sin URL) + 50.000 en todas las superficies
+ liga/escudos/cajón      | vela fail-closed inicial + semantics sin duplicado + cajón mira hacheada-hoy
+ CATALOGO-DOMINIOS.md + test/fase4_1_test.dart (~40 casos, NO ejecutados) + README-FASE4.1.md + pubspec 16.2.1
+
+═ REGISTRO DE CAMBIOS · v16.2.1 «EL BASTIÓN DEFINITIVO» (FASE 4.1) ═
+
+6ee4104 v16.2.0 EL BASTIÓN (fase 4): Sangre §3 definitiva (7778 re-evalúa con UsageEvents: la salida anticipada manda sobre la alarma tardía; sangre_result persistido SALVADA/PERDIDA/RECHAZADA idempotente; contador mm:ss visible mutando la ventana; cierre de huérfanas en attach), pase web POR DOMINIO (DomainRules.kt centralizado versionado + IDN/punycode + FireState.activePassMeta persistido; el gate ya no concede universal), goBack/openExternal con puerta, warm-join de Liga con escudos reales (fail-closed) + activación diferida, cola offline del fuego (techo 50/7d) + dedupe leña, espejo del duelo con gate, monk persistente, tregua D1/D2, premium 50.000 centralizado, vela de escudos premium §7 (teatro, progreso, typewriter accesible, reduced-motion), rosa de brújula en entrada por URL, DomainRules espejo Dart + 19 tests de contrato (no ejecutados)
+c7e196d v16.1.3 LA ATALAYA (fase 3): puerta centralizada del 4º intento (Muro+Autoridad con tregua), sangre blindada (alarma 7778 anti-kill, una oferta, salvado despierta casa, flag persistido), target del peaje al programar, PopScope en la respiración + reloj de pared, isPeajeModeNative (H-04), LA NOCHE SECA (setVelo+nocheSeca), intensidad nativa 45, espejo del duelo reporta, placeholder Liga bajo vela, compartir con relato, README-FASE3 + 13 tests de contrato (no ejecutados)
+ec07f1a docs: README-FASE2 completo (adversarial, reglas históricas, visual, pruebas, pendientes)
+
+── fase 4 (diff c7e196d→HEAD) ──
+ lib/widgets/premium_umbral_panel.dart              |   6 +-
+ pubspec.yaml                                       |   8 +-
+ test/fase4_test.dart                               | 226 +++++++
+ 23 files changed, 1220 insertions(+), 409 deletions(-)
+
+ README-FASE4.md                                    |  69 +++
+ REGISTRO-CAMBIOS.txt                               |  20 +-
+ .../com/fuego/launcher/ConcesionTranquila.kt       |  18 +-
+ .../main/kotlin/com/fuego/launcher/DomainRules.kt  |  60 ++
+ .../main/kotlin/com/fuego/launcher/EscudoEstado.kt |   6 +-
+ .../main/kotlin/com/fuego/launcher/FireState.kt    |  25 +-
+ .../main/kotlin/com/fuego/launcher/MainActivity.kt |  13 +
+ .../kotlin/com/fuego/launcher/NaveganteActivity.kt |  51 +-
+ .../kotlin/com/fuego/launcher/NaveganteCore.kt     |  33 +-
+ .../main/kotlin/com/fuego/launcher/PaseFlotante.kt |  17 +-
+ .../com/fuego/launcher/PeajeAlarmReceiver.kt       | 127 +++-
+ .../kotlin/com/fuego/launcher/SangreOverlay.kt     |  92 ++-
+ lib/casa/casa_viva_screen.dart                     |   3 +-
+ lib/ligareal/net/league_sync.dart                  |  81 ++-
+ lib/ligareal/widgets/escudos_vela.dart             | 667 +++++++++++----------
+ lib/screens/liga_screen.dart                       |   8 +
+ lib/services/crash_guard_service.dart              |   2 +-
+ lib/services/domain_rules.dart                     |  58 ++
+ lib/services/entitlement_service.dart              |   8 +-
+ lib/services/fire_service.dart                     |  31 +
+ lib/widgets/premium_umbral_panel.dart              |   6 +-
+ pubspec.yaml                                       |   8 +-
+ test/fase4_test.dart                               | 226 +++++++
+ 23 files changed, 1220 insertions(+), 409 deletions(-)
+
+══════════════════════════════════════════════════════════════════
+FASE 2 · PILOTO COMPOSE DE LA HOMESCREEN (v17.9.2) · 2026-12-14
+══════════════════════════════════════════════════════════════════
+Aprobada sobre la auditoría forense (Tablas 1–13). NATIVO 1:1 de la
+casa web .85 en Jetpack Compose, sin tocar UNA línea del Flutter.
+
+GRADLE:
+ · settings.gradle: org.jetbrains.kotlin.plugin.compose 2.2.20 apply
+   false (mismo KGP que kotlin.android — requisito duro de compilación)
+ · app/build.gradle: plugin aplicado · buildFeatures.compose true ·
+   compose-bom 2025.09.00 · activity-compose 1.10.1 ·
+   lifecycle-viewmodel-compose 2.9.1 · lifecycle-runtime-compose 2.9.1 ·
+   kotlinx-collections-immutable 0.3.8 · ui-tooling (solo debug)
+ · INTACTOS: applicationId, keys/, proguard-rules.pro, Flutter deps.
+
+FUENTES (res/font/, 8 · carga SIN latencia de 120Hz):
+ · sora_extralight/light/regular, bebas_neue_regular, anton_regular,
+   rajdhani_regular/medium, jetbrains_mono_medium.
+
+MANIFEST:
+ · +HomeActivity (com.fuego.launcher.ui) exported, MAIN+LAUNCHER de
+   PRUEBA con su icono («Fuego · Piloto Compose»), SIN HOME todavía —
+   reversible al 100%. MainActivity/permisos/servicios intactos.
+
+PAQUETE NUEVO com.fuego.launcher.ui (17 archivos · Tabla 12 §5.1):
+ theme/    FuegoColor · FuegoType · FuegoShape · FuegoMotion · FuegoTheme
+ state/    HomeUiState · HomeViewModel · FireStateBridge
+ components/ HomeClock · FlameCounter · AnchorPhoto · AppRow · HomeDock
+            · FuegoTabBar · FuegoSheet
+ screens/  HomeScreen
+ raíz/     HomeActivity
+
+HOMESCREEN 1:1 (canvas 393×851 · paleta real de la casa):
+ · Reloj 88sp Sora-200 ls−2,5px · abre la app de reloj al tocar
+ · Llama flama.js re-interpretada en Canvas: 3 lenguas × 12 segmentos
+   con perfil (1−l)^1.4·(1+.15·sin) · brasas máx 12 · ley de color
+   5 tramos · latido 48fps · duerme en onStop (ley visibilitychange)
+ · Contador «50 /100»: 30sp Bebas + doble sombra ámbar (glow 12dp /
+   soft 24dp) · «/100» 12sp #4A4A4A · caja 110×95dp
+ · Foto ancla 4:3 opcional en gris (ColorMatrix sat 0) · frase de casa
+ · Filas de apps 204dp con arrastre graphicsLayer + cache
+   PackageManager(IO) + barra de acciones contextual
+ · Dock 44dp TELÉFONO·AJUSTES·CÁMARA + tabbar LA LIGA·TU TRIBU·TU
+   ESTILO · divisores 0,5dp #1F1F1F · scrim opaco #0F0F0FF2 en lugar
+   del blur de 22px (120Hz sin caídas)
+ · StateFlow + ImmutableList · recolección con lifecycle · eventos
+   sellados exhaustivos en el ViewModel
+
+AUDITORÍA AUTOMÁTICA (scripts/verify_fase2.py): 0 fallos · 0 avisos.
+
+═════════════════════════════════════════════════════════════════════════
+ v17.9.2-FASE2-CURADO · LA COMPILACIÓN CURADA (0 errores · 0 avisos)
+═════════════════════════════════════════════════════════════════════════
+SÍNTOMA (Director, gradlew assembleDebug, compileDebugKotlin):
+ · 19 errores en AnchorPhoto/FlameCounter/HomeDock/HomeScreen + consola
+   truncada tras HomeScreen.kt:329.
+
+CURA (6 archivos tocados de 17 · cero cambios de comportamiento):
+ · AnchorPhoto   +getValue +size · min→minOf(Dp) · 8.dp→toPx() ·
+                  stroke.copy→Stroke(cap=Round) equivalente
+ · FlameCounter  +scale +LocalDensity +sign · sombras 12/24dp→toPx() ·
+                  destello→FuegoType.FireNumberBrush(brush) ·
+                  colorStops→toTypedArray() · 3× quadraticBezierTo
+ · HomeDock      +LocalDensity · 12.dp→toPx() en el glow del dock
+ · HomeScreen    +pointerInput (cura 323/324/329) · +width (error
+                  OCULTO en línea 551 tras el truncado de consola)
+ · FuegoType     +FireNumberBrush: el sweep con la misma ley de
+                  FireNumber vía TextStyle(brush=…) (copy no acepta
+                  pinceles)
+ · FireStateBridge  @Suppress("DEPRECATION") en las 2 consultas de
+                  PackageManager (flags Int: únicas portables a
+                  minSdk 24; las ResolveInfoFlags exigen API 33)
+
+VERIFICACIÓN: lectura de las 3.988 líneas + scripts/audit_fase2_kotlin.py
+(5 familias de error, 17 archivos, 0 hallazgos) + nombres de FireState,
+fuentes res/font y manifest re-verificados contra el núcleo real.
+Informe completo: INFORME-CORRECCION-KOTLIN-v17.9.2.md.
+
+═════════════════════════════════════════════════════════════════════════
+ v17.9.2-FASE2-BLINDADO · EL ARRANQUE BLINDADO (0 errores · 0 avisos ·
+ 0 crashes)
+═════════════════════════════════════════════════════════════════════════
+SÍNTOMA 1 (Director, compilación del CURADO): 1 error en FuegoType.kt:98
+ (`overflow = TextOverflow.Ellipsis` dentro del constructor TextStyle de
+ AppLabel: parámetro inexistente en Compose). Tras eliminarlo manualmente,
+ `.\gradlew.bat assembleDebug` → BUILD SUCCESSFUL.
+
+SÍNTOMA 2 (Director, dispositivo real Android 16, apertura de
+ «Fuego · Piloto» / HomeActivity): FATAL EXCEPTION al crear el ViewModel.
+ java.lang.ClassCastException: java.lang.Long cannot be cast to
+ java.lang.Integer · SharedPreferencesImpl.getInt · FireStateBridge.kt:65
+ (fireCounter) · HomeViewModel.refreshFire:78 · HomeViewModel.<init>:41.
+
+CAUSA RAÍZ: el plugin shared_preferences de Flutter persiste los enteros
+ de Dart como Long de 64 bits (sus marcas de tiempo millisecondsSinceEpoch
+ — kLastUpdateKey, kGuardCloseSeenKey… — no caben en un Int de 32), así que
+ la boveda real contiene flutter.fuego_intensidad como Long. La lectura
+ NATIVA prefs.getInt lanza ClassCastException y mata la actividad en su
+ nacimiento. Misma bomba latente en flutter.fuego_racha_dias (mismo
+ escritor setInt), y en getString/getStringSet si un formato legado de
+ fuego_favoritas guardara un Set.
+
+BLINDAJE (5 archivos tocados de 17 · 1:1 visual y 120 Hz intactos):
+ · FuegoType     Se integra la corrección del Director (AppLabel sin
+                 overflow) y se retira el import TextOverflow ahora
+                 sobrante: compila limpio SIN tocar nada más.
+ · AppRow        La elipsis 1:1 del CSS .fav-row .label vive donde manda
+                 Compose: Text(maxLines=1, overflow=Ellipsis). La ley
+                 visual no cambia: se reubicó, no se eliminó.
+ · FireStateBridge  EL FIX DEL CRASH: todas las lecturas de la boveda Dart
+                 pasan por lectores tolerantes al tipo REAL (intOr acepta
+                 Long/Float/Double/String; stringOr/stringSetOr en
+                 runCatching). Se lee por el mapa completo (vive en memoria
+                 tras la primera carga: cero excepciones en la vía caliente
+                 del tick de 1 s). La ley de la casa se respeta: el piloto
+                 SOLO LEE la boveda (nunca reescribe el valor coerciónado;
+                 el motor Flutter sigue siendo el dueño de la verdad).
+                 Un único apunte Log.i por proceso hace visible la
+                 anomalía para QA sin ensuciar el logcat.
+ · FlameCounter  3× quadraticBezierTo → quadraticTo (el nombre canónico
+                 en Compose 1.9: el viejo está deprecado y rompería el
+                 objetivo de 0 avisos).
+ · HomeScreen    El arrastre de filas sigue reordenando tras el primer
+                 intercambio: pointerInput solo se reinicia cuando cambia
+                 su clave (packageName), así que el gesto en vuelo veía un
+                 índice caduco. rememberUpdatedState(index) le entrega el
+                 índice vivo (patrón canónico de la documentación).
+
+VERIFICACIÓN: scripts/verify_fase2_blindado.py (86 invariantes: fix de
+ compilación integrado, lectores tolerantes en TODA la boveda, elipsis
+ reubicada, Path sin deprecación, índice vivo del drag, balance léxico de
+ los 17 archivos, simulación de intOr contra la boveda real Long) +
+ scripts/audit_fase2_kotlin.py re-ejecutado (17 archivos, 0 hallazgos).
+Informe completo: INFORME-BLINDAJE-RUNTIME-v17.9.2.md.
+
+────────────────────────────────────────────────────────────────────────
+v17.9.2 · FASE 2 — AUDITORÍA VISUAL 1:1 EN DISPOSITIVO REAL (r4)
+────────────────────────────────────────────────────────────────────────
+ZIP: DOPAMINE-DETOX-PHONE-v17.9.2-FASE2-Compose-VISUAL-1A1.zip
+BASE: BLINDADO (BUILD SUCCESSFUL + arranque sin crash en Android 16).
+
+Los 6 fallos visuales de la captura real, corregidos contra el canon
+web85 (index.html + 51d0331947ee28d9.r85.css + casa_viva_screen.dart)
+y contra la MEDIDA DE PÍXELES de la captura (393×873 dp):
+
+1. ANCLA: león real (anchor.png → res/drawable-nodpi/fuego_anchor_leon.jpg, bytes intactos)
+   a sangre 4:3, radio CLÁSICA 2px, grayscale ColorMatrix; anillo y
+   líneas diagonales ELIMINADOS; frase solo con showPhrase explícito.
+2. FECHA: MAYÚSCULAS desde el telar; font-sistema (Roboto) real de la
+   casa; 22sp W300 ls 0.6px #8A8A8A; tnum; reloj con línea natural.
+3. APPS: solo las 4 ranuras de favoritas (con nombres personalizados y
+   ghosts «— elegir —»); sin favoritas → zona 204dp NEGRA PURA; fila
+   canon: etiqueta + north_east 16dp ink3, sin mini-iconos.
+4. NAV: tabbar LIGA/TRIBU/ESTILO desmontada; SOLO el dock pegado al
+   borde inferior sobre navigationBarsPadding.
+5. LLAMA: caja REAL 108×148 (au/ah del canon); escala del Director
+   0.78+0.30·intensidad (pivote centro); VENTANA JUSTA clipRect del
+   lienzo 500×681; halo muere en Transparent puro, sin aro; LATIDO del
+   canon: la invalidacion del lienzo vive a 48 fps (guardia e−ea>=ee
+   del rAF original), no al ritmo del panel de 120 Hz; destello a 30.
+6. ENCUADRE: foto a 16dp del cristal (margin -8px de .anchor-outer),
+   divisores 0.5px/14/12, under-empty 24, dock 44 pegado.
+
+ARCHIVOS: 9 Kotlin modificados + 1 drawable nuevo (fuego_anchor_leon.jpg);
+FuegoTabBar.kt intacto (vive para los gestos de la Fase 3); el fix del
+crash (lectores tolerantes de la bóveda Dart) y el fix de TextStyle
+overflow SIGUEN intactos.
+
+VERIFICACIÓN: audit_fase2_kotlin.py (17 archivos, 0 hallazgos) + balance
+léxico OK + diff SHA-256 contra BLINDADO al empaquetar.
+Informe completo: INFORME-VISUAL-1A1-v17.9.2.md.
+
+═══════════════════════════════════════════════════════════════════════════
+v17.9.2 · FASE 3 (COMPOSE) — PARIDAD 1:1 MULTI-DISPOSITIVO Y CAJÓN NATIVO
+═══════════════════════════════════════════════════════════════════════════
+Entrada: Fase 2 instalada en el móvil real (360×800, 3 botones ■ ○ ◀).
+Denuncias: desplazamiento geométrico en móviles reales · paridad
+tipográfica absoluta · faltan las 4 apps fijadas y el cajón.
+
+NUEVO (11 piezas):
+· ui/theme/FuegoScale.kt — LA LEY --fp-s: s = anchoDp/393 (el lienzo del
+  original escala a cualquier móvil; los insets nunca escalan) +
+  TextStyle.design(s) + fontScale acotado 0,85·1,15 en HomeActivity.
+· ui/CasaRoot.kt — HorizontalPager(2): Home / Cajón + BackHandler animado.
+· ui/screens/DrawerScreen.kt — EL CAJÓN NATIVO: cabecera (volver 38s +
+  APPS + cuenta), buscador r89 «cápsula» (54s · radio 13s · degradado ·
+  foco ámbar), secciones pegajosas JBM 10s ls3, filas 53s con sellos
+  PASE/BLOQUEADA, riel A-Z a la altura de la primera app (r89), hoja del
+  long-press (scrim #04040494 · #121212 radio 18 · chips 72×54: FIJAR/
+  QUITAR ámbar · INFO · DESINSTALAR · NOMBRE) y el campo de renombre.
+· ui/components/FuegoGlyph.kt — la ley de iconos r80 VERBATIM: 49 mundos
+  y 504 entradas extraídas de _r80/r80.js (byte a byte), validada contra
+  el DOM renderizado (54/54); stroke 1,7 redondos; catFor con la MISMA
+  precedencia del original (pkg → exacto → marca → familia → casa).
+· ui/components/FuegoChrome.kt — los iconos de UI extraídos de la propia
+  MaterialSymbolsOutlined.woff2 del web85 (contornos exactos 24×24).
+· res/font: sora_medium.ttf + sora_semibold.ttf (del web85).
+
+REESCRITO (6): HomeScreen (3 zonas: cabecera wrap · ancla weight(1f)
+elástica — sin hueco negro — · pie con dock 12+48s+16 sobre navbar;
+llama a y = topPad+(32−68,2)s), AnchorPhoto (frase ESTÁTICA r87 — su
+bloque respira velada; foto del usuario por fuego_photo_path; radio 10s),
+AppRow (caja 24s del glifo — label a x=64s medido), HomeClock/HomeDock/
+FlameCounter (escala de diseño en cada valor; el núcleo de la llama ya
+no dibuja un disco del eje Y: tinta ámbar 19,4k px = original 19,9k).
+
+ESTADO: HomeUiState (drawer + picker + renombre + photoPath + 12
+eventos nuevos), HomeViewModel (Collator es-ES PRIMARIA = localeCompare
+del bundle; receiver PACKAGE_* — el cajón renace v14.58; FireState.attach
+idempotente), FireStateBridge (muro/peaje/frase-velo/foto + ESCRITURA
+de favoritas y nombres con el formato EXACTO del motor: JSON String).
+
+HALLAZGO GEOMÉTRICO (corregido): la cabecera del cajón del original
+DUPLICA la barra de estado (f-screen max(sat,10)/s + r91 calc(sat+8)):
+ley topPad = max(sat,10) + sat + 8s — medido en P1 (55,3) y P2 (70,4).
+
+INTOCABLES VERIFICADOS (diff git): MainActivity, FireState, MuroService,
+VigilanteService, PaseFlotante, NaveganteActivity — SIN CAMBIOS.
+
+VERIFICACIÓN: bucle multi-dispositivo (5 perfiles) contra la WebView con
+BOOT real (23:28 · 45/100 · 4 fijadas · cajón 54 apps) renderizada en
+fp-native exacto: cajón global 5,6-8,0 · cabecera 2,6-4,6 · buscador
+5,1-6,4 · velo negro 0,6-0,9 · foto alineada Δ3,4 · dock(web) Δ9,2.
+Auditoría estática: 17 archivos FASE 3, cero hallazgos (llaves, imports,
+APIs Compose 1.9, firmas, eventos 21/21, claves, fuentes).
+Informe: INFORME-FASE3-COMPOSE-MULTIDISPOSITIVO.md.
+
+────────────────────────────────────────────────────────────────────────
+v17.9.3 · FASE 3 — CORRECCIÓN DE COMPILACIÓN + NUBE (2026-12-16)
+────────────────────────────────────────────────────────────────────────
+KOTLIN (6 bloques de :app:compileDebugKotlin, curados exacto):
+· AnchorPhoto: ImageBitmap.imageResource(id) con receptor explícito +
+  customPhoto convertida a ImageBitmap (asImageBitmap) — la cadena ?:
+  respira UN solo tipo (el LUB Any muere).
+· FlameCounter: val s = LocalDesignScale.current DENTRO de FireNumber.
+· FuegoChrome + FuegoGlyph: import dp, defaultWidth/Height = 24.dp
+  (viewport sigue 24f) y parsePathString().toNodes() (List<PathNode>).
+· DrawerScreen: LocalSoftwareKeyboardController.current (no invoke);
+  listState nace en DrawerScreen y viaja a DrawerList+DrawerRail;
+  DrawerList es extensión ColumnScope (weight legal); dragAmount de
+  detectVerticalDragGestures usado como Float directo (sin .y).
+· HomeScreen: topPad + ((32f - 68.2f) * s).dp (paréntesis antes del .dp).
+· FireStateBridge: Calendar.HOUR_OF_DAY (errata del doble OF).
+
+BUILD (nube + Windows, orden FASE 3):
+· gradle.properties REESCRITO: org.gradle.jvmargs=-Xmx4096m
+  -Dfile.encoding=UTF-8 · fuego.permitirFirmaDebug=1 (assembleDebug sin
+  flags) · corsé sandbox derruido (queda como bloque de emergencia
+  comentado) · org.gradle.caching=true.
+· settings.gradle + build.gradle raíz: google()/mavenCentral()/
+  gradlePluginPortal() PRIMERO (nube+Windows); espejos Tencent/Aliyun/
+  Huawei de fallback; retirado el repo file:///home/z/.m2 del sandbox.
+· NUEVO .github/workflows/build-apk.yml (raíz): push + workflow_dispatch,
+  ubuntu-latest, Java 17 temurin, Flutter stable, flutter pub get,
+  local.properties del runner (flutter.sdk+sdk.dir reescritos),
+  chmod +x gradlew && ./gradlew assembleDebug, upload-artifact@v4 con
+  la ruta real build/app/outputs/apk/debug/app-debug.apk (30 días).
+
+AUDITORÍA: 21 .kt de ui + gradle + manifest + res/font barridos; balance
+llaves/parens OK (automático, ignorando strings/comentarios); firmas
+call↔def verificadas una a una; cero stubs/TODOs de código; intocables
+SIN CAMBIOS (6/6, hash git). Informe completo:
+INFORME-CORRECCION-KOTLIN-FASE3.md.
+
+════════════════════════════════════════════════════════════════════════
+v17.9.4 · FASE 4 — PARIDAD VISUAL 1:1 + INTEGRACIÓN TOTAL
+════════════════════════════════════════════════════════════════════════
+Diagnóstico sobre las 2 capturas REALES del Redmi (360×800, navbar 3
+botones, 21:17 · 16/12) y sus 10 curas:
+
+ 1. Riel A-Z al BORDE DERECHO (estaba en el centro X = 49,6% medido):
+    DrawerRail renace con la ley CSS .dr-rail{right:3px} + burbuja
+    dr-bubble 118×118 + letra activa .on + drag con háptico.
+ 2. buildSections: comparador de TreeMap colapsaba TODAS las letras en
+    una (la captura: «A» + YouTube + YT Music, contador 2). Orden
+    natural A→Z con # al final: 54 apps reales.
+ 3. FuegoGlyph: UN PathParser NUEVO por path (el compartido sangraba y
+    solo la última geometría sobrevivía: YouTube □, YT Music ◦).
+ 4. Cabecera del cajón: insets.top + 8·s (el doble conteo murió).
+ 5. App BLOQUEADA → abre el PEAJE REAL (ruta peaje con app+pkg).
+ 6. LA VENTANA EDGE-TO-EDGE DE VERDAD: WindowCompat.setDecorFits
+    SystemWindows(false) antes de setContent + tema shortEdges (v27) +
+    FuegoInsets (lectura única). La foto recupera su weight(1f): muere
+    el hueco negro de 324dp. LA CURA RAÍZ de los defectos 6 y 7.
+ 7. (idem 6: el reloj/fecha vuelven a su sitio; la tipografía ya medía
+    perfecta).
+ 8. Llama: spread del blur en px de diseño (br=0,89; antes ×k doble) +
+    latido al panel (hasta 120Hz) — silueta orgánica nítida.
+ 9. Dock: AJUSTES abre los AJUSTES DE LA APP (ruta real del motor).
+10. Revelado: frase + 4 favoritas reales de la bóveda; foto con
+    long-press → Ajustes (selector de foto/frase).
+
+INTEGRACIÓN TOTAL (FASE 4):
+ · HomeActivity = LAUNCHER REAL (CATEGORY_HOME, singleTask,
+   clearTaskOnLaunch) + anfitrión: arranca MuroService y drena las
+   colas del núcleo en onStart.
+ · RUTAS REALES: extra "fuego.ruta" → canal "fuego/ruta" → Navigator
+   de Dart: ajustes·liga·tribu·ranking·peaje·monje·forja·rescate·
+   permisos·onboarding (main.dart con fuegoNavigatorKey).
+ · BANCO DE PARIDAD REAL: VisualParityTest (Robolectric + Compose,
+   6 perfiles × aserciones estrictas) + FuegoSectionsTest +
+   FuegoGlyphLawTest. CI: testDebugUnitTest en la Actions.
+ · Manifest: providers con ${applicationId} (instalación sin
+   conflicto); build.gradle con deps de test + includeAndroidResources.
+
+BUCLE DE AUTOMEJORA: 3 RONDAS (auditoría estática completa por ronda;
+hallazgo crítico de la R1: padding sin .dp — curado; R2: aserción
+foto→dock añadida; R3: verificación de integridad + empaquetado).

@@ -1,0 +1,8 @@
+/* ════════════════════════════════════════════════════════════════
+   R105 · LA CASA NACE VESTIDA — el velo y el revelado (160 ms).
+   Sin CLS: el velo sólo apaga la luz; NADA se mueve. Las entradas
+   propias de la casa (fade-up) corren bajo el velo y a la hora de
+   revelar ya está asentado — el ojo ve la versión FINAL directa.
+   ════════════════════════════════════════════════════════════════ */
+html.nace-vestida:not(.vestida-lista) .home-wrap { opacity: 0; }
+html.vestida-lista .home-wrap { opacity: 1; transition: opacity .16s ease-out; }

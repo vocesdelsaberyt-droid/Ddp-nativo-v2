@@ -1,0 +1,9 @@
+# v17.9.5 · CI — artefactos y secretos jamás versionados
+build/
+.dart_tool/
+.gradle/
+android/local.properties
+*.iml
+.idea/
+__pycache__/
+*.log

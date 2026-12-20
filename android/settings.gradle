@@ -1,0 +1,92 @@
+pluginManagement {
+    // v17.9.5 · CI-FIX · RESOLUCIÓN ROBUSTA DEL SDK DE FLUTTER:
+    // el workflow de CI ejecuta ./gradlew testDebugUnitTest DIRECTAMENTE
+    // (sin pasar por `flutter build`, que es quien regenera
+    // android/local.properties). Orden de resolución:
+    //   1º local.properties (compilaciones locales: sandbox/Windows).
+    //   2º variable de entorno FLUTTER_ROOT (CI: la fija
+    //      subosito/flutter-action; el tool de Flutter también la
+    //      exporta al invocar Gradle). Sin este fallback, la
+    //      configuración de Gradle en la nube muere con
+    //      «flutter.sdk not set in local.properties» antes de que
+    //      exista el archivo.
+    def flutterSdkPath = {
+        def properties = new Properties()
+        def localProps = file("local.properties")
+        if (localProps.exists()) {
+            localProps.withInputStream { properties.load(it) }
+        }
+        def path = properties.getProperty("flutter.sdk")
+        if (path == null) {
+            path = System.getenv("FLUTTER_ROOT")
+        }
+        if (path == null) {
+            // Último refugio: el binario flutter en el PATH (flutter-action
+            // siempre añade <root>/bin al PATH aunque no exporte FLUTTER_ROOT).
+            def bin = System.getenv("PATH")?.split(File.pathSeparator)?.collect {
+                new File(it, "flutter")
+            }?.find { it.canExecute() }
+            def root = bin?.getParentFile()?.getParentFile()
+            if (root != null && new File(root, "packages/flutter_tools/gradle").exists()) {
+                path = root.getAbsolutePath()
+            }
+        }
+        assert path != null : "flutter.sdk no resuelto: falta local.properties y FLUTTER_ROOT"
+        return path
+    }()
+
+    includeBuild(flutterSdkPath + "/packages/flutter_tools/gradle")
+
+    // v17.9.5 · LAS LICENCIAS DEL TALLER (CI): AGP exige licencias
+    // aceptadas para los componentes del SDK que usa (el NDK 27 que el
+    // synth-CMake de Flutter arrastra). En runners con el NDK presente
+    // pero su licencia sin aceptar, la configuración de :app muere con
+    // «Failed to install the following SDK components: ndk;…». Aceptar
+    // las licencias UNA vez, ANTES de evaluar los proyectos, deja que el
+    // auto-instalador de AGP respire. Guardado por CI: en tu máquina el
+    // Android Studio ya las aceptó.
+    if (System.getenv("GITHUB_ACTIONS") == "true") {
+        def sdkRoot = System.getenv("ANDROID_HOME") ?: "/usr/local/lib/android/sdk"
+        def sdkmanager = new File(sdkRoot, "cmdline-tools/latest/bin/sdkmanager")
+        if (sdkmanager.exists()) {
+            println("FUEGO · aceptando licencias del SDK (CI)…")
+            def r = ["bash", "-c", "yes | '" + sdkmanager.absolutePath +
+                     "' --licenses > /dev/null 2>&1 || true"].execute()
+            r.waitFor()
+        }
+    }
+
+    repositories {
+        // v17.9.3 · LA NUBE MANDA (FASE 3 · compilación automática): los
+        // repos OFICIALES van PRIMERO — GitHub Actions (ubuntu-latest) y
+        // Windows resuelven AGP 8.13 + Kotlin 2.2.20 + Compose directo de
+        // google()/mavenCentral()/gradlePluginPortal, rápidos y sin espejos.
+        // v15.19.3 anti-429 r6: los espejos de la caja (Tencent/Aliyun, para
+        // el sandbox con 429) quedan de FALLBACK detrás. El repo local
+        // file:///home/z/.m2 se RETIRA (ruta del sandbox: no existe ni en
+        // la nube ni en Windows); mavenLocal() queda al final, como manda
+        // la casa.
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://storage.googleapis.com/download.flutter.io' }
+        mavenLocal()
+    }
+}
+
+plugins {
+    id "dev.flutter.flutter-plugin-loader" version "1.0.0"
+    id "com.android.application" version "8.13.0" apply false
+    id "org.jetbrains.kotlin.android" version "2.2.20" apply false
+    // FASE 2 · Piloto Compose (Tabla 2 de la auditoría): el compilador de
+    // Compose ya no se declara con composeOptions.kotlinCompilerExtensionVersion;
+    // se aplica ESTE plugin con la MISMA versión del Kotlin del proyecto.
+    // Una versión distinta a 2.2.20 produce un fallo seco de compilación.
+    id "org.jetbrains.kotlin.plugin.compose" version "2.2.20" apply false
+}
+
+include ":app"

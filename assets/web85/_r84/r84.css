@@ -1,0 +1,205 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R84 · LA CASA ENTERA — LA PIEL
+   ────────────────────────────────────────────────────────────────
+   Cinco leyes, todas al servicio del Director:
+     1 · EL NÚMERO, BAJO LA LLAMA: el número vive por completo
+         debajo del lienzo de la llama (2 px de cortesía) — ningún
+         valor, ningún nivel, ningún bamboleo vuelve a pisarlo.
+         La banda crece con él: la divisoria baja, la foto respira.
+     2 · LA FOTO LLENA SU CASA: ni aire muerto arriba ni abajo —
+         el marco ocupa el sitio que la casa le da, la racha le
+         besa el pie, la frase (invisible) vive flotando.
+     3 · LAS MAYÚSCULAS, A TU MANO: día y racha en mayúsculas o
+         en minúsculas — el interruptor vive en AJUSTES · VISUAL.
+     4 · LAS FILAS DEL VELO: la lengua de la casa para los nuevos
+         interruptores (ICONOS EN LAS 4 · LETRAS · EL FUEGO ±5).
+     5 · LA LIGA SE ENCIENDE: el aviso sereno mientras el canon
+         despierta (una sola vez — luego vive listo).
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · EL NÚMERO, BAJO LA LLAMA ─────────────────────────────── */
+.home-fire-num {
+  margin-top: 2px !important;   /* completo, bajo el pie del lienzo */
+}
+/* la banda: 0,82·h = pie del box a la punta neutra; + h(número)
+   completo + 8 de aire. El reloj y el día, INTACTOS.              */
+.home-top.r83-band {
+  min-height: clamp(
+    125px,
+    calc(var(--r83-h, 165px) * 0.82 + var(--r83-numh, 34px) + 8px),
+    min(320px, 38vh)
+  ) !important;
+}
+
+/* ── 2 · LA FOTO LLENA SU CASA ────────────────────────────────── */
+.home-anchor { position: relative; }
+.home-anchor .anchor-outer {
+  aspect-ratio: auto;      /* la jaula 4:3 muere: el marco es su casa */
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  height: auto;
+}
+.home-anchor .anchor-photo {
+  aspect-ratio: auto;
+  height: 100%;
+}
+/* la frase invisible no ocupa sitio: planea sobre la foto */
+.home-anchor:not(.phrase-on) .anchor-phrase {
+  position: absolute;
+  left: 8px; right: 8px; bottom: 0;
+  padding: 10px 8px;
+}
+.home-anchor.phrase-on .anchor-phrase { position: static; }
+.anchor-streak { margin-top: 10px !important; }
+
+/* ── 3 · LAS MAYÚSCULAS, A TU MANO ────────────────────────────── */
+html.r84-minus .home-date,
+html.r84-minus .anchor-streak {
+  text-transform: none !important;
+  letter-spacing: .14em;
+}
+
+/* ── 4 · LAS FILAS DEL VELO — lengua de la casa ───────────────── */
+.r84-box {
+  margin: 0 0 14px;
+  padding: 16px 16px 14px;
+  border: .5px solid var(--hairline);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.015), rgba(255,255,255,0));
+}
+.r84-box .r84-bh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.r84-box .r84-ico {
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border: .5px solid var(--hairline);
+  border-radius: 10px;
+  color: var(--ink2);
+  flex: none;
+}
+.r84-box .r84-t {
+  color: var(--ink);
+  font-family: Sora, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: .02em;
+}
+.r84-box .r84-s {
+  margin-top: 3px;
+  color: var(--ink3);
+  font-family: Sora, sans-serif;
+  font-size: 11px;
+  font-weight: 300;
+  line-height: 1.45;
+}
+.r84-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: .5px solid #ededed17;
+}
+.r84-row .r84-lbl {
+  letter-spacing: 1.6px;
+  color: var(--ink3);
+  font-family: JetBrainsMono, monospace;
+  font-size: 8px;
+  font-weight: 500;
+  flex: 1;
+  min-width: 0;
+}
+.r84-seg {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.r84-seg button {
+  border: .5px solid var(--hairline);
+  min-height: 34px;
+  padding: 6px 12px;
+  color: var(--ink2);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  background: 0 0;
+  border-radius: 9px;
+  font-family: Sora, sans-serif;
+  font-size: 9px;
+  font-weight: 400;
+  transition: color .18s, border-color .18s;
+}
+.r84-seg button:hover { border-color: var(--ink3); color: var(--ink); }
+.r84-seg button.on {
+  color: var(--ember);
+  border-color: #ffb53d80;
+  background: #ffb53d0f;
+}
+/* el paso del fuego: hereda la lengua del simulador de la casa */
+.r84-step { align-items: center; gap: 10px; display: flex; }
+.r84-step button {
+  border: .5px solid var(--hairline);
+  width: 40px; height: 40px;
+  color: var(--ink2);
+  cursor: pointer;
+  background: 0 0;
+  border-radius: 11px;
+  justify-content: center;
+  align-items: center;
+  font-family: Sora, sans-serif;
+  font-size: 16px;
+  font-weight: 300;
+  transition: color .18s, border-color .18s, transform .12s;
+}
+.r84-step button:hover { color: var(--ember); border-color: #ffb53d80; }
+.r84-step button:active { transform: scale(.94); }
+.r84-step .r84-val {
+  min-width: 86px;
+  text-align: center;
+  color: var(--ink);
+  font-family: Sora, sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+}
+.r84-step .r84-val i {
+  font-style: normal;
+  color: var(--ink3);
+  font-size: 11px;
+}
+.r84-step .r84-flame {
+  font-size: 15px;
+  line-height: 1;
+  filter: drop-shadow(0 0 8px #ff8a1f4d);
+}
+
+/* ── 5 · LA LIGA SE ENCIENDE (el aviso) ───────────────────────── */
+.r84-canon-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink3);
+  font-family: Sora, sans-serif;
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: .42em;
+  text-transform: uppercase;
+  pointer-events: none;
+  animation: r84-breath 1.3s ease-in-out infinite alternate;
+}
+@keyframes r84-breath {
+  from { opacity: .3; }
+  to   { opacity: .85; }
+}
+
+/* ── 6 · QUIEN PIDE CALMA, RECIBE CALMA ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .r84-canon-hint { animation: none; opacity: .6; }
+}

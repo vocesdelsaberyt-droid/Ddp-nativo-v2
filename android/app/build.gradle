@@ -1,0 +1,512 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+    // v6.8.0: Kotlin aplicado EXPLÍCITAMENTE (la versión la fija
+    // settings.gradle: 2.2.20). Sin él, AGP 8.13 no conoce ni el DSL
+    // de Kotlin ni compila los .kt del muro.
+    id "dev.flutter.flutter-gradle-plugin"
+    // FASE 2 · Piloto Compose: el plugin del compilador de Compose debe
+    // declararse en settings.gradle (apply false) y aplicarse AQUÍ, con
+    // la misma versión que org.jetbrains.kotlin.android (2.2.20).
+    id "org.jetbrains.kotlin.plugin.compose"
+}
+
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withReader("UTF-8") { reader ->
+        localProperties.load(reader)
+    }
+}
+
+def flutterVersionCode = localProperties.getProperty("flutter.versionCode") ?: "1"
+def flutterVersionName = localProperties.getProperty("flutter.versionName") ?: "1.0"
+
+// ═══ v17.9.7 · EL CIRUJANO DE ABIs (mandato del Director) ══════════
+// El entregable para el Redmi real se compila EXCLUSIVO arm64-v8a
+// (~90 MB) y el emulador del CI respira en x86_64: dos builds, un
+// fuente. La propiedad -Pfuego.abi elige el cristal; sin ella, ambas
+// ABIs (comportamiento histórico intacto).
+def fuegoAbi = (project.findProperty("fuego.abi") ?: "").toString()
+def esRelease = gradle.startParameter.taskNames.any {
+    it.toLowerCase(java.util.Locale.ROOT).contains("release")
+}
+
+android {
+    namespace "com.fuego.launcher"
+    compileSdk 36
+    // v4.6.0: Flutter 3.47 crea un proyecto CMake SINTÉTICO para forzar la
+    // descarga del NDK salvo que ndkVersion apunte a una versión ya presente
+    // en el SDK. Declaramos la del stub (solo llvm-strip/objcopy, justo lo
+    // que el task de strip necesita — receta «NDK-stub dispatcher» de la
+    // biblia §4d) → el plugin SALTA el cmake y el APK sale striado (~9,6MB).
+    // v17: NDK no requerido (cero código nativo) — la fijación
+    // obligaba a una descarga de ~2 GB que AGP exigía sin usarla.
+    // v17.9.7 · NDK FIJADO SÓLO PARA EL ENTREGABLE arm64: el strip del
+    // DWARF de libflutter.so necesita llvm-strip del NDK 27 (ya
+    // preinstalado en el CI, paso 4b — cero descargas). Sin la
+    // propiedad (local/x64/release) el camino histórico intacto.
+    // NOTA: setNdkVersion es non-null en AGP — jamás pasar null;
+    // la fijación sólo se llama cuando toca (if, no ternario).
+    if (fuegoAbi == "arm64-v8a") {
+        ndkVersion "27.0.12077973"
+    }
+    // Restaurar si una dependencia trae prefab: ndkVersion "27.0.12077973"
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // v6.8.0: kotlinOptions {} (DSL de KGP viejo, ya extinto en
+    // Kotlin 2.2) → la sintaxis moderna compilerOptions.
+    kotlin {
+        compilerOptions {
+            jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        }
+    }
+
+    // v14.25 · lint VITAL fuera del release: el DEX está congelado
+    // (canónico 28f6b7fb) — el análisis de lint sólo come RAM y mata
+    // al daemon en la caja de 4 GB. La calidad la pone el banco.
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+
+    // ═══ FASE 4 · EL BANCO DE PARIDAD VISUAL (Robolectric) ═══════════
+    // Los tests de VisualParityTest ejecutan los @Composable REALES
+    // (HomeScreen · DrawerScreen) en los 6 perfiles de pantalla: los
+    // recursos de Android (fuentes, drawables) viajan al classpath de
+    // test con includeAndroidResources — sin ellos Robolectric no
+    // resuelve R.font ni R.drawable.
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                it.jvmArgs '-Xmx2048m', '-Dfile.encoding=UTF-8'
+            }
+        }
+    }
+    // FASE 2 · Piloto Compose (Tabla 2 de la auditoría): habilita el
+    // toolchain de Jetpack Compose en el módulo app. Convive con el
+    // embedding de Flutter en el MISMO módulo durante el piloto (regla
+    // de la auditoría: no crear módulos nuevos).
+    buildFeatures {
+        compose true
+    }
+
+    defaultConfig {
+        applicationId "com.fuego.launcher"
+        // v2.3.0: minSdk 24 (Android 7.0) — necesario para:
+        //   • STOP_FOREGROUND_REMOVE (API 24)
+        //   • TYPE_ACCESSIBILITY_OVERLAY (API 22)
+        //   • setExactAndAllowWhileIdle (API 23)
+        //   • Settings.System.canWrite (API 23)
+        //   • VibrationEffect (API 26)
+        // Android 7.0+ cubre >95% de dispositivos activos en 2026.
+        minSdk 24
+        targetSdk 36
+        versionCode flutterVersionCode.toInteger()
+        versionName flutterVersionName
+        multiDexEnabled true
+
+        // v15.6.0: solo arm64-v8a — el Redmi Note 14 Pro del Director
+        // (como todos los «RECOMENDADO ARM64» de la casa). Sin esto,
+        // los AARs de terceros empaquetan 4 ABIs: 4× merge/strip,
+        // 4× disco en intermediates y grasa muerta en el APK.
+        ndk {
+            // v17.9.5 · ABI DEL CRISTAL: release = arm64 puro (el Redmi
+            // Note 14 Pro del Director). debug = arm64 + x86_64: EL
+            // EMULADOR DEL CI RESPIRA EN x86_64 — sin librería nativa
+            // propia, adb install moriría con INSTALL_FAILED_NO_MATCHING
+            // _ABIS. Flutter y todos los plugins traen su snapshot x86_64.
+            // v17.9.7 · -Pfuego.abi manda sobre el par por defecto:
+            // arm64-v8a = entregable del Redmi; x86_64 = emulador del CI.
+            if (esRelease || fuegoAbi == "arm64-v8a") {
+                abiFilters "arm64-v8a"
+            } else if (fuegoAbi == "x86_64") {
+                abiFilters "x86_64"
+            } else {
+                abiFilters "arm64-v8a", "x86_64"
+            }
+        }
+    }
+
+    // ─── v2.9.29: firma RELEASE con el keystore del proyecto ───
+    // Mismo keystore que la APK "FUEGO-6.8.10-COPIA-EXACTA" → esta build
+    // ACTUALIZA sobre ella sin desinstalar. (keys/fuego-release.keystore,
+    // alias fuego — la contraseña NO vive en el fuente desde v16.1.2:
+    // se lee de keys/keystore.properties, fuera del repo).
+    //
+    // ─── v5.5.0 (BLINDAJE): doble ruta de firma ───
+    // 1º intenta keys/ (el ZIP EDITABLE la lleva para que compile).
+    // Si el Director (o un tercero) trabaja SIN la carpeta keys/
+    // (p. ej. repo público — keys/ está en .gitignore), busca la
+    // copia de respaldo en ~/.fuego/ del usuario que compila.
+    // Así el código puede compartirse sin la llave maestra y el
+    // que TIENE la llave compila igual que siempre.
+    def ksProject = file("../../keys/fuego-release.keystore")
+    def ksHome    = file(System.getProperty("user.home") + "/.fuego/fuego-release.keystore")
+    def ksPath    = ksProject.exists() ? ksProject : (ksHome.exists() ? ksHome : null)
+    // v16.1.2 · SIN SECRETOS EN EL FUENTE (adversarial F/H2): las
+    // contraseñas del keystore ya NO viajan escritas aquí (estaban EN
+    // CLARO en build.gradle y en los 3 ZIP entregados). Se leen de
+    // keys/keystore.properties — archivo SECRETO, no versionado
+    // (plantilla: keys/keystore.properties.PLANTILLA).
+    def ksPropsFile = file("../../keys/keystore.properties")
+    def ksProps = new Properties()
+    if (ksPropsFile.exists()) {
+        ksPropsFile.withInputStream { ksProps.load(it) }
+    }
+    def ksStorePassword = ksProps.getProperty("storePassword", "")
+    def ksKeyPassword   = ksProps.getProperty("keyPassword", "")
+    if (ksPath == null || ksStorePassword.isEmpty() || ksKeyPassword.isEmpty()) {
+        // v17.0.0 · F6: las claves del dueño NO viajan en el fuente —
+        // sin keys/keystore.properties la build SIGUE: la candidata se
+        // firma con la llave DEBUG (pruebas y R8; sin publicar). Con
+        // las claves presentes, la firma de siempre.
+        println("FUEGO v17: firma de release NO configurada — usando la " +
+                "llave DEBUG (candidata de pruebas, no publicable). " +
+                "keys/keystore.properties.PLANTILLA + LEEME-SEGURIDAD.txt.")
+        // v17.8.0 · EL GUARD DE PUBLICACIÓN (mandato §11 · auditoría
+        // adversarial P2 — «firma silenciosamente degradada»): una
+        // APK/AAB de RELEASE firmada con la llave DEBUG y subida a
+        // Play bloquea TODAS las actualizaciones futuras (firma
+        // irreversible). El fallback de DEBUG SOLO se permite si el
+        // que compila lo pide EXPLÍCITAMENTE:
+        //   ./gradlew bundleRelease -Pfuego.permitirFirmaDebug=1
+        // (o flutter build appbundle --dart-define=... +gradle args).
+        // Sin esa llave explícita, el release FALLA con instrucciones
+        // — jamás firma en silencio algo que no se puede publicar.
+        def permitirDebug = (project.findProperty("fuego.permitirFirmaDebug") ?: "0").toString() == "1"
+        if (!permitirDebug) {
+            throw new GradleException(
+                "FALTA LA FIRMA DE RELEASE (vive FUERA del repo — v17.8.0).\n" +
+                "Buscado:\n" +
+                "  keystore: " + (ksPath?.getAbsolutePath() ?: "NO ENCONTRADO") + "\n" +
+                "    (rutas: " + ksProject.getAbsolutePath() + "\n" +
+                "             " + ksHome.getAbsolutePath() + ")\n" +
+                "  claves:   " + ksPropsFile.getAbsolutePath() + "\n" +
+                "    (storePassword / keyPassword / keyAlias — plantilla en\n" +
+                "     keys/keystore.properties.PLANTILLA y guía en\n" +
+                "     keys/LEEME-SEGURIDAD.txt)\n" +
+                "Copia fuego-release.keystore y keystore.properties a keys/.\n" +
+                "PARA PRUEBAS LOCALES sin publicar, permite la firma debug EXPLÍCITAMENTE:\n" +
+                "  ./gradlew bundleRelease -Pfuego.permitirFirmaDebug=1\n" +
+                "  (flutter build appbundle --[args]  →  añade la propiedad gradle\n" +
+                "   con: flutter build appbundle -- -Pfuego.permitirFirmaDebug=1)\n" +
+                "NUNCA subas a Play una APK firmada con debug: Play rechaza\n" +
+                "cualquier actualización posterior con la llave buena.")
+        }
+        println("FUEGO v17.8.0: firma debug EXPLÍCITAMENTE permitida (-Pfuego.permitirFirmaDebug=1) — candidato de pruebas, NO publicable.")
+        // v17.9.8 · LA LLAVE FIJA DE LA CASA: el release de pruebas firma con
+        // el MISMO certificado que el debug (keys/fuego-debug.keystore), de
+        // modo que el APK optimizado se actualiza ENCIMA del v17.9.7 sin
+        // desinstalar (la cura del «conflicto en un paquete» sigue viva).
+        ksPath = rootProject.file("../keys/fuego-debug.keystore")
+        ksStorePassword = "android"
+        ksKeyPassword = "android"
+        ksProps.setProperty("keyAlias", "androiddebugkey")
+    }
+    signingConfigs {
+        // ═══ v17.9.7 · LA LLAVE DEBUG FIJA DE LA CASA ═══════════
+        // Causa raíz del «conflicto en un paquete» de HyperOS/MIUI:
+        // cada runner de CI generaba ~/.android/debug.keystore NUEVO →
+        // cada build de prueba llevaba una firma DISTINTA bajo la MISMA
+        // identidad com.fuego.launcher. El instalador compara
+        // certificados contra el paquete que recuerda (incluso en
+        // Segundo espacio / Dual Apps) y aborta con
+        // INSTALL_FAILED_UPDATE_INCOMPATIBLE («conflicto en un
+        // paquete»). Con la llave debug FIJA del repo (no es secreta:
+        // la del SDK es idéntica en todas las máquinas y su contraseña
+        // es pública por diseño), TODAS las builds —CI y locales—
+        // firman igual y las actualizaciones se instalan encima sin
+        // desinstalar nada.
+        debug {
+            storeFile rootProject.file("../keys/fuego-debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+        release {
+            storeFile ksPath
+            storePassword ksStorePassword
+            keyAlias ksProps.getProperty("keyAlias", "fuego")
+            keyPassword ksKeyPassword
+        }
+    }
+
+    buildTypes {
+        debug {
+            // v17.9.7 · firma fija de la casa (ver signingConfigs.debug).
+            signingConfig signingConfigs.debug
+        }
+        release {
+            signingConfig signingConfigs.release
+            // v6.9.25 (EL NAVEGANTE DE VERDAD): reglas del trasplante
+            // binario — -dontobfuscate evita colisionar con los nombres
+            // cortos R8 del dex real de la .23 (classes2.dex inyectado).
+            // (Flutter ya encoge con R8 en release; esto SOLO apaga la
+            // ofuscación de nombres.)
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    // v2.9.29 (igual que el 6.8.10): libs comprimidas dentro del APK
+    // (extractNativeLibs=true) → descarga ~25MB en vez de ~56MB.
+    packagingOptions {
+        jniLibs {
+            // v2.9.29 (igual que el 6.8.10): libs comprimidas dentro del APK.
+            useLegacyPackaging = true
+            // v16 · cura stripReleaseDebugSymbols: sin NDK completo el
+            // strip nativo de AGP falla en sandbox — el strip REAL de
+            // libflutter.so lo hace el post-proceso con llvm-strip real.
+            // v17.9.7 · EL ENTREGABLE SE QUITA GRASA (Redmi, no emulador):
+            // 1) STRIP del DWARF: con el NDK 27 presente (paso 4b del CI),
+            //    AGP recorta libflutter.so debug (343 MB → ~35 MB
+            //    comprimido). Sin NDK, AGP avisa y empaqueta tal cual (la
+            //    build no muere). Sólo en el entregable arm64: el camino
+            //    x86_64 del emulador del CI queda INTOCADO.
+            if (fuegoAbi != "arm64-v8a") {
+                doNotStrip "**/*.so"
+            }
+            // 2) LA CAPA DE VALIDACIÓN VULKAN ES JUGUETE DE DEPURADOR:
+            //    61 MB comprimidos que el Redmi jamás carga (Impeller
+            //    desactivado → Skia/GL; el engine sólo la dlopen si se le
+            //    pide). El emulador x86_64 la conserva (camino verde).
+            if (fuegoAbi == "arm64-v8a") {
+                excludes += "lib/arm64-v8a/libVkLayer_khronos_validation.so"
+            }
+            // v15.6.0 (cura de ABIs huérfanas): el AAR de DataStore trae
+            // libdatastore_shared_counter.so para 4 ABIs y el
+            // ndk.abiFilters de la app NO filtra jniLibs de LIBRERÍAS en
+            // AGP 8.13 — excludes sí.
+            // v17.9.5: en debug el x86_64 VIAJA (el emulador del CI); la
+            // release sigue arm64 pura — x86 excluido siempre, v7a también.
+            // v17.9.7: espejo de fuego.abi — cada build excluye la ABI
+            // ajena para que el APK pese lo SUYO (arm64 ~90 MB / x64 CI).
+            excludes += (esRelease || fuegoAbi == "arm64-v8a")
+                ? ['lib/armeabi-v7a/**', 'lib/x86/**', 'lib/x86_64/**']
+                : (fuegoAbi == "x86_64"
+                    ? ['lib/armeabi-v7a/**', 'lib/x86/**', 'lib/arm64-v8a/**']
+                    : ['lib/armeabi-v7a/**', 'lib/x86/**'])
+            // v2.9.33 → v4.6.0 (receta biblia §4d): COMENTADO — el strip de
+            // AGP debe correr para APK y AAB (el tool de Flutter VALIDA que
+            // los .sym se extrajeron; si esta línea va activa, rechaza el
+            // AAB con «failed to strip debug symbols»).
+            // keepDebugSymbols += "**/*.so"
+        }
+    }
+}
+
+flutter {
+    source "../.."
+}
+
+// ═══ v17.9.8 · COMPOSE COMPILER REPORTS (certificación 10/10) ═════════
+// metricsDestination + reportsDestination: los informes *-classes.txt y
+// *-composables.txt nacen en build/compose_reports y el CI los audita
+// (0 clases unstable, 0 backwards writes, filas skippable).
+composeCompiler {
+    reportsDestination = layout.buildDirectory.dir("compose_reports")
+    metricsDestination = layout.buildDirectory.dir("compose_reports")
+}
+
+dependencies {
+    // v1.5.5: NTP implementado con java.net.DatagramSocket puro (sin commons-net).
+    // Si en el futuro necesitamos dependencias nativas, añadirlas aquí.
+    // v4.9.0: FileProvider para compartir LA SEMANA EN EL FUEGO (share
+    // sheet del sistema con URI content:// — obligatorio API 24+).
+    // Ya llega transitive vía el embedding (androidx.fragment), pero
+    // se declara explícito para inmunizar el build frente a cambios
+    // del embedding.
+    implementation "androidx.core:core-ktx:1.13.1"
+    // v17.9.8 · COMPILACIÓN AOT REAL: ART precompila el Baseline Profile
+    // (src/main/baseline-prof.txt) al instalar — arranque y scroll sin JIT.
+    implementation "androidx.profileinstaller:profileinstaller:1.4.1"
+
+    // ═══ FASE 2 · PILOTO COMPOSE (Tabla 2 de la auditoría) ═══════════
+    // Ninguna dependencia sustituye a una Flutter existente: se SUMAN.
+    // El BOM 2025.09.00 alinea ui/foundation/material3/animation en una
+    // sola versión contemporánea de Kotlin 2.2.20. R8 no necesita reglas
+    // manuales: los consumer rules del AAR ya cubren el runtime.
+    implementation(platform("androidx.compose:compose-bom:2025.09.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.animation:animation")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
+    // Listas inmutables (@Immutable + ImmutableList) del estado de la UI.
+    implementation("org.jetbrains.kotlinx:kotlinx-collections-immutable:0.3.8")
+    // Previews; no entra en release.
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // ═══ FASE 4 · TESTS REALES DE COMPOSE (prohibido simular) ═══════
+    // Robolectric + createComposeRule(): los @Composable de verdad,
+    // medidos con onNodeWithTag/onAllNodesWithTag y boundsInRoot en
+    // los 6 perfiles del Director (P1 Redmi 360×800 · P2 compacto ·
+    // P3 base 393×851 · P4 pro 412×915 · P5 tablet 600×960 · P6
+    // accesibilidad fontScale 1,30).
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.test.ext:junit:1.2.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.compose.ui:ui-test-manifest")
+    // El coroutine-test no hace falta: los tests miden geometría tras
+    // mainClock.advanceUntilIdle() del compose test rule.
+}
+
+
+// ═══ v17.9.5 · CI-FIX · LA TRAZA COMPLETA AL BANCO ══════════════════
+// El resumen de Gradle recorta la excepción a «ClassName at File:line».
+// El banco de paridad necesita la TRAZA ENTERA (la RuntimeException de
+// composición de Robolectric se lee de la causa raíz). FULL imprime
+// mensaje + causa + stack completo al console log del CI.
+tasks.withType(Test).configureEach {
+    testLogging {
+        events "standardError"
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
+    }
+}
+
+
+// ═══ v15.11.0 · CURA DE DISCO EN BUILD ═════════════════════════════
+// El sandbox compila con ~1.5 GB libres y el build muere al 100% en
+// la fase final (stripReleaseDebugSymbols / extractReleaseNativeSym-
+// bolTables) cuando los transforms + intermediates inflan. Las tablas
+// de símbolos nativos SOLO sirven para Crashlytics/Play console (no
+// usados: el strip ya elimina los símbolos del APK entregado) — se
+// retiran del grafo y el build respira.
+tasks.matching { it.name.startsWith("extractReleaseNativeSymbolTables") }.configureEach {
+    it.enabled = false
+}
+
+
+// ═══ v17.9.5 · EL ALIVIO DEL CRISTAL · DISCO PARA EL EMULADOR ════════
+// El ciclo 8 murió en el paso del emulador con «No space left on
+// device»: los tests Robolectric + la APK + los cachés de Gradle/pub
+// hinchan el runner y la imagen del sistema (1,7 GB) ya no cabe. El
+// workflow es INTACTO, así que la casa libera el cristal ELLA MISMA:
+// al terminar :app:assembleDebug (antes del paso 8 del emulador) se
+// purgan los cachés ya consumidos — intermediates y tmp del build
+// (el APK respira intacto en build/app/outputs/), transforms de
+// Gradle, módulos resueltos, build-cache, journal, dists del wrapper
+// y el pub-cache. El pipeline no vuelve a invocar Gradle ni Flutter.
+tasks.register("fuegoLiberarDisco") {
+    group = "fuego"
+    description = "v17.9.5 · purga cachés consumidas para que el emulador del CI respire"
+    doLast {
+        def home = System.getProperty("user.home")
+        // v17.9.5 · CI-FIX: buildDir YA ES un File (new File(File) no existe).
+        def rootBuild = rootProject.buildDir as java.io.File
+        def appOutputs = new File(project.buildDir, "outputs")
+        println("FUEGO · EL ALIVIO DEL CRISTAL — disco antes:")
+        println("df -h / →".execute().text.trim())
+        // 1) Todo el árbol del build salvo outputs/ (el APK entregable).
+        if (rootBuild.exists()) {
+            rootBuild.listFiles()?.each { child ->
+                if (child.name == "app") {
+                    child.listFiles()?.each { g ->
+                        if (g.name != "outputs") {
+                            println("  purga ${g}")
+                            ant.delete(dir: g, failonerror: false)
+                        }
+                    }
+                } else {
+                    println("  purga ${child}")
+                    ant.delete(dir: child, failonerror: false)
+                }
+            }
+        }
+        // 2) Cachés de Gradle ya usadas (no hay más invocaciones de Gradle).
+        ["caches/transforms-4", "caches/build-cache-1", "caches/journal-1",
+         "caches/modules-2", "wrapper/dists"].each { rel ->
+            def d = new File(home + "/.gradle/" + rel)
+            if (d.exists()) {
+                println("  purga ${d}")
+                ant.delete(dir: d, failonerror: false)
+            }
+        }
+        // 3) El pub-cache (el último comando de Flutter ya respiró).
+        def pub = new File(System.getenv("PUB_CACHE") ?: (home + "/.pub-cache"))
+        if (pub.exists()) {
+            println("  purga ${pub}")
+            ant.delete(dir: pub, failonerror: false)
+        }
+        // 4) EL ALMACÉN DEL TALLER (ciclo 11: 5,4 GB no bastaron — la
+        // imagen google_apis x86_64 pide zip+extraído ≈ 5,7 GB). Lo que
+        // el pipeline NO usa y el paso 8 reinstala o ignora:
+        //  · system-images pre-instaladas del runner (el action instala
+        //    la SUYA: android-34 google_apis x86_64).
+        //  · CodeQL, Go, PyPy, Ruby, Swift, ghcup: toolcaches ajenos.
+        //  · imágenes de Docker (runner pre-cargadas, ~7 GB).
+        ["/usr/local/lib/android/sdk/system-images",
+         "/opt/hostedtoolcache/CodeQL", "/opt/hostedtoolcache/go",
+         "/opt/hostedtoolcache/PyPy", "/opt/hostedtoolcache/ruby",
+         "/opt/hostedtoolcache/Ruby", "/usr/share/swift",
+         "/usr/local/.ghcup", "/opt/az"].each { p ->
+            def d = new File(p)
+            if (d.exists()) {
+                println("  purga ${d}")
+                ant.delete(dir: d, failonerror: false)
+            }
+        }
+        try {
+            def imgs = ["bash", "-c", "docker images -q | tr '\\n' ' '"].execute().text.trim()
+            if (imgs) {
+                println("  purga imágenes docker: ${imgs.take(60)}…")
+                ["bash", "-c", "docker rmi -f ${imgs} >/dev/null 2>&1; docker system prune -af >/dev/null 2>&1 || true"]
+                    .execute(null, new File("/")).waitFor()
+            }
+        } catch (Throwable t) { /* sin docker: da igual */ }
+        // 5) v17.9.6 · EL CHASIS DEL GUARDIÁN, JUBILADO: con el permiso
+        // «Workflows: Read and Write» del token, la cura PERMANENTE vive
+        // en el workflow (.github/workflows/unzip-and-build.yml): el
+        // guardián de logcat respira en UNA sola línea (dash-compatible)
+        // y la higiene del laboratorio (set-home-activity + congelar los
+        // servicios de churn) migra al paso 8 del emulador. El shim
+        // tools/ci/sh-shim.sh y este hook se retiran: cero parches
+        // temporales en la casa (la orden del Director).
+        println("FUEGO · disco después:")
+        println("df -h / →".execute().text.trim())
+    }
+}
+// ═══ v17.9.7 · LA PURGA AHORA ES OPT-IN (-Pfuego.liberarDisco=1) ════
+// El workflow compila DOS APKs (arm64 entregable + x64 emulador): la
+// purga de cachés sólo puede correr tras la ÚLTIMA invocación de
+// Gradle, o la segunda build re-descargaría medio Maven.
+tasks.matching { it.name == "assembleDebug" }.configureEach {
+    if ((project.findProperty("fuego.liberarDisco") ?: "0").toString() == "1") {
+        it.finalizedBy "fuegoLiberarDisco"
+    }
+}
+
+// ═══ v17.9.11 · EL ORDEN DE LAS CLASES DE LOS PLUGINS ═════════════════
+// Gradle 8.14 + java-library: el classpath del compileJava resuelve los
+// proyectos de los plugins, pero no espera a que sus clases existan. Con
+// workers.max=1 (la caja del sandbox) el GeneratedPluginRegistrant se
+// compilaba con los directorios de clases aún vacíos y moría con «package
+// io.flutter.plugins.urllauncher does not exist». Esta dependencia explícita
+// ordena la casa: primero las clases de los plugins, después el registrante.
+tasks.withType(JavaCompile).configureEach {
+    def variantName = name.contains("Release") ? "Release" : "Debug"
+    dependsOn(
+        ":app_links:compile${variantName}JavaWithJavac",
+        ":device_apps:compile${variantName}JavaWithJavac",
+        ":flutter_plugin_android_lifecycle:compile${variantName}JavaWithJavac",
+        ":image_picker_android:compile${variantName}JavaWithJavac",
+        ":shared_preferences_android:compile${variantName}JavaWithJavac",
+        ":url_launcher_android:compile${variantName}JavaWithJavac",
+        ":webview_flutter_android:compile${variantName}JavaWithJavac",
+    )
+}

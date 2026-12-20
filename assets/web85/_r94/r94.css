@@ -1,0 +1,28 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R94 · EL VELO DE VERDAD — LA PIEL
+   La nota de la caja del velo: un punto brasa + una línea de
+   verdad en la lengua de la casa.
+   ════════════════════════════════════════════════════════════════ */
+
+.r94-velo-nota {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: .5px solid rgba(255, 181, 61, .22);
+  border-radius: 10px;
+  background: rgba(255, 138, 31, .05);
+  color: var(--ink2, #8A8A8A);
+  font-family: Sora, sans-serif;
+  font-size: 10.5px;
+  line-height: 1.55;
+  letter-spacing: .02em;
+}
+
+.r94-velo-nota .r94-velo-punto {
+  color: #FFB53D;
+  font-size: 7px;
+  flex: none;
+  transform: translateY(-1px);
+}

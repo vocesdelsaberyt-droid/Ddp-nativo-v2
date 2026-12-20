@@ -1,0 +1,18 @@
+%% v17.7 · CICLO DE LA TREGUA DEL COMPARTIR (30 s monotónicos exactos)
+stateDiagram-v2
+    [*] --> SinTregua
+    SinTregua --> ShareGrace: gesto del usuario (shareText/sharePng)\narmar: id++ · deadline = elapsedRealtime + 30.000 ms
+    note right of ShareGrace
+        La carta calla (guardEnemy gated)
+        Los asedios se deponen
+        La purga de un pase vencido se DIFIERE
+    end note
+    ShareGrace --> ShareGrace: share repetido → MISMA sesión (no reinicia)
+    ShareGrace --> SinTregua: tick ve deadline vencida → RE-EVALUACIÓN
+    note left of SinTregua
+        Re-evaluación con el PRESENTE:
+        fg enemigo → la carta nace (guardEnemy)
+        fg neutro → nada (sin pancarta fantasma)
+    end note
+    ShareGrace --> SinTregua: proceso muere → restaurada de disco\nsólo si queda vida (≤35 s pared + anti-reboot)
+    SinTregua --> [*]

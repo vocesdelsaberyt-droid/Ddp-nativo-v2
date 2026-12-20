@@ -1,0 +1,69 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R87 · LA CASA DEL VOTO — v13.6.0 (revisada en v13.7.0)
+   ────────────────────────────────────────────────────────────────
+   La alianza de los pies, el voto bajo la foto y la búsqueda que
+   sube siguen vivos. Revisado en v13.7.0: el reloj recupera sus
+   dígitos naturales de la .5 (fuera el tnum que los ensanchaba);
+   la talla del voto vive ahora en r88 (más chica, dos renglones).
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 1 · LA ALIANZA DE LOS PIES ────────────────────────────────── */
+.home-wrap .home-fire-col{
+  bottom:var(--r87-fuego-bottom,34px) !important;
+}
+/* la banda r83 sigue muerta: el cabezal mide lo que la hora y el día
+   piden; la divisoria sube a su buen nivel — y la foto sube con
+   ella (el aire de debajo es del voto). */
+.home-wrap .home-top.r83-band{
+  min-height:110px !important;
+}
+
+/* ── EL VOTO BAJO LA FOTO (estructura; la talla en r88) ────────── */
+.home-anchor .anchor-photo{
+  margin:0 auto !important;   /* la foto abraza lo alto de su aire */
+}
+.home-anchor .anchor-phrase{
+  position:static !important;
+  flex:none;
+  left:auto !important; right:auto !important; bottom:auto !important;
+  padding:20px 10px 0 !important;
+  min-height:0 !important;
+  background:none !important;
+  line-height:1.14 !important;
+  z-index:auto;
+  transform:translateY(12px);
+  transition:opacity .7s cubic-bezier(.215,.61,.355,1),
+             transform .7s cubic-bezier(.215,.61,.355,1) !important;
+  will-change:opacity,transform;
+}
+/* r85 ató la frase visible a position:absolute — el voto ya no
+   vive encima de la foto: ni velado ni revelado. */
+.home-anchor.phrase-on .anchor-phrase,
+.home-anchor.revealed .anchor-phrase{
+  position:static !important;
+  transform:none;
+}
+.home-anchor .anchor-streak{
+  position:static !important;
+  flex:none;
+  left:auto !important; right:auto !important; bottom:auto !important;
+  margin:10px 0 2px !important;
+  text-shadow:none;
+}
+
+/* ── LA BÚSQUEDA SUBE CON EL TECLADO ──────────────────────────── */
+/* v13.15 · LA SEDA RESTAURADA — la rama de la v13.5 (padding-bottom
+   = teclado + 10px) NO moría en vano: es la que da al historial aire
+   para respirar SOBRE el teclado. El pliegue de la pantalla entera
+   ahora es un transform del compositor (r89), y esta rama de scroll
+   vuelve a su oficio: las últimas filas jamás detrás del IME. */
+.qs2-inner.typing{
+  padding-bottom:calc(var(--fuego-teclado, 0px) + 10px) !important;
+}
+/* el teclado ES el foco: la cápsula enfocada (o el texto vivo) alza la
+   pantalla entera — el historial respira sobre el teclado, como siempre */
+/* v13.15 · EL PLIEGUE DE COMPOSITOR — el max-height (una transición
+   de LAYOUT: el documento entero se re-organizaba con cada latido del
+   teclado) muere aquí. El pliegue de verdad vive en r89: un transform
+   en la GPU, cero reflow. Esta ley queda neutralizada a propósito. */
+/* fin v13.7 casa (r87) */

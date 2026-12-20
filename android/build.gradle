@@ -1,0 +1,63 @@
+// android/build.gradle — v15.0.0 RC
+// ─────────────────────────────────────────────────────────────────────
+// El ZIP EDITABLE v14.65 llegó SIN el build.gradle raíz (sólo
+// settings.gradle + app/): Gradle 8 puede construir así, pero el
+// plugin de Flutter LO NECESITA para detectar el proyecto Gradle
+// (isUsingGradle busca android/build.gradle → sin él, la
+// herramienta cree que es un proyecto v1 y la build muere con
+// «deleted Android v1 embedding»). Aquí vive de nuevo — el canon
+// del template de Flutter, con los espejos de la casa.
+// ─────────────────────────────────────────────────────────────────────
+
+allprojects {
+    repositories {
+        // v17.9.3 · LA NUBE MANDA (FASE 3): google() + mavenCentral()
+        // PRIMERO — Compose BOM, activity/lifecycle-compose y
+        // kotlinx-collections-immutable resuelven de los oficiales en
+        // GitHub Actions y Windows. Los espejos de la caja (Tencent /
+        // Huawei, para el sandbox 429) quedan de fallback detrás.
+        // v15.19.3 anti-429 r4: mavenLocal al FINAL — los .module sembrados
+        // en ~/.m2 declaran variantes inexistentes y anclaban la resolución.
+        google()
+        mavenCentral()
+        maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+        maven { url 'https://storage.googleapis.com/download.flutter.io' }
+        maven { url 'https://repo.huaweicloud.com/repository/maven/' }
+        mavenLocal()
+    }
+}
+
+rootProject.buildDir = "../build"
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(":app")
+}
+
+// ═══ v17.9.5 · CI-FIX · LOS TESTS SON DE LA CASA, NO DE LOS VECINOS ═══
+// `./gradlew testDebugUnitTest` desde android/ ejecuta la tarea EN TODOS
+// los subproyectos que la tengan: :app (los 6 perfiles Robolectric/
+// Compose del banco de paridad — LA CASA) y también los plugins de
+// terceros que el loader de Flutter trae como subproyectos
+// (image_picker_android, device_apps...). ImagePickerDelegateTest clava
+// @Config(sdk=36): Robolectric 4.14 exige Java 21 para SDK 36 y el CI
+// compila con Java 17 (fijado por el workflow) → UnsupportedOperationException
+// en DefaultSdkProvider — fallo AMBIENTAL de un test ajeno, no de la
+// casa. La Ley del bucle es que testDebugUnitTest sea verde para LOS
+// TESTS DEL PROYECTO; los tests unitarios de los plugins AAR no son
+// parte del entregable (flutter test nunca los ejecuta). Por eso se
+// desactivan SUS tareas *UnitTest y :app conserva el banco íntegro.
+subprojects { sub ->
+    if (sub.name != "app") {
+        sub.tasks.whenTaskAdded { task ->
+            if (task.name.contains("UnitTest")) {
+                task.enabled = false
+            }
+        }
+    }
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

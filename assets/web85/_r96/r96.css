@@ -1,0 +1,699 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R96 v2 · EL RITO DEL ORO — LA PIEL
+   El canon de la casa: negro #050505, Sora, hairlines, brasa
+   #FFB53D, llama #FF8A1F, JetBrainsMono para los números. El oro
+   de FUEGO es la brasa — y la hoja de Play viste su verde
+   #01875f, porque la familiaridad paga.
+   ════════════════════════════════════════════════════════════════ */
+
+.oro-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(255, 138, 31, .075) 0%, rgba(255, 138, 31, 0) 55%),
+    rgba(5, 5, 5, .985);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 0;
+  transition: opacity .26s cubic-bezier(.215, .61, .355, 1);
+}
+.oro-wrap.viva { opacity: 1; }
+
+.oro-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: .5px solid rgba(237, 237, 237, .16);
+  border-radius: 12px;
+  background: rgba(237, 237, 237, .04);
+  color: #8A8A8A;
+  font-size: 19px;
+  font-family: Sora, sans-serif;
+  cursor: pointer;
+  z-index: 30;
+}
+.oro-close:active { color: #EDEDED; }
+
+/* ── LA ESCENA: los actos viven aquí ───────────────────────── */
+.oro-escena {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.oro-acto {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 26px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  max-width: 430px;
+  width: 100%;
+  margin: 0 auto;
+  animation: oro-acto-nace .5s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes oro-acto-nace {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.oro-kicker {
+  font-family: JetBrainsMono, monospace;
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 2.6px;
+  color: #FFB53D;
+  text-align: center;
+}
+.oro-head {
+  margin-top: 16px;
+  font-family: Sora, sans-serif;
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  color: #EDEDED;
+  text-align: center;
+  line-height: 1.22;
+}
+.oro-truth {
+  margin: 12px auto 0;
+  max-width: 320px;
+  font-family: Sora, sans-serif;
+  font-size: 11.5px;
+  font-weight: 300;
+  line-height: 1.65;
+  color: rgba(237, 237, 237, .58);
+  text-align: center;
+}
+
+.oro-dots {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  margin-top: 26px;
+}
+.oro-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(237, 237, 237, .18);
+  transition: background .3s, transform .3s;
+}
+.oro-dot.on {
+  background: #FFB53D;
+  transform: scale(1.25);
+}
+
+/* ══ ACTO 1 · LA BRASA ═══════════════════════════════════════ */
+.r1-stage {
+  position: relative;
+  width: 100%;
+  min-height: 340px;
+}
+.r1-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity .42s ease, transform .42s cubic-bezier(.22, 1, .36, 1);
+}
+.r1-slide.viva { opacity: 1; transform: translateY(0); }
+
+.r1-linea {
+  font-family: Sora, sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+  letter-spacing: -.01em;
+  color: rgba(237, 237, 237, .82);
+  text-align: center;
+  line-height: 1.5;
+  max-width: 290px;
+}
+
+.r1-vis {
+  margin-top: 26px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 120px;
+  justify-content: center;
+}
+
+.r1-num {
+  font-family: BebasNeue, Sora, sans-serif;
+  font-size: 96px;
+  line-height: 1;
+  color: #FF8A1F;
+  text-shadow: 0 0 34px rgba(255, 138, 31, .45);
+}
+.r1-llama {
+  width: 30px;
+  height: 44px;
+  margin-bottom: 10px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(60% 72% at 50% 78%, #FFD9A0 0%, #FF8A1F 42%, rgba(255, 90, 0, .55) 72%, rgba(255, 90, 0, 0) 100%);
+  filter: blur(1px);
+  opacity: .5;
+  transform: scale(.55);
+  transition: transform 1.1s cubic-bezier(.22, 1, .36, 1), opacity .8s;
+  animation: r1-parpadeo 2.2s ease-in-out infinite;
+}
+.r1-llama.plena {
+  opacity: 1;
+  transform: scale(1);
+}
+@keyframes r1-parpadeo {
+  0%, 100% { filter: blur(1px) brightness(1); }
+  50%      { filter: blur(1.4px) brightness(1.22); }
+}
+
+.r1-fuego {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: BebasNeue, Sora, sans-serif;
+}
+.r1-f-n {
+  font-size: 88px;
+  line-height: 1;
+  color: #FFB53D;
+  text-shadow: 0 0 30px rgba(255, 181, 61, .4);
+}
+.r1-f-d {
+  font-size: 30px;
+  color: rgba(255, 181, 61, .45);
+}
+
+.r1-chispa {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFE9C4 0%, #FF8A1F 55%, rgba(255, 138, 31, 0) 75%);
+  opacity: .25;
+  transform: scale(.4);
+  transition: opacity 1s, transform 1.2s cubic-bezier(.22, 1, .36, 1);
+  animation: r1-parpadeo 1.8s ease-in-out infinite;
+}
+.r1-chispa.viva { opacity: 1; transform: scale(1); }
+
+.r1-titulo {
+  font-family: Sora, sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: #EDEDED;
+  opacity: 0;
+  transform: scale(.92);
+  transition: opacity .7s, transform .8s cubic-bezier(.22, 1, .36, 1);
+}
+.r1-titulo.viva { opacity: 1; transform: scale(1); }
+
+/* ══ ACTO 2 · LA VISIÓN ══════════════════════════════════════ */
+.r2-stage {
+  position: relative;
+  width: 100%;
+  height: 250px;
+  margin-top: 22px;
+  border: .5px solid rgba(237, 237, 237, .1);
+  border-radius: 18px;
+  background:
+    radial-gradient(90% 70% at 50% 20%, rgba(255, 138, 31, .05) 0%, rgba(255, 138, 31, 0) 60%),
+    rgba(237, 237, 237, .015);
+  overflow: hidden;
+}
+.r2-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity .4s ease;
+}
+.r2-slide.viva { opacity: 1; }
+
+.r2-titulo {
+  margin-top: 22px;
+  font-family: Sora, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: #EDEDED;
+}
+.r2-sub {
+  margin-top: 7px;
+  max-width: 300px;
+  font-family: Sora, sans-serif;
+  font-size: 11px;
+  font-weight: 300;
+  line-height: 1.6;
+  color: rgba(237, 237, 237, .52);
+  text-align: center;
+}
+
+/* el dial */
+.v-dial { position: relative; width: 128px; height: 128px; }
+.v-dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.v-dial-bg { fill: none; stroke: rgba(237, 237, 237, .1); stroke-width: 3; }
+.v-dial-arc {
+  fill: none;
+  stroke: #FF8A1F;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(255, 138, 31, .55));
+  transition: stroke-dashoffset .12s linear;
+}
+.v-dial-n {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: BebasNeue, Sora, sans-serif;
+  font-size: 34px;
+  color: #EDEDED;
+}
+.v-dial-u { font-size: 15px; color: rgba(237, 237, 237, .45); margin-left: 3px; }
+
+/* la frase bajo la foto */
+.v-frase-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .7s, transform .8s cubic-bezier(.22, 1, .36, 1);
+}
+.v-frase-card.viva { opacity: 1; transform: translateY(0); }
+.v-frase-foto {
+  width: 96px;
+  height: 120px;
+  border-radius: 10px;
+  background-color: rgba(237, 237, 237, .06);
+  background-size: cover;
+  background-position: center;
+  border: .5px solid rgba(237, 237, 237, .12);
+}
+.v-frase-foto.hueca {
+  background-image: linear-gradient(160deg, rgba(255, 138, 31, .28), rgba(90, 50, 20, .18));
+}
+.v-frase-linea {
+  max-width: 250px;
+  font-family: Sora, sans-serif;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 1.6px;
+  text-align: center;
+  color: #FFB53D;
+}
+
+/* el cielo */
+.v-cielo {
+  position: relative;
+  width: 170px;
+  height: 130px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: .5px solid rgba(237, 237, 237, .12);
+}
+.v-cielo-a {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #2B1B3D 0%, #7A3B5E 55%, #E0763F 100%);
+  opacity: 1;
+  transition: opacity 1.6s ease;
+}
+.v-cielo-b {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #10131A 0%, #27364A 60%, #4E6E8C 100%);
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.v-cielo.viva .v-cielo-a { opacity: 0; }
+.v-cielo.viva .v-cielo-b { opacity: 1; }
+.v-cielo-luna {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #FFF6E4, #E8D2AC);
+  box-shadow: 0 0 16px rgba(255, 246, 228, .5);
+}
+
+/* la memoria */
+.v-memoria { display: flex; gap: 12px; }
+.v-memoria-c {
+  width: 74px;
+  height: 96px;
+  border-radius: 8px;
+  border: .5px solid rgba(237, 237, 237, .12);
+  padding: 4px;
+  opacity: 0;
+  transform: translateY(10px) scale(.94);
+  transition: opacity .6s, transform .6s cubic-bezier(.22, 1, .36, 1);
+}
+.v-memoria-c.viva { opacity: 1; transform: translateY(0) scale(1); }
+.v-memoria-img { width: 100%; height: 100%; border-radius: 5px; }
+.v-memoria-img.m1 { background: linear-gradient(150deg, #3A2E1B, #8A5A24); }
+.v-memoria-img.m2 { background: linear-gradient(150deg, #1B2A33, #3D6478); }
+.v-memoria-img.m3 { background: linear-gradient(150deg, #33202E, #7A4A63); }
+
+/* la recta final */
+.v-recta-n {
+  font-family: BebasNeue, Sora, sans-serif;
+  font-size: 84px;
+  line-height: 1;
+  color: #FF8A1F;
+}
+.v-recta-glow {
+  position: absolute;
+  bottom: 40px;
+  width: 160px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(255, 138, 31, .55), rgba(255, 138, 31, 0) 72%);
+  filter: blur(6px);
+  opacity: .25;
+}
+
+/* ══ ACTO 3 · LA OFERTA ══════════════════════════════════════ */
+.oro-planes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 26px;
+  width: 100%;
+  max-width: 330px;
+}
+.oro-plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 14px 16px;
+  border: .5px solid rgba(237, 237, 237, .14);
+  border-radius: 14px;
+  background: rgba(237, 237, 237, .025);
+  color: #EDEDED;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .2s, background .2s;
+}
+.oro-plan.on {
+  border-color: rgba(255, 181, 61, .65);
+  background: rgba(255, 181, 61, .055);
+}
+.oro-plan-nm {
+  font-family: JetBrainsMono, monospace;
+  font-size: 9px;
+  letter-spacing: 2.2px;
+  color: #FFB53D;
+}
+.oro-plan-pr {
+  font-family: Sora, sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+}
+.oro-plan-pr i {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 300;
+  color: rgba(237, 237, 237, .55);
+  margin-left: 6px;
+}
+.oro-plan-save {
+  position: absolute;
+  top: -7px;
+  right: 12px;
+  padding: 2.5px 8px;
+  border-radius: 99px;
+  background: #FFB53D;
+  color: #141414;
+  font-family: JetBrainsMono, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.oro-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  padding: 15px 30px;
+  border: none;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #FFC46B, #FF8A1F);
+  color: #191100;
+  cursor: pointer;
+  max-width: 330px;
+  width: 100%;
+  box-shadow: 0 10px 34px rgba(255, 138, 31, .28);
+}
+.oro-cta-main {
+  font-family: Sora, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.oro-cta-sub {
+  font-family: Sora, sans-serif;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .02em;
+  opacity: .72;
+}
+
+.oro-links {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 18px;
+  font-family: Sora, sans-serif;
+  font-size: 10.5px;
+  color: rgba(237, 237, 237, .5);
+}
+.oro-links .f-pressable { cursor: pointer; }
+.oro-links .f-pressable:active { color: #EDEDED; }
+.oro-aunno { letter-spacing: .02em; }
+.oro-dot { color: rgba(237, 237, 237, .25); }
+
+/* ══ ACTO 4 · LA HOJA DE GOOGLE PLAY (simulación fiel) ════════ */
+.play-velo {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .55);
+  opacity: 0;
+  transition: opacity .25s ease;
+  z-index: 5;
+}
+.play-velo.viva { opacity: 1; }
+
+.play-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 86%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: #1E1F20;
+  border-radius: 28px 28px 0 0;
+  padding: 10px 22px calc(env(safe-area-inset-bottom, 0px) + 22px);
+  transform: translateY(102%);
+  transition: transform .34s cubic-bezier(.22, 1, .36, 1);
+  z-index: 10;
+  color: #E3E3E3;
+  box-shadow: 0 -12px 44px rgba(0, 0, 0, .5);
+}
+.play-sheet.viva { transform: translateY(0); }
+
+.play-asa {
+  width: 34px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(227, 227, 227, .28);
+  margin: 6px auto 16px;
+}
+
+.play-back {
+  position: absolute;
+  top: 18px;
+  left: 12px;
+  width: 38px;
+  height: 38px;
+  border: none;
+  background: transparent;
+  color: rgba(227, 227, 227, .65);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.play-back:active { color: #E3E3E3; }
+
+.play-app {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 4px 0 16px;
+}
+.play-app-logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #0B0B0B;
+  border: .5px solid rgba(227, 227, 227, .14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.play-app-logo svg { width: 24px; height: 24px; }
+.play-app-tx { min-width: 0; }
+.play-app-n {
+  font-family: Sora, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #E3E3E3;
+}
+.play-app-s {
+  font-family: Sora, sans-serif;
+  font-size: 10.5px;
+  color: rgba(227, 227, 227, .5);
+  margin-top: 2px;
+}
+
+.play-plan {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: rgba(227, 227, 227, .05);
+  border: .5px solid rgba(227, 227, 227, .1);
+}
+.play-plan-t {
+  font-family: Sora, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #E3E3E3;
+}
+.play-plan-p {
+  font-family: Sora, sans-serif;
+  font-size: 11px;
+  color: rgba(227, 227, 227, .58);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.play-pay {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 2px 2px;
+  font-family: Sora, sans-serif;
+  font-size: 11.5px;
+  color: rgba(227, 227, 227, .75);
+}
+.play-pay-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.play-gpay {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: #E3E3E3;
+  white-space: nowrap;
+}
+.play-gp-tri {
+  width: 0; height: 0;
+  border-left: 7px solid #34A853;
+  border-top: 4.5px solid transparent;
+  border-bottom: 4.5px solid transparent;
+  display: inline-block;
+}
+.play-pay-m { color: rgba(227, 227, 227, .5); white-space: nowrap; }
+.play-pay-c { color: #8AB4F8; cursor: pointer; font-size: 11px; }
+
+.play-sub {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px;
+  border: none;
+  border-radius: 99px;
+  background: #01875F;
+  color: #FFFFFF;
+  font-family: 'Google Sans', Roboto, Sora, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  cursor: pointer;
+  transition: filter .2s, opacity .2s;
+}
+.play-sub:active { filter: brightness(1.15); }
+.play-sub.busy { opacity: .72; pointer-events: none; }
+
+.play-legal {
+  margin-top: 12px;
+  font-family: Roboto, Sora, sans-serif;
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: rgba(227, 227, 227, .42);
+  text-align: center;
+}
+
+/* ══ ACTO 5 · LA CORONA ══════════════════════════════════════ */
+.exito-marca {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
+}
+.exito-marca svg { width: 100%; height: 100%; }
+.exito-c1 {
+  stroke: rgba(255, 181, 61, .3);
+  stroke-width: 1.6;
+  stroke-dasharray: 152;
+  stroke-dashoffset: 152;
+  transition: stroke-dashoffset .9s ease;
+}
+.exito-p {
+  stroke: #FFB53D;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  transition: stroke-dashoffset .55s ease .55s;
+}
+.exito-marca.viva .exito-c1 { stroke-dashoffset: 0; }
+.exito-marca.viva .exito-p { stroke-dashoffset: 0; }
+
+/* la rueda de la hoja Play en pantallas generosas */
+@media (min-width: 460px) {
+  .play-sheet { left: 50%; right: auto; width: 430px; transform: translate(-50%, 102%); }
+  .play-sheet.viva { transform: translate(-50%, 0); }
+}
+
+/* respiración vertical en pantallas cortas */
+@media (max-height: 620px) {
+  .r1-stage { min-height: 280px; }
+  .r2-stage { height: 200px; }
+  .r1-num { font-size: 76px; }
+  .r1-f-n { font-size: 68px; }
+}

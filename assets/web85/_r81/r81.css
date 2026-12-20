@@ -1,0 +1,213 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R81 · LA APP, DE FÁBRICA — LA CAPA DE DISEÑO
+   ────────────────────────────────────────────────────────────────
+   Principios (diseño con evidencia, no con adorno):
+   1 · UN SOLO PROTAGONISTA: la hora es el ancla; el día la corona
+       en whisper-caps (jerarquía de pantalla de bloqueo).
+   2 · RITMO 8pt: 32 · 24 · 16 · 8 — el aire se cuenta, no se deja.
+   3 · PROXIMIDAD GESTALT: reloj+día un grupo; fuego su contrapeso
+       óptico a la derecha; foto centrada como objeto físico.
+   4 · CONTRASTE MEDIIDO: texto secundario en tinta 2, nunca gris
+       muerto; el acento (brasa) solo vive donde hay fuego.
+   5 · BLANDO AL DEDO: 48 px de área táctil en el dock, feedback
+       de presión uniforme (escala .97, 160 ms, curva estándar).
+   6 · NADA DE PREVIEW: sin header, sin panel, sin caption, sin
+       marco de maqueta, sin cámara falsa, sin puertas de desarrollo.
+       Lo que queda es LA CASA — en un navegador, en el APK, en todo.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · EL CHROME DE PREVIEW MUERE EN TODOS LOS CONTEXTOS ────── */
+.fp-header, .fp-panel, .fp-caption, .fp-cam,
+.f-status, .f-gesture, .dev-strip, .es-dev, .r80-dev {
+    display: none !important;
+}
+
+/* ── 2 · EL ESCENARIO: la app ES la página ────────────────────── */
+.fp-page {
+    background: #050505;
+    min-height: 100dvh;
+}
+.fp-body {
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+.fp-stage {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+}
+.fp-phone {
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    position: relative;
+}
+.fp-phone .f-screen { border-radius: 0; }
+
+/* Escritorio (>900 px): la casa centrada a lo alto, sin marco,
+   sobre un negro con un hálito de brasa — el escenario mínimo. */
+@media (min-width: 901px) {
+    .fp-page {
+        background:
+            radial-gradient(52% 42% at 50% 44%, #0d0b09 0%, #050505 72%),
+            #050505;
+    }
+    .fp-phone-scale {
+        transform: none !important;
+        margin: 0 !important;
+        --s: var(--fp-s, 1);
+        zoom: var(--fp-s, 1);
+        width: 393px;
+        height: calc(var(--fp-h, 100dvh) / var(--fp-s, 1));
+        flex: none;
+    }
+    .fp-phone .f-screen {
+        box-shadow: 0 0 0 .5px #ffffff0d, 0 40px 120px -30px #000000cc,
+                    0 0 90px -20px #ff8a1f14;
+        border-radius: 18px;
+    }
+}
+
+/* ── 3 · LA HOME, DE NUEVO — proporción, ritmo y calma ────────── */
+
+/* El aire se cuenta en múltiplos de 8 */
+.home-wrap { padding: 32px 24px 0; }
+
+/* LA HORA — el ancla: peso aire, altura óptica justa */
+.home-clock {
+    font-weight: 200;
+    line-height: .97;
+}
+.font-rajdani .home-clock {
+    font-weight: 300;
+    letter-spacing: .5px;
+}
+
+/* EL DÍA — whisper-caps: pequeño, espaciado, sereno.
+   (jerarquía probada de pantalla de bloqueo: un solo gigante) */
+.home-date {
+    font-size: 15px;
+    font-weight: 300;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin-top: 8px;
+    color: var(--ink2);
+}
+.mode-primera .home-date { margin-top: 10px; }
+.font-rajdani .home-date {
+    font-weight: 400;
+    letter-spacing: .14em;
+}
+
+/* EL FUEGO — el número respira más y brilla menos ruidoso */
+.home-fire-num { margin-top: 3px; }
+.home-fire-num .n {
+    font-size: 36px;
+    text-shadow: 0 0 14px #ff8a1f59, 0 0 30px #ff8a1f2e;
+}
+.home-fire-num .d {
+    font-size: 11.5px;
+    letter-spacing: .8px;
+}
+
+/* LAS LÍNEAS — se funden hacia los bordes: no cortan, sugieren */
+.home-divider {
+    background: linear-gradient(90deg,
+        transparent 0%, var(--hairline) 16%,
+        var(--hairline) 84%, transparent 100%);
+}
+.home-divider.up   { margin-bottom: 16px; }
+.home-divider.down { margin-top: 16px; }
+
+/* LA FOTO — objeto físico: radio honesto, filamento, sombra honda */
+.anchor-photo { border-radius: 11px; }
+.home-anchor .anchor-photo {
+    box-shadow:
+        0 0 0 .5px var(--hairline),
+        0 22px 48px -20px rgba(0, 0, 0, .6);
+}
+
+/* LA FRASE — la voz de la casa: un punto más contenida, más legible */
+.anchor-phrase {
+    font-size: 23px;
+    letter-spacing: .07em;
+    line-height: 1.14;
+    padding: 16px 10px 8px;
+}
+
+/* LA RACHA — un susurro en mayúsculas espaciadas */
+.anchor-streak {
+    font-size: 10px;
+    font-weight: 300;
+    letter-spacing: .24em;
+    text-transform: uppercase;
+    margin-top: 10px;
+    color: var(--ink2);
+}
+
+/* LAS CUATRO — etiquetas afinadas, mismas tallas de ley */
+.home-apps .fav-row .label {
+    font-size: 14px;
+    font-weight: 300;
+    letter-spacing: .2px;
+}
+
+/* EL DOCK — área táctil generosa (48 px), presencia serena */
+.home-dock26 { height: 48px; }
+.home-dock26 span {
+    font-size: 9.5px;
+    letter-spacing: .26em;
+    padding: 16px 10px;
+    opacity: .45;
+    transition: opacity .18s cubic-bezier(.2, 0, 0, 1),
+                color .18s cubic-bezier(.2, 0, 0, 1),
+                transform .18s cubic-bezier(.2, 0, 0, 1);
+}
+.home-dock26 span:active {
+    opacity: 1;
+    transform: scale(.95);
+}
+
+/* ── 4 · EL TOQUE: feedback uniforme en toda la casa ──────────── */
+.f-pressable {
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .16s cubic-bezier(.2, 0, 0, 1),
+                opacity .16s cubic-bezier(.2, 0, 0, 1);
+}
+.f-pressable:active { transform: scale(.97); }
+
+/* Teclado y lectores de pantalla: foco visible, digno */
+:focus-visible {
+    outline: 1.5px solid #ff8a1f;
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+/* ── 5 · RENDIMIENTO: la llama en su capa, sin sorpresas ─────── */
+.home-flame-box { will-change: transform; }
+
+/* El dock respira hasta el borde: en el APK, mínimo 10 px bajo la casa */
+html.fp-native .f-screen {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 10px);
+}
+
+/* ── 6 · QUIEN PIDE CALMA, RECIBE CALMA ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    .f-pressable,
+    .home-dock26 span,
+    .home-apps-inner,
+    .home-divider.down {
+        transition-duration: .01ms !important;
+    }
+}

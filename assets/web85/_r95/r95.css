@@ -1,0 +1,14 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R95 · LA FRASE EN SU SITIO — LA PIEL
+   La clase frase-quieta retira el viaje de la r87 (nacer 12 px
+   abajo y subir): la frase aparece EN SU SITIO y solo hace fade.
+   ════════════════════════════════════════════════════════════════ */
+
+html.frase-quieta .home-anchor .anchor-phrase {
+  transform: none !important;
+}
+
+/* la transición queda solo en la luz: sin transform que animar */
+html.frase-quieta .home-anchor .anchor-phrase {
+  transition: opacity .7s cubic-bezier(.215, .61, .355, 1) !important;
+}

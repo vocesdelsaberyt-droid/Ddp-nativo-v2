@@ -1,0 +1,109 @@
+package com.fuego.launcher.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.fuego.launcher.ui.screens.HomeMetrics
+import com.fuego.launcher.ui.state.ClockState
+import com.fuego.launcher.ui.theme.FuegoColor
+import com.fuego.launcher.ui.theme.FuegoType
+import com.fuego.launcher.ui.theme.design
+import kotlin.math.floor
+
+/**
+ * FUEGO · El reloj y la fecha de la casa (verdad del DOM web85 a 360×800).
+ *
+ *  - `.home-clock`: 88px CSS × 0,916 = 80,6sp · W200 · lh 78,2dp · ls −2,29.
+ *  - `.home-date`: 14px CSS × 0,916 = 12,83sp · W300 · lh 16,92dp · ls 0,34
+ *    (la ley eJ: nace en 22 y SE AUTO-ENCOGE a la columna del reloj; aquí
+ *    la talla ya está medida y solo se encoge si la fecha no cabe).
+ *
+ * La fecha se pinta en MAYÚSCULAS (text-transform de r81) y la columna mide
+ * el ancho del RELOJ (180,4dp): la fecha no estira la columna.
+ *
+ * v17.9.11 · LA ESCALA: cada valor del DOM viaja multiplicado por `s`; la
+ * fuente del reloj viste `FuegoType.Clock.design(s)`.
+ */
+@Composable
+fun HomeClock(
+    clock: ClockState,
+    onOpenClock: () -> Unit,
+    s: Float,
+    modifier: Modifier = Modifier,
+) {
+    val measurer = rememberTextMeasurer()
+    val clockStyle = FuegoType.Clock.design(HomeMetrics.homeTextScale(s))
+    val dateStyle = homeDateStyle(s)
+
+    // El ancho de la columna es el ancho del RELOJ (la casa no se estira con
+    // la fecha: se auto-encoge a su sombra, la ley eJ).
+    val clockWidthPx = remember(clock.hourMinute, s) {
+        if (clock.hourMinute.isEmpty()) 0
+        else measurer.measure(AnnotatedString(clock.hourMinute), clockStyle).size.width
+    }
+    val dateSkin = remember(clock.date) { clock.date.uppercase() }
+    // La fecha medida a su talla DOM; si no cabe en la columna, se encoge
+    // (piso 8sp — la fecha jamás invade la llama).
+    val fittedDate = remember(dateSkin, clockWidthPx, s) {
+        if (clockWidthPx <= 0 || dateSkin.isEmpty()) {
+            dateStyle
+        } else {
+            val measured = measurer.measure(AnnotatedString(dateSkin), dateStyle)
+            val w = measured.size.width
+            if (w in 1..clockWidthPx) {
+                dateStyle
+            } else {
+                val base = HomeMetrics.DATE_FONT * s
+                val size = maxOf(8f * s, floor(clockWidthPx.toFloat() / w * base))
+                dateStyle.copy(fontSize = size.sp, lineHeight = (HomeMetrics.DATE_LH * s).sp)
+            }
+        }
+    }
+
+    Column(
+        modifier = modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = onOpenClock,
+        ),
+    ) {
+        Text(
+            text = clock.hourMinute,
+            style = clockStyle,
+            color = FuegoColor.Ink,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+        )
+        Text(
+            text = dateSkin,
+            style = fittedDate,
+            color = FuegoColor.Ink2,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.padding(top = (HomeMetrics.DATE_PAD_TOP * s).dp),
+        )
+    }
+}
+
+/** La fecha de la casa: W300 · 14px CSS (×s) · ls 0,37px (×s) · lh 1,32em. */
+private fun homeDateStyle(s: Float): TextStyle = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontWeight = FontWeight.W300,
+    fontSize = (HomeMetrics.DATE_FONT * s).sp,
+    lineHeight = (HomeMetrics.DATE_LH * s).sp,
+    letterSpacing = (HomeMetrics.DATE_LS * s).sp,
+    fontFeatureSettings = "tnum",
+)

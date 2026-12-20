@@ -1,0 +1,93 @@
+══════════════════════════════════════════════════════════════════
+POLÍTICA DE PRIVACIDAD · BORRADOR (v17.2.0)
+Inventario REAL del código — cada afirmación está verificada contra
+el comportamiento implementado. El [CONTACTO] y la [FECHA] los
+completa el propietario antes de publicar.
+══════════════════════════════════════════════════════════════════
+
+Última actualización: [FECHA — ponerla al publicar]
+Responsable: [NOMBRE/RAZÓN SOCIAL DEL PROPIETARIO]
+Contacto: [EMAIL DE PRIVACIDAD DEL PROPIETARIO]
+
+1 · QUÉ HACE ESTA APLICACIÓN
+Dopamine Detox Phone («Fuego») es un lanzador (launcher) de Android
+que ayuda a reducir el uso compulsivo del móvil mediante mecánicas
+de autocontrol: un contador de «fuego», pases conscientes para
+abrir ciertas aplicaciones, y bloques de concentración.
+
+2 · DATOS QUE SE PROCESAN EN EL DISPOSITIVO (no salen de él)
+   · Estadísticas de uso de aplicaciones (permiso
+     PACKAGE_USAGE_STATS): duración y apertura de apps, SÓLO para
+     saber qué apps están en uso y aplicar las reglas de pases y
+     peajes que el propio usuario configura. No se envía a ningún
+     servidor.
+   · Lista de aplicaciones instaladas: para pintar el cajón y
+     clasificar las restringidas. Local.
+   · Preferencias y estado del juego (puntos, rachas, bloqueos):
+     almacenadas en el almacenamiento privado de la app
+     (SharedPreferences / archivos locales).
+   · Fotografía de perfil: se guarda como archivo local en el
+     almacenamiento privado; nunca se sube.
+
+3 · DATOS QUE PUEDEN SALIR DEL DISPOSITIVO (opt-in)
+   · Sincronización de LA LIGA (opcional, OFF por defecto): si el
+     usuario decide participar, se envían a nuestro backend
+     (Supabase) un identificador aleatorio, el alias que el usuario
+     elige y su puntuación semanal. No hay datos de contacto,
+     correo, ni identificadores publicitarios.
+   · Informes de fallo (best-effort, anónimos): ante un error, la
+     app intenta enviar un registro técnico (versión de la app,
+     modelo de dispositivo, traza del error) a nuestro backend. No
+     incluye contenido personal ni de uso.
+
+4 · PERMISOS Y POR QUÉ
+   · SYSTEM_ALERT_WINDOW: mostrar la tarjeta de pase/peaje sobre la
+     app que el usuario intenta abrir (el «muro»). Se solicita por
+     el flujo de permisos de Android.
+   · PACKAGE_USAGE_STATS (acceso especial): el corazón del
+     autocontrol — saber qué app está en primer plano para aplicar
+     pases y peajes. Sin él, la app funciona en modo reducido.
+   · BIND_VPN_SERVICE / VPN: el «Escudo» opcional filtra dominios
+     mediante una VPN LOCAL en el dispositivo; el tráfico no sale
+     a ningún servidor nuestro.
+   · SCHEDULE_EXACT_ALARM / RECEIVE_BOOT_COMPLETED: reactivar los
+     recordatorios y alarmas de pases tras reiniciar.
+   · POST_NOTIFICATIONS: avisos de bloqueos y recompensas.
+   · VIBRATE / WAKE_LOCK / FOREGROUND_SERVICE: háptica y el
+     servicio de vigilancia de apps.
+   · REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: evitar que Android mate
+     el vigilante (fiabilidad de las reglas del usuario).
+   · KILL_BACKGROUND_PROCESSES / REQUEST_DELETE_PACKAGES: cerrar o
+     desinstalar apps desde el muro (acción pedida por el usuario).
+
+5 · LO QUE NO HACEMOS
+   · No vendemos datos. No hay publicidad ni rastreadores.
+   · No leemos conversaciones ni contenidos compartidos.
+   · No monitorizamos ubicación, contactos, micrófono ni cámara.
+   · No creamos perfiles de publicidad.
+
+6 · ALMACENAMIENTO Y CONSERVACIÓN
+Los datos locales viven en el almacenamiento privado de la app y se
+eliminan al desinstalarla. Los datos de Liga/borran al pedirlo (o
+al desinstalar; los registros anónimos de fallo se depuran por
+rotación del servicio).
+
+7 · DERECHOS
+Puedes solicitar acceso, rectificación o eliminación escribiendo a
+[CONTACTO]. Puedes revocar cualquier permiso desde Ajustes de
+Android sin perder la app.
+
+8 · CAMBIOS
+Publicaremos aquí cualquier cambio material antes de aplicarlo.
+
+══════════════════════════════════════════════════════════════════
+NOTAS PARA PLAY CONSOLE (no publicar)
+ · Esta política refleja el inventario verificado del código en
+   v17.2.0 (ver DATA-SAFETY-INVENTARIO.md).
+ · VPN: además de la política, Play exige DECLARACIÓN del servicio
+   VPN en Play Console y divulgación destacada si se recogen datos
+   — nuestro caso es VPN local de filtrado, sin colección.
+ · PACKAGE_USAGE_STATS y SYSTEM_ALERT_WINDOW son «permisos
+   sensibles»: justificar su uso en la ficha de revisión con el
+   texto de la sección 4.
+══════════════════════════════════════════════════════════════════

@@ -1,0 +1,4 @@
+name: flutter_test_min
+description: Arnés mínimo y FIEL de package:test/flutter_test para los tests de CONTRATO puros (sin widgets) de DOPAMINE DETOX PHONE v17.7. Semántica idéntica: test/group/expect + matchers básicos. Los tests que requieren Flutter real están documentados como NO ejecutados.
+environment:
+  sdk: ^3.0.0

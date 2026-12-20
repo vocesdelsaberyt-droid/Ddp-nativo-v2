@@ -1,0 +1,125 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.3.0 · CAJÓN RESTAURADO + BLINDAJE LIGA
+Base: DOPAMINE-DETOX-PHONE-v17.2.0-FUENTE-ESTABILIZADO.zip
+      (SHA-256 0b9bc2e11a308594df1b5c86b4aef3d31ecddb27150945766ba44ce7e3720d26)
+Referencia visual y funcional del cajón: DOPAMINE-DETOX-PHONE-v17.1.0-
+FUENTE-CORREGIDO.zip (SHA-256 a78c152658a65adf9f25cb33eb80293931ca620be532f1bfab056541faf8a7a3)
+══════════════════════════════════════════════════════════════════
+
+1 · RESTAURACIÓN EXACTA DE LA HOJA DE PASES DEL CAJÓN (orden del dueño)
+──────────────────────────────────────────────────────────────────
+ARCHIVO: assets/web85/_next/static/chunks/9e5a232613b6633b.r85.js
+  v17.2.0 había insertado 419 bytes tras el dial del pase: la fila
+  «A TU MEDIDA · PRÓXIMAMENTE · 1-30 MIN · PREMIUM» (clase pass-opt,
+  visible sólo para no-premium) con toast al tocar — una fila EXTRA
+  que alteraba la composición original de la hoja (y que además dejó
+  una elisión «,,» doble en el array children del bundle). ELIMINADA
+  por completo: el archivo queda BYTE A BYTE idéntico al de v17.1.0
+  (SHA-256 98b4b5a5e0ec5580b5c9e66cf45c3826d47c2b8318798426b97b091fb99f0d83).
+  La hoja de pases recupera EXACTAMENTE su composición, filas, textos,
+  tamaños, colores y comportamiento de v17.1.0: el dial A TU MEDIDA
+  1-30 min con sus botones «−» / «+», la lista de opciones estándar
+  y su marcado — SIN fila nueva, SIN toast, SIN etiquetas nuevas.
+  Verificado por comparación binaria (prefijo/sufijo comunes + SHA),
+  no por aproximación visual.
+  El cajón de aplicaciones Flutter (app_drawer_screen.dart) resultó
+  IDÉNTICO entre v17.1.0 y v17.2.0 (diff recursivo completo) — no
+  había nada que restaurar en él; la única desviación visual del
+  cajón respecto a v17.1.0 era exactamente esa fila.
+
+2 · BLINDAJE DE ESTABILIDAD EN LA LIGA (evidencia: capturas 2026-12-03)
+──────────────────────────────────────────────────────────────────
+  Las 5 capturas nuevas del dueño: 4 pantallas rojas puras
+  (framework.dart:2168 «_elements.contains(element)»,
+  framework.dart:6268 «_dependents.isEmpty»,
+  navigator.dart:3807 «observer.navigator == null», State unmounted)
+  y la Liga con «A RenderFlex was mutated in
+  _RenderLayoutBuilder.performLayout». Ninguna muestra stack.
+  Auditoría estática ejecutada contra el código de v17.2.0:
+  · LayoutBuilder: 0 lecturas de dependencias heredadas dentro de
+    builders en TODO lib/ (la causa raíz v17.2.0 — MediaQuery leído
+    en plena fase de layout en boot.dart — sigue curada; barrido
+    automatizado archivo a archivo).
+  · casaRouteObserver: suscripción/desuscripción simétricas
+    (didChangeDependencies ↔ dispose, casa_viva_screen.dart).
+  · LigaCache: calienta el ESTADO, no mueve árboles (sin reparent,
+    sin GlobalKey compartida entre hosts).
+  MECANISMO DERIVADO y corregido: las filas del tablón llevan
+  GlobalKeys ESTÁTICAS por rango (RowAnchors.gk(rank)). Si el pool —
+  que se MUTA in-place en el pull/AVIVAR— trajera DOS entradas con
+  el mismo rango, la MISMA clave se montaría dos veces en el mismo
+  Column (RenderFlex) y el framework moriría con la familia
+  fotografiada: la segunda ranura reclama la clave mientras la
+  primera aún vive → «_elements.contains» + «RenderFlex mutated» +
+  «_dependents.isEmpty».
+  ARCHIVO: lib/ligareal/widgets/rows.dart — dedupe por rango antes
+  de construir las filas (cada rango pinta UNA fila, la primera; los
+  datos del estado NO se tocan; con datos sanos el pixel es
+  IDÉNTICO). Es un blindaje del mecanismo, no la afirmación de que
+  ese dato duplicado exista hoy: sin stack en las capturas no puede
+  probarse la causa exacta, y así se documenta.
+
+3 · CONSERVADO DE v17.2.0 (mejoras técnicas compatibles — orden del dueño)
+──────────────────────────────────────────────────────────────────
+  · lib/ligareal/boot.dart — la dependencia MediaQuery leída en fase
+    de build (causa raíz de las tres pantallas rojas del launcher).
+  · brasa.dart, cosecha.dart, wall_resist_flight.dart,
+    ddp_bonus_flight.dart — commits con techo de 8 s + finally: el
+    «52» congelado ya no queda pintado encima del cajón.
+  · casa_tour.dart — techo del congelado (6 s) + FittedBox(scaleDown)
+    del rodillo y el congelado: fin del desbordamiento de 0,913 px.
+  · liga_screen.dart — memoria del último verificado (la vela del
+    candado no parpadea para quien ya tiene los escudos).
+  · assets/brasas/.../2pfrz-5-gxg1l.js — compuerta de vibración de
+    80 ms + rect del dial cacheado (latencia táctil del temporizador).
+  · Icono oficial nuevo (foreground/background/monochrome, PNGs de
+    todas las densidades + round) y materiales Google Play
+    (assets-tienda/, diagramas, registro v17.2.0) — INTACTOS.
+  Todo lo anterior permanece BYTE A BYTE como en v17.2.0.
+
+4 · VERSIONADO E IDENTIDAD
+──────────────────────────────────────────────────────────────────
+  · pubspec.yaml: version: 17.3.0+1703000.
+  · Diferencia completa v17.2.0 → v17.3.0 (exactamente 4 entradas):
+      assets/web85/_next/static/chunks/9e5a232613b6633b.r85.js
+        (restaurado byte a byte a v17.1.0)
+      lib/ligareal/widgets/rows.dart
+        (+ blindaje dedupe por rango, sin cambio visual)
+      pubspec.yaml
+        (sólo la versión)
+      docs-v17/REGISTRO-CAMBIOS-v17.3.0.txt
+        (este archivo)
+    NADA más cambia: el resto del proyecto es v17.2.0 byte a byte.
+
+5 · VALIDACIÓN EJECUTADA (limitaciones honestas)
+──────────────────────────────────────────────────────────────────
+  · node --check sobre el r85.js restaurado: exit 0.
+  · r85.js == v17.1.0 byte a byte (SHA-256, no «parecido»).
+  · diff recursivo completo v17.2.0 ↔ v17.3.0: 4 entradas exactas
+    (verificada por script, aborta si aparece una quinta).
+  · Balance de llaves/paréntesis verificado en rows.dart.
+  · flutter analyze / flutter test NO ejecutados (sin SDK en este
+    entorno). NO compilado, NO probado en móvil: el dueño compila.
+
+  PROTOCOLO DE PRUEBA RECOMENDADO EN DISPOSITIVO:
+    1. Launcher: instalar v17.3.0 como launcher, pulsar Home ×10,
+       entrar/salir de Recientes, bloquear/desbloquear, abrir una
+       app externa y volver — sin pantalla roja.
+    2. Cajón: abrir la hoja de pases y comprobar la composición
+       v17.1.0 (SIN la fila «A TU MEDIDA · PRÓXIMAMENTE»), el dial
+       A TU MEDIDA con «−» / «+» y las opciones estándar.
+    3. Liga: entrar/salir rápido ×5, AVIVAR (pull), swipes LIGA ↔
+       TRIBU ↔ ESTILO — sin rojo y sin saltos de posición.
+    4. Si reaparece UNA pantalla roja: reproducir con
+       `flutter run --debug` (o `adb logcat`) y adjuntar el STACK
+       COMPLETO del error — las capturas de pantalla no muestran el
+       stack, y sin él los asserts navigator.dart:3807 y
+       State-unmounted no pueden atribuirse a un archivo concreto.
+
+  ESTADO DE LAS EXCEPCIONES (transparencia): la causa raíz v17.2.0
+  (dependencia MediaQuery registrada durante el layout) sigue curada
+  y el blindaje nuevo elimina el doble-reclamo de claves del tablón
+  de la Liga. Los asserts «observer.navigator == null» y
+  «State unmounted» NO llevan stack en las capturas y NO se les ha
+  podido atribuir un archivo desde análisis estático; quedan como
+  pendiente de stacks reales. No se promete su desaparición.

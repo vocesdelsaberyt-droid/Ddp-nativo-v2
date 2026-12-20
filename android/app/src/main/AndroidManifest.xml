@@ -1,0 +1,478 @@
+<!--
+  AndroidManifest.xml — FUEGO v2.9.12
+  ─────────────────────────────────────
+  Play Store-safe manifest:
+    - QUERY_ALL_PACKAGES removido (restringido por Google Play).
+      Usamos <queries> con packages específicos en su lugar.
+    - USE_EXACT_ALARM removido (restringido en Android 14+).
+      Solo usamos SCHEDULE_EXACT_ALARM (runtime, revocable).
+    - PACKAGE_USAGE_STATS removido (no se usa en el código).
+    - WRITE_SECURE_SETTINGS mantenido (vía ADB, no bloquea Play Store).
+    - KILL_BACKGROUND_PROCESSES mantenido (para intentar matar PiP).
+
+  Permisos que requieren concesión manual del usuario:
+    - SYSTEM_ALERT_WINDOW: Ajustes → Apps → Fuego → Mostrar sobre otras apps
+    - PACKAGE_USAGE_STATS: Ajustes → Control de uso (el testigo de la liga)
+    - WRITE_SECURE_SETTINGS: vía ADB (opcional, para grayscale)
+
+  v4.6.0: WRITE_SETTINGS ELIMINADO. Se usaba para escribir
+  SCREEN_BRIGHTNESS durante el fade del pase: si el proceso moría a
+  medias, el móvil quedaba OSCURECIDO PARA SIEMPRE fuera de la app
+  (bug del Director). El velo (overlay) hace el mismo efecto visual
+  sin mutar estado global. Un permiso menos en el Data Safety de Play.
+
+  v5.2.0 (LA DEMOLICIÓN): DopamineFadeService (AccessibilityService)
+  ELIMINADO del manifest y del código. Consecuencias:
+    - BIND_ACCESSIBILITY_SERVICE ya NO se declara → una sección menos
+      en el Data Safety de Play y cero revisión «isAccessibilityTool».
+    - El único guardián es MuroService (GUARDIA 2.0, sin accesibilidad).
+    - El velo vive en AtardecerOverlay; el estado, en FireState.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- v17.9.2 · READ_MEDIA_IMAGES y READ_EXTERNAL_STORAGE ELIMINADOS.
+         Política de Google Play: para elegir UNA imagen puntual (el
+         fondo de pantalla del Anclaje Visual, la foto de la casa, el
+         escudo de la tribu, el fondo de tarjeta) hay que usar el
+         selector del sistema, que NO requiere permiso de almacenamiento.
+         Flujos reales de la app:
+           1. Anclaje Visual + tour → plugin image_picker (0.8.13+17):
+              verificado en su manifest — declara CERO uses-permission;
+              la foto vuelve como copia vía FileProvider.
+           2. Canal «fuego/galeria» (WebView: SUBIR FOTO, escudo, fondo
+              de tarjeta) → Photo Picker nativo de Android
+              (MediaStore.ACTION_PICK_IMAGES) en API 33+, SAF
+              (ACTION_GET_CONTENT) en API < 33: ambos sin permiso.
+         Ningún código del proyecto consulta MediaStore: los permisos
+         eran declaraciones muertas heredadas (exactamente lo que
+         Google Play señala). -->
+
+    <!-- Permiso especial para activar grayscale vía Settings.Secure (vía ADB, opcional) -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+
+    <!-- v4.6.0: WRITE_SETTINGS ELIMINADO (ya no escribimos brillo del sistema
+         — fix del oscurecimiento persistente). KILL_BACKGROUND_PROCESSES
+         se mantiene para el kill de PiP. -->
+
+    <!-- v1.8.0: KILL_BACKGROUND_PROCESSES para matar PiP de YouTube/Twitch.
+         NOTA: no funciona contra PiP (foreground), pero se intenta. -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+
+    <!-- v2.9.12: QUERY_ALL_PACKAGES ELIMINADO.
+         Usamos <queries> con packages específicos para Play Store compliance. -->
+
+    <!-- Notificaciones locales -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- v14.57 - EL MONJE SUENA A VERDAD - LA CAUSA RAIZ del «no
+         encuentro FUEGO en la pantalla de modos»: sin ESTA linea,
+         Android NO LISTA la app en «Acceso a No molestar / Modos»
+         (ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS) y el permiso
+         es inconseguible: isNotificationPolicyAccessGranted() es
+         siempre falso y el silencio del monje jamas puede vivir.
+         Permiso normal (se otorga al instalar); el interruptor del
+         sistema lo ACTIVA de verdad. Sin el: degradacion honesta. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- v1.5.0 — MOTOR DOPAMINE FADE: overlay sobre apps externas -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- v2.3.0: VIBRATE para vibración nativa con patrón -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- v2.9.12: PACKAGE_USAGE_STATS ELIMINADO (no se usaba en el código). -->
+    <!-- v4.3.0 (FASE BLINDAJE): PACKAGE_USAGE_STATS RE-INTRODUCIDO — lo usa
+         EL NOTARIO (auditoría diaria de fugas: uso de apps enemiga fuera de
+         pases). Es un permiso "special app access" que el usuario concede
+         en Ajustes → Control de uso. GOOGLE PLAY: permitido con declaración
+         (categoría Digital Wellbeing — mismo permiso que App Usage, StayFree,
+         y los propios Digital Wellbeing/Focus Mode). La app funciona SIN él
+         (degradación honesta: sin notario no hay auditoría retroactiva,
+         pero el escudo de accesibilidad y el contrato siguen vivos). -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- v1.5.0 — Servicio en primer plano para mantener el overlay vivo -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- v1.5.0 — INTERNET + ACCESS_NETWORK_STATE para NTP y Supabase -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <!-- v4.8.0 (BLINDAJE TOTAL): exención de optimización de batería.
+         Sin esto, los gestores OEM (Samsung/MIUI/HyperOS/EMUI) matan el
+         Muro al primer rato de reposo (investigación Flint §6.1 +
+         dontkillmyapp.com). El usuario la concede con un diálogo nativo
+         del sistema (ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).
+         GOOGLE PLAY: permiso normal con declaración — lo usan las apps
+         de salud/bloqueo serias; respondemos «core function requires
+         persistent enforcement service». -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- v1.5.0 — WAKE_LOCK para mantener el timer del pase en sleep -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- v1.5.0 — RECEIVE_BOOT_COMPLETED para reactivar el servicio tras reinicio -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- v14.60 · §2 LA DESINSTALACIÓN DE VERDAD — desde Android 8
+         (API 26) un launcher de terceros que quiera PEDIR la
+         desinstalación de otra app (Intent.ACTION_DELETE) DEBE
+         declarar REQUEST_DELETE_PACKAGES: sin él, el sistema IGNORA
+         la petición EN SILENCIO (el botón «Desinstalar» del cajón era
+         decorativo por ESTO, no por la cadena — la cadena ya era
+         correcta). Permiso normal (no runtime), Play-safe, y la
+         confirmación la sigue mostrando ANDROID: nunca desinstalamos
+         solos. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- v2.9.12: SCHEDULE_EXACT_ALARM (runtime, revocable).
+         USE_EXACT_ALARM ELIMINADO (restringido en Android 14+). -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- v2.9.12: <queries> con packages específicos (Play Store-safe).
+         Esto permite ver las apps que necesitamos sin QUERY_ALL_PACKAGES. -->
+    <queries>
+        <!-- Apps restringidas que bloqueamos -->
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.zhiliaoapp.musically" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.facebook.katana" />
+        <package android:name="com.facebook.lite" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.twitter.android" />
+        <package android:name="com.snapchat.android" />
+        <package android:name="com.pinterest" />
+        <package android:name="com.tencent.mm" />
+        <package android:name="com.linkedin.android" />
+        <package android:name="com.telegram.messenger" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="com.discord" />
+        <package android:name="com.netflix.mediaclient" />
+        <package android:name="com.disney.disneyplus" />
+        <package android:name="com.hbo.hbonow" />
+        <package android:name="com.amazon.avod.thirdpartyclient" />
+        <package android:name="com.twitch.android.app" />
+
+        <!-- Apps de reloj (para el tap del reloj en home) -->
+        <package android:name="com.android.deskclock" />
+        <package android:name="com.android.deskclock.miui" />
+        <package android:name="com.sec.android.app.clockpackage" />
+        <package android:name="com.coloros.alarmclock" />
+        <package android:name="com.oneplus.clock" />
+        <package android:name="com.huawei.deskclock" />
+        <package android:name="com.sonyericsson.organizer" />
+        <package android:name="com.lge.clock" />
+        <package android:name="com.asus.deskclock" />
+        <package android:name="com.mediatek.alarmclock" />
+
+        <!-- Intents para abrir tel, cámara, y ver apps launcher -->
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.image.capture" />
+        </intent>
+        <!-- v14.58 · P3 · LA VISIBILIDAD DEL NAVEGADOR — sin este
+             <intent> (ACTION_VIEW + https + BROWSABLE), el
+             PackageManager de Android 11+ devuelve NULL al resolver
+             el navegador por defecto: la capa 2 del DistractorDetector
+             (la que respeta la elección del usuario) era un muerto
+             andante y los navegadores no-configurados-en-lista
+             escapaban de la restricción. Con esto, resolveActivity
+             los ve (documentación: filtrado de visibilidad de
+             paquetes, Android 11+). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="DOPAMINE DETOX PHONE"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.Fuego"
+        android:networkSecurityConfig="@xml/network_security_config">
+
+        <!-- v17.8.0 · LA CASA CIFRADA MENOS EL LOCALHOST (mandato §11):
+             `usesCleartextTraffic="true"` GLOBAL abría HTTP claro para
+             TODOS los hosts; la razón del flag era UNA: la casa web
+             .85 vive en 127.0.0.1 (servidor efímero) y Android 9+
+             bloquea localhost claro con net::ERR_CLEARTEXT_NOT_PERMITTED.
+             HOY la red de seguridad oficial (network_security_config)
+             permite cleartext SÓLO para el loopback: la casa carga
+             igual y el resto de la app viaja cifrado (Data Safety
+             honesto para Google Play). -->
+
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+
+        <!-- v13.5 · IMPLELER FUERA (Skia de siempre) — la regresión
+             documentada de Flutter 3.29+ castiga a las apps que VIVEN
+             en WebViews (la casa, la Liga: «lenta en todo»). El escape
+             oficial de la documentación de Flutter. Con vistas de
+             textura, Skia compone sin sudar. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
+
+        <!-- v13.5 · EL TECLADO QUE NO ROMPE (orden del Director): la
+             ventana NUNCA se re-organiza al abrir el teclado — los swipes
+             y las pantallas del cajón/búsqueda siguen a 60fps aunque el
+             teclado esté saliendo. La altura real del IME viaja a la casa
+             por el canal fuego/teclado (la variable CSS del teclado). -->
+        <!-- v17.9.5 · CI-FIX · UNA SOLA CASA (mandato FASE 4 verbatim:
+             «HomeActivity: ya no es un piloto aislado — es EL LAUNCHER
+             PRINCIPAL»). MainActivity ya NO compite por MAIN/LAUNCHER/HOME:
+             el monkey del CI (categoría LAUNCHER, sin la flag ignore-anr)
+             la lanzaba y el motor Flutter, pesado bajo SwiftShader, moría
+             de ANR al primer toque (evidencia del ciclo 12: ANR en
+             .MainActivity, «Application does not have a focused window»,
+             monkey abortado en el evento 13 con exit 13). Sus pantallas
+             reales (Ajustes, Liga, Tribu, Peaje...) siguen vivas: la casa
+             nativa las abre por su ruta fuego:// (el intent-filter VIEW
+             respira intacto más abajo). -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|uiMode"
+            android:windowSoftInputMode="adjustNothing"
+            android:allowTaskReparenting="true"
+            android:autoRemoveFromRecents="false"
+            android:resumeWhilePausing="true"
+            android:taskAffinity=""
+            android:clearTaskOnLaunch="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fuego" />
+            </intent-filter>
+        </activity>
+
+        <!-- ═══ FASE 2 · PILOTO COMPOSE (auditoría §5.1, Tabla 12 #17) ═══
+             HomeActivity: la Homescreen nativa en Jetpack Compose, a
+             1:1 con la casa web .85. Se instala como actividad
+             INDEPENDIENTE con su propio icono de prueba (MAIN +
+             LAUNCHER, SIN HOME todavía) para poder compararla contra
+             la app Flutter en el mismo móvil y volver atrás sin
+             desinstalar nada. MainActivity, permisos y servicios
+             quedan intactos: el muro y la carta no cambian. -->
+        <!-- ═══ FASE 4 · LA CASA NATIVA DE VERDAD (v17.9.4) ═════════════
+             HomeActivity: la Homescreen nativa en Jetpack Compose, a
+             1:1 con la casa web .85. FASE 4 · INTEGRACIÓN TOTAL: ya no
+             es un piloto aislado — es EL LAUNCHER PRINCIPAL de la app
+             (CATEGORY_HOME + DEFAULT: Android la ofrece como casa al
+             pulsar HOME) y ANFITRIÓN del motor (arranca el Muro si el
+             núcleo lo tiene armado y drena sus colas al volver).
+             launchMode singleTask + clearTaskOnLaunch: la casa renace
+             limpia en cada vuelta al HOME, como todo launcher de
+             verdad (sin pila fantasma entre sesiones). MainActivity
+             sigue viva con sus pantallas reales (Ajustes, Liga,
+             Tribu, Peaje...): la casa nativa las abre por su ruta. -->
+        <activity
+            android:name="com.fuego.launcher.ui.HomeActivity"
+            android:exported="true"
+            android:label="Fuego"
+            android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true"
+            android:theme="@style/Theme.Fuego">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- v6.9.24 · EL NAVEGANTE (portado de v6.9.23 EL RUMBO): el
+             navegador blindado de la casa. Tarea propia (singleTask,
+             afinidad propia) para que viva aparte de la casa y muera
+             limpio.
+             v12.0.0 · NAVEGADOR DEL SISTEMA: exported + VIEW/BROWSABLE
+             http/https — CUALQUIER enlace del móvil puede abrir aquí,
+             donde la puerta de dominios y el escudo mandan. Con el Rol
+             (RoleManager.ROLE_BROWSER, LOS AIRES), TODA la web del
+             móvil pasa por la casa — la respuesta a lo que se leía en
+             Chrome/Brave externos. -->
+        <activity
+            android:label="Navegante"
+            android:icon="@mipmap/ic_navegante"
+            android:name="com.fuego.launcher.NaveganteActivity"
+            android:exported="true"
+            android:taskAffinity="com.fuego.launcher.navegante"
+            android:excludeFromRecents="false"
+            android:launchMode="singleTask"
+            android:configChanges="fontScale|layoutDirection|smallestScreenSize|screenSize|uiMode|orientation|keyboardHidden|keyboard|locale"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+        </activity>
+
+
+        <!-- v6.8.0 (EL INTERCEPTOR): LockoutActivity DEMOLIDA. La vieja
+             pantalla del muro a pantalla completa (y su entrada fantasma
+             en Recents) no existe: LA CARTA DE PASES FLOTANTE
+             (PaseFlotante, ventana TYPE_APPLICATION_OVERLAY) es la
+             única superficie de decisión — chiquita, sobre la app
+             enemiga, sin tasks, sin Recents, sin bucles. -->
+
+        <!-- v1.5.0 — AccessibilityService ELIMINADO en v5.2.0 (LA
+             DEMOLICIÓN). v6.9.3 (EL VIGILANTE): vuelve REINGENIERADO
+             (ver el bloque de VigilanteService arriba) — minimalista,
+             sin lectura de contenido, como canal instantáneo que tapa
+             el ciego estructural de UsageStats en RECIENTES. El viejo
+             Escudo a pantalla completa NO vuelve: LA CARTA sigue siendo
+             la única superficie de decisión. -->
+
+        <!-- v4.4.0 (GUARDIA 2.0): EL MURO — motor sin accesibilidad.
+             Servicio en primer plano que sondea UsageStats (1s) y levanta
+             LA CARTA DE PASES (PaseFlotante) sobre las apps enemigas.
+             specialUse: guardián de bloqueo de apps (app blocker). -->
+        <service
+            android:name=".MuroService"
+            android:exported="false"
+            android:label="DOPAMINE DETOX PHONE · Muro"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the app-blocker guard alive so paid passes are enforced even without accessibility." />
+        </service>
+
+        <!-- v17.7 · LA EXCLUSIÓN REAL DE VPN (mandato §9): el
+             EscudoVpnService (VpnService local de filtro DNS) queda
+             RETIRADO de la primera versión publicable. Su código y el
+             de su resolvedor (EscudoDns) viven en backup_vpn/ para una
+             versión futura, FUERA de los source sets compilables. Sin
+             declaración de servicio, sin BIND_VPN_SERVICE, sin nada que
+             una manifest-merger pudiera revivir. La recuperación está
+             documentada en backup_vpn/README-RECUPERACION-VPN.md. -->
+
+        <!-- v13.1.0 (LA CASA NATIVA) · EL VIGÍA SE RETIRA — orden del
+             Director: «accesibilidad no se debe pedir». Android 13+
+             marca «Ajuste restringido» a las APK instaladas fuera de
+             Play (no se puede conceder sin el flujo oculto ⋮ de App
+             info) y Google Play revisa con lupa todo AccessibilityService
+             que no sea una herramienta de accesibilidad. El Muro
+             (UsageStats + re-barrido 30 s) queda como ÚNICO guardián;
+             la carta nace al instante cuando el lanzamiento nace de la
+             propia casa (canal enemyLaunching) y en ≤1-2 s desde
+             RECIENTES (techo físico documentado de UsageStats).
+             VigilanteService.kt se queda como código muerto sin
+             entrada en el manifest: nunca se instancia. -->
+
+        <!-- v1.5.0 — WorkManager para sincronización en segundo plano con Supabase. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+        <!-- v4.9.0 (LA ASCENSIÓN) — FileProvider para compartir LA SEMANA
+             EN EL FUEGO: RepaintBoundary→PNG→content:// URI→ACTION_SEND.
+             Solo expone cache/share/ (los PNG efímeros de la tarjeta). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- v6.7.0 (EL RETORNO · EL AGUJERO DE RECIENTES): watchdog
+             del muro — alarma AlarmManager cada 10 min que revive el
+             MuroService si el OEM (MIUI/HyperOS) lo mató o congeló.
+             El Director: «puedo estar ahí el tiempo que quiera» — ya
+             no: muro muerto = muro revivido en ≤10 min. -->
+        <receiver
+            android:name=".MuroWatchdogReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <!-- v1.5.0 — Receiver para reactivar el servicio tras reinicio del dispositivo -->
+        <!-- v6.9.10 (EL FARO QUE HABLA): MY_PACKAGE_REPLACED — tras cada
+             instalación ENCIMA (así se entrega FUEGO), el proceso muere;
+             sin esta acción el Muro quedaba muerto hasta abrir la app.
+             Broadcast protegido del sistema: solo lo recibe la app
+             reemplazada, sin permiso adicional. -->
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- v1.7.5 — Receiver para expulsión del peaje (AlarmManager) -->
+        <receiver
+            android:name=".PeajeAlarmReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <!-- v4.1.0 — Receiver para expulsión del PASE MINDFUL (AlarmManager).
+             Garantiza la expulsión aunque HyperOS congele el proceso Dart. -->
+        <receiver
+            android:name=".PassAlarmReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <!-- v1.7.5 — Receiver para iniciar Dopamine Fade 30s antes -->
+        <receiver
+            android:name=".DopamineFadeReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <!-- v4.7.0 — LOS AVISOS DEL PACTO (R3): EL ENCENDIDO (07:30) y
+             LA VIGILIA (22:00). AlarmManager exacto + auto-reprogramación
+             diaria. La TRIBU no se programa (llega con el servidor S4). -->
+        <receiver
+            android:name=".RitualReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <!-- v17.9.5 · CI-FIX · EL ESCENARIO DEL BANCO DE PARIDAD: Robolectric
+             NO fusiona el manifest del AAR ui-test-manifest en la variante
+             debugUnitTest — createComposeRule() lanza
+             androidx.activity.ComponentActivity y muere con «Unable to
+             resolve activity» (receta canónica: SO 55635528). La
+             declaración es INERTE en producción: sin intent-filter, sin
+             exported — jamás se lanza, invisible en el launcher — y le da
+             al banco Robolectric su escenario real. -->
+        <activity
+            android:name="androidx.activity.ComponentActivity"
+            android:exported="false"
+            tools:node="merge" />
+
+    </application>
+
+</manifest>

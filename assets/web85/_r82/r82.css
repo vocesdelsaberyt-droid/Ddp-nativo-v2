@@ -1,0 +1,85 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R82 · LA CASA, EN SU SITIO — LA ESQUINA DEL FUEGO
+   ────────────────────────────────────────────────────────────────
+   EL DEFECTO (desde la .80): el fuego y su número viven en una
+   COLUMNA del cabezal — en el flujo del documento. Esa columna
+   mide ~200 px (lienzo de la llama + número) y estira el cabezal
+   entero: la divisoria baja, la foto baja, TODO baja. El fuego
+   queda flotando en mitad del aire del cabezal — no en su esquina
+   — y la casa entera se desplaza. El layout del editor R79 (que
+   sí ponía el fuego en la esquina, con .home-top en display:contents
+   y la columna en absoluto) se enterró al pasar a la .80.
+
+   LA LEY DE LA ESQUINA (diseño con evidencia):
+   1 · EL FUEGO ES UNA INSIGNIA, NO UNA COLUMNA. Vuela a su
+       esquina superior derecha — su sitio desde la casa original —
+       y deja de empujar a los demás. El cabezal vuelve a ser
+       compacto: la hora y el día, y nada más en el flujo.
+   2 · EL AIRE MUERTO DEL LIENZO NO SE VE. La llama pinta en la
+       base de su lienzo (baseY = 0.82·h): arriba queda aire
+       transparente. La insignia sube ese aire fuera de vista y
+       el número abraza la base visible de la llama — no cuelga
+       de un lienzo invisible.
+   3 · LO QUE LA LLAMA GANA, LA FOTO LO RESPIRA. .home-anchor es
+       flex:1: los ~70 px que la columna robaba vuelven a la foto
+       — el objeto central de la casa crece, sereno.
+   4 · LA MAT MANDA EN LA FOTO. El radio de .anchor-photo ya no
+       lo dicta una capa de diseño (el 11 px fijo de la .81,
+       que peleaba con el radio real de la mat — 2 px — y dejaba
+       la foto casi cuadrada sin que nadie pudiera cambiarlo).
+       El radio vive en AJUSTES → VISUAL → LAS ESQUINAS, y la
+       foto obedece a su mat, siempre (r82.js las casa en vivo).
+   La geometría es proporcional al lienzo (--r82-h, actualizada
+   en vivo): los presets que escalan la llama escalan la insignia.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · LA INSIGNIA DEL FUEGO — la esquina, fuera del flujo ──── */
+.home-top { position: relative; }
+
+/* el día no corre bajo la insignia: su columna se acota y él (que
+   es sabio: one-line auto-encoge) se viste del ancho que hay */
+.home-clock-col { max-width: calc(100% - 130px); }
+
+.home-fire-col {
+    position: absolute;
+    /* el aire muerto del lienzo (≈40 % de su alto) se resta: el
+       núcleo visible de la llama toca la esquina de verdad.
+       El máximo protege los picos de la llama a intensidad ≥ 90. */
+    top: max(calc(var(--r82-h, 165px) * -0.40), -70px);
+    right: 0;
+    margin: 0;
+    z-index: 6;
+}
+
+/* el número abraza la base visible de la llama con un aliento
+   de cortesía (8 px) — ya no cuelga del aire ni se apiña */
+.home-fire-col .home-flame-box {
+    margin-bottom: calc(var(--r82-h, 165px) * -0.17 + 8px);
+}
+.home-fire-num { margin-top: 0; }
+
+/* El día, más sereno: 14 px con .13em — cabe en su calle sin
+   rozar la insignia (y si un día es largo, él solo se ajusta) */
+.home-date {
+    font-size: 14px;
+    letter-spacing: .13em;
+}
+
+/* El cabezal compacto respira: la divisoria sube con el día */
+.home-divider.up { margin-bottom: 16px; }
+
+/* ── 2 · LA FOTO — la mat manda, la capa obedece ──────────────── */
+/* (r82.js copia en vivo el radio de la mat a la foto: el ajuste
+   de AJUSTES → VISUAL → LAS ESQUINAS gobierna las dos capas y
+   cesa la guerra del 11 px fijo de la .81)                      */
+.anchor-photo { border-radius: 0; }
+
+/* ── 3 · LA CASA AMADA: la foto crece con el aire recuperado ──── */
+/* (nada que tocar: .home-anchor ya es flex:1 y la foto toma el
+   espacio que la columna del fuego devuelve — de esto se ocupa
+   la ley de la casa, no una regla nueva)                        */
+
+/* ── 4 · QUIEN PIDE CALMA, RECIBE CALMA ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    .home-fire-col { transition: none !important; }
+}

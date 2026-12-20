@@ -1,0 +1,383 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R89 · v13.9.0 «LA CASA PULIDA» — la piel
+   ────────────────────────────────────────────────────────────────
+   Los swipes nativos veloces (.26s), la rosa que se pliega solo
+   al escribir, el PASE en gris (neurociencia), el buscador del
+   cajón vestido de cápsula, los separadores ámbar que se funden,
+   el riel que sube con el teclado y la lista que respira sobre él.
+   Minimalista, moderno, tech — la voz de FUEGO.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 0 · LOS SWIPES NATIVOS VELOCES ──────────────────────────────
+   El telar de arrastre murió (orden del Director: la manera más
+   rápida y fluida): los gestos nativos de la casa mandan y la
+   transición es un relámpago con seda — .26s. */
+.f-anim-fade-up { animation-duration: .26s !important; }
+
+/* ── 1 · EL BUSCADOR: CUADRANGULAR, CON ALMA ──────────────────── */
+.qs2-capsule {
+  border-radius: 13px !important;
+  background: linear-gradient(180deg, #171717 0%, #101010 100%) !important;
+  border: .5px solid #2a2a2a !important;
+  height: 56px !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff0a,
+    0 2px 14px #00000066 !important;
+  transition: border-color .25s, box-shadow .45s cubic-bezier(.22,1,.36,1),
+              background .25s, transform .18s cubic-bezier(.22,1,.36,1) !important;
+}
+.qs2-capsule .ms { color: var(--ink2); transition: color .3s, filter .3s; }
+.qs2-capsule input { font-weight: 400; letter-spacing: .2px; }
+.qs2-capsule.focused {
+  background: linear-gradient(180deg, #1a1a1a 0%, #121212 100%) !important;
+  border-color: #ffb53dcc !important;
+  box-shadow:
+    inset 0 1px 0 #ffb53d1f,
+    0 0 0 1px #ffb53d38,
+    0 0 26px 2px #ff8a1f30,
+    0 0 72px 10px #ff8a1f1a,
+    0 2px 18px #00000080 !important;
+  animation: r89-capsula-alma 3.6s ease-in-out infinite;
+}
+.qs2-capsule.focused .ms { color: var(--ember); filter: drop-shadow(0 0 6px #ffb53d66); }
+@keyframes r89-capsula-alma {
+  0%, 100% {
+    box-shadow:
+      inset 0 1px 0 #ffb53d1c,
+      0 0 0 1px #ffb53d38,
+      0 0 24px 2px #ff8a1f2a,
+      0 0 64px 8px #ff8a1f16,
+      0 2px 18px #00000080;
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 #ffb53d33,
+      0 0 0 1px #ffb53d5c,
+      0 0 34px 4px #ff8a1f40,
+      0 0 92px 14px #ff8a1f26,
+      0 2px 18px #00000080;
+  }
+}
+
+/* el telón que ya no hace falta (orden del Director) */
+.qs2-tip { display: none !important; }
+.qs2-whisper { display: none !important; }
+.qs2-row.primary { display: none !important; }
+
+/* ── 2 · LA SEDA DEL TECLADO: ADIÓS AL NEGRO ──────────────────── */
+/* la transición acompaña al IME: nada de saltos ni vacíos negros */
+/* v13.11 · LA BÚSQUEDA QUE NO ENNEGRECE: la altura del IME llega
+   fotograma a fotograma desde el nativo — la transición ya no
+   persigue al teclado (.34s lo retrasaban y el hueco enseñaba el
+   cuerpo): .12s lineal, apenas el barniz. Y el pliegue ya no
+   depende del :has() del WebView: data-r89tecla lo enciende la
+   propia ley r89 (el :has() queda de refuerzo donde viva). */
+/* v13.16 · EL VUELO CON SEDA — el motor ya no persigue al teclado
+   (r86.js v13.16: SALTA a la altura aprendida y UNA escritura al
+   asentarse). Con dos escrituras por apertura, el vuelo puede ser
+   largo y elegante: .26s con curva de despegue — la GPU hace todo
+   el trabajo, cero reflow. El pliegue sigue sin depender del :has()
+   del WebView: data-r89tecla lo enciende la propia ley r89 (el
+   :has() queda de refuerzo donde viva). */
+.f-safe.qs2 {
+  transition: transform .26s cubic-bezier(.25,1,.35,1);
+  overscroll-behavior: contain;
+}
+/* v13.15 · EL PLIEGUE DE COMPOSITOR — el teclado se abre y la búsqueda
+   se alza EN LA GPU: translateY(-H/2) deja el contenido centrado en el
+   aire visible EXACTAMENTE donde el viejo max-height lo dejaba (la
+   misma posición final que al Director le gusta), pero sin reorganizar
+   ni un nodo del documento: cero reflow por latido, cero negro. El
+   aire que el pliegue libera bajo el teclado es la misma tela (la ley
+   r89tecla pinta el contenedor del color del tema). */
+.f-safe.qs2[data-r89tecla="1"],
+.f-safe.qs2:has(.qs2-capsule.focused),
+.f-safe.qs2:has(> .qs2-inner.typing) {
+  transform: translateY(calc(var(--fuego-teclado, 0px) / -2));
+  will-change: transform;
+}
+/* v13.9 · LA ROSA SOLO AL ESCRIBIR: con el foco quieto, la brújula
+   queda en pie; al correr el primer carácter, se mete detrás del
+   buscador con la animación de siempre (la del chunk .folded). */
+.qs2-inner.typing .qs2-rose { opacity: .2; }
+/* la lista sube con aire propio */
+.qs2-list { padding-bottom: 6px; }
+/* v13.11 · EL SUELO BAJO LA BÚSQUEDA: mientras se escribe, el
+   contenedor se viste del color del tema — el aire que el pliegue
+   libera sobre el teclado es la misma tela de la pantalla, nunca el
+   negro del cuerpo. (data-r89tecla lo enciende la ley r89.)
+   v13.17 · LA TELA AL PRIMER FRAME — el pliegue vuela con el foco
+   (:has(), inmediato) pero la tela dependía del data-r89tecla del
+   vigía (hasta 380ms tarde): en ese hueco, el aire bajo el pliegue
+   enseñaba la superficie del WebView — EL RECTÁNGULO NEGRO del
+   Director. La tela ahora se pinta con el MISMO :has() del pliegue:
+   mismo frame, cero hueco. */
+html.fp-native .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: #050505; }
+html.fp-native[data-tema="carbon"] .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native[data-tema="carbon"] .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native[data-tema="carbon"] .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native[data-tema="carbon"] .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: #151513; }
+html.fp-native[data-tema="medianoche"] .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native[data-tema="medianoche"] .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native[data-tema="medianoche"] .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native[data-tema="medianoche"] .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: #0e1320; }
+html.fp-native[data-tema="bosque"] .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native[data-tema="bosque"] .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native[data-tema="bosque"] .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native[data-tema="bosque"] .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: #0d1510; }
+html.fp-native[data-tema="brasa"] .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native[data-tema="brasa"] .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native[data-tema="brasa"] .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native[data-tema="brasa"] .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: #1a1108; }
+html.fp-native[data-tema="papel"] .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native[data-tema="papel"] .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native[data-tema="papel"] .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native[data-tema="papel"] .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: #eae6da; }
+html.fp-native[data-tema="cenote"] .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native[data-tema="cenote"] .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native[data-tema="cenote"] .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native[data-tema="cenote"] .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: #060A0A; }
+html.fp-native[data-tema="bruma"] .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native[data-tema="bruma"] .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native[data-tema="bruma"] .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native[data-tema="bruma"] .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: #080A12; }
+html.fp-native[data-tema="eclipse"] .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native[data-tema="eclipse"] .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native[data-tema="eclipse"] .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native[data-tema="eclipse"] .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: #0A0508; }
+html.fp-native[data-tema="amanecer"] .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native[data-tema="amanecer"] .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native[data-tema="amanecer"] .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native[data-tema="amanecer"] .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: #0D0806; }
+html.fp-native[data-tema="grad-custom"] .f-anim-fade-up[data-r89tecla="1"],
+html.fp-native[data-tema="grad-custom"] .f-anim-fade-up:has(> .f-safe.qs2[data-r89tecla="1"]),
+html.fp-native[data-tema="grad-custom"] .f-anim-fade-up:has(> .f-safe.qs2 .qs2-capsule.focused),
+html.fp-native[data-tema="grad-custom"] .f-anim-fade-up:has(> .f-safe.qs2 > .qs2-inner.typing) { background: var(--fuego-grad, #0b0b0b); }
+
+/* v13.14 · EL CUERPO DEL TEMA — toda transición (el teclado que se
+   abre, el pliegue de la búsqueda, cualquier aire entre pantallas)
+   se asoma sobre LA MISMA TELA de la pantalla viva: el negro del
+   cuerpo muere para siempre. */
+html.fp-native body { background: #050505; }
+html.fp-native[data-tema="carbon"] body { background: #151513; }
+html.fp-native[data-tema="medianoche"] body { background: #0e1320; }
+html.fp-native[data-tema="bosque"] body { background: #0d1510; }
+html.fp-native[data-tema="brasa"] body { background: #1a1108; }
+html.fp-native[data-tema="papel"] body { background: #eae6da; }
+html.fp-native[data-tema="cenote"] body { background: #060A0A; }
+html.fp-native[data-tema="bruma"] body { background: #080A12; }
+html.fp-native[data-tema="eclipse"] body { background: #0A0508; }
+html.fp-native[data-tema="amanecer"] body { background: #0D0806; }
+html.fp-native[data-tema="grad-custom"] body { background: #0b0b0b; }
+
+/* ── 3 · EL CIELO DEL MÓVIL RESPETADO ─────────────────────────── */
+/* todas las pantallas nacen DEBAJO del wifi y la batería — menos
+   la home, que ya respira como el Director la quiere */
+/* v13.10 · LA LEY DEL CIELO, DOBLE — la clase viva (r89.js la enciende
+   en toda pantalla que no sea home ni búsqueda rápida: el :has() del
+   WebView no siempre vive) y el :has() de refuerzo. El aire de arriba
+   queda transparente con el color de la app. */
+html.fp-native .f-anim-fade-up[data-r89cielo="1"] {
+  /* v13.14 · SIN SUELO: la altura ES la barra; escondida la barra,
+     la pantalla vuelve a su posición de antes (full bleed). */
+  padding-top: var(--fuego-sat, 34px);
+}
+html.fp-native .f-anim-fade-up:not(:has(.home-wrap)):not(:has(.qs2)) {
+  padding-top: var(--fuego-sat, 34px);
+}
+/* v13.11 · EL CIELO INVISIBLE — la misma tela hasta arriba: el aire
+   que nace bajo el reloj se pinta con el COLOR EXACTO del tema de la
+   pantalla que lo habita (flat o degradado, como su pantalla). La
+   franja deja de existir a la vista: solo el reloj flotando sobre el
+   color de la app. El contenedor solo respira esto en pantallas con
+   cielo — la home y la búsqueda rápida siguen intactas. */
+html.fp-native .f-anim-fade-up[data-r89cielo="1"] { background: #050505; }
+html.fp-native[data-tema="carbon"] .f-anim-fade-up[data-r89cielo="1"] { background: #151513; }
+html.fp-native[data-tema="medianoche"] .f-anim-fade-up[data-r89cielo="1"] { background: #0e1320; }
+html.fp-native[data-tema="bosque"] .f-anim-fade-up[data-r89cielo="1"] { background: #0d1510; }
+html.fp-native[data-tema="brasa"] .f-anim-fade-up[data-r89cielo="1"] { background: #1a1108; }
+html.fp-native[data-tema="papel"] .f-anim-fade-up[data-r89cielo="1"] { background: #eae6da; }
+html.fp-native[data-tema="cenote"] .f-anim-fade-up[data-r89cielo="1"] { background: linear-gradient(168deg, #0C2622 0%, #060A0A 82%); }
+html.fp-native[data-tema="bruma"] .f-anim-fade-up[data-r89cielo="1"] { background: linear-gradient(168deg, #182136 0%, #080A12 84%); }
+html.fp-native[data-tema="eclipse"] .f-anim-fade-up[data-r89cielo="1"] { background: linear-gradient(168deg, #271019 0%, #0A0508 84%); }
+html.fp-native[data-tema="amanecer"] .f-anim-fade-up[data-r89cielo="1"] { background: linear-gradient(180deg, #33200F 0%, #0D0806 86%); }
+html.fp-native[data-tema="grad-custom"] .f-anim-fade-up[data-r89cielo="1"] { background: var(--fuego-grad, #0b0b0b); }
+/* el velo de arranque de la Liga, también debajo del cielo */
+html.fp-native .canon-host { padding-top: var(--fuego-sat, 0px); }
+
+/* ── 4 · LAS FUENTES DE LA CASA, DE PUNTA A PIE ───────────────── */
+/* LA FECHA CON PRESENCIA — el día igual de digno en toda voz:
+   en sistema vestía peso 300 (un hilo) al lado de un reloj de 88:
+   parecía pequeño y la columna perdía suelo. Ahora viste 500,
+   la misma presencia que el Director ama en Rajdhani. */
+.home-wrap.font-sistema .home-date { font-weight: 500 !important; }
+.home-wrap.font-sora .home-date { font-weight: 500 !important; }
+.f-screen.ff-sistema { font-family: Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; }
+.f-screen.ff-sora { font-family: Sora, sans-serif; }
+.f-screen.ff-rajdani { font-family: Rajdhani, Sora, sans-serif; }
+.f-screen.ff-rajdani .dr-row .label .t { letter-spacing: .3px; }
+.f-screen.ff-rajdani .qs2-capsule input { letter-spacing: .6px; }
+
+/* ── 5 · LA ATMÓSFERA ENTERA: EL FONDO EN TODA LA CASA ────────── */
+html[data-tema="carbon"] .dr2,
+html[data-tema="carbon"] .f-safe.qs2 {
+  --hairline: #242420; --surface: #1b1b18; --surface-alt: #191916;
+  background: #151513;
+}
+html[data-tema="medianoche"] .dr2,
+html[data-tema="medianoche"] .f-safe.qs2 {
+  --hairline: #1d2431; --surface: #131826; --surface-alt: #101522;
+  background: #0e1320;
+}
+html[data-tema="bosque"] .dr2,
+html[data-tema="bosque"] .f-safe.qs2 {
+  --hairline: #1d2a22; --surface: #122019; --surface-alt: #101b15;
+  background: #0d1510;
+}
+html[data-tema="brasa"] .dr2,
+html[data-tema="brasa"] .f-safe.qs2 {
+  --hairline: #2a2114; --surface: #1e1509; --surface-alt: #1a1207;
+  background: #1a1108;
+}
+html[data-tema="papel"] .dr2,
+html[data-tema="papel"] .f-safe.qs2 {
+  --ink: #17140e; --ink2: #5c574a; --ink3: #9a9382; --pearl: #4a4436;
+  --hairline: #d9d3c3; --border: #c7c0ae; --surface: #f1eee4; --surface-alt: #e4e0d3;
+  background: #eae6da;
+}
+html[data-tema="papel"] .qs2-capsule,
+html[data-tema="papel"] .qs2-capsule.focused {
+  background: #efebdf !important;
+  border-color: #b7b0a0 !important;
+}
+html[data-tema="cenote"] .dr2,
+html[data-tema="cenote"] .f-safe.qs2 { background: linear-gradient(168deg, #0C2622 0%, #060A0A 82%); }
+html[data-tema="bruma"] .dr2,
+html[data-tema="bruma"] .f-safe.qs2 { background: linear-gradient(168deg, #182136 0%, #080A12 84%); }
+html[data-tema="eclipse"] .dr2,
+html[data-tema="eclipse"] .f-safe.qs2 { background: linear-gradient(168deg, #271019 0%, #0A0508 84%); }
+html[data-tema="amanecer"] .dr2,
+html[data-tema="amanecer"] .f-safe.qs2 { background: linear-gradient(180deg, #33200F 0%, #0D0806 86%); }
+html[data-tema="grad-custom"] .dr2,
+html[data-tema="grad-custom"] .f-safe.qs2 { background: var(--fuego-grad, #0b0b0b); }
+
+/* ── 6 · EL CAJÓN DEL DIRECTOR: ámbar que se funde ─────────────── */
+.dr-sec .count { display: none !important; }
+.dr-sec { background: linear-gradient(var(--bg) 86%, transparent) !important; }
+.dr-sec .letter {
+  font-size: 10px;
+  letter-spacing: 3px;
+  font-family: JetBrainsMono, monospace;
+  color: var(--ember);
+  text-shadow: 0 0 12px #ff8a1f59;
+}
+.dr-sec .rule {
+  height: .5px;
+  background: linear-gradient(90deg,
+    #ff8a1f42 0%, var(--hairline) 30%, transparent 96%);
+}
+
+/* EL PASE, EN GRIS — neurociencia: nada que encienda el impulso */
+.stamp.toll {
+  color: var(--ink3) !important;
+  text-shadow: none !important;
+}
+
+/* EL BUSCADOR DEL CAJÓN, VESTIDO DE CÁPSULA — gemelo de la
+   búsqueda rápida que al Director le encanta */
+/* v13.18 · EL BUSCADOR JAMÁS SE ENCOGE — orden del Director:
+   «quiero que el buscador siempre tenga el mismo tamaño original».
+   Con el IME vivo, el padding-bottom del scroll (24px+teclado)
+   hinchaba su base flex y la columna apretaba a la píldora hasta
+   su mínimo (54→23px). La píldora y la cabeza son COLUMNAS FIJAS:
+   quien respira es la lista. Con la ley de unidades (r86 v13.18)
+   el valor ya llega en píxeles de diseño — y este blindaje
+   garantiza la talla pase lo que pase (teclados altos, emoji
+   bar, roturas de red del canal). */
+.dr2 .dr-head,
+.dr2 .dr-search {
+  flex: none !important;
+  min-height: 0 !important;
+}
+.dr2 .dr-search {
+  min-height: 54px !important;
+  height: 54px !important;
+}
+.dr-search {
+  border-radius: 13px !important;
+  height: 54px !important;
+  margin: 10px 18px 8px !important;
+  padding: 0 8px 0 18px !important;
+  background: linear-gradient(180deg, #171717 0%, #101010 100%) !important;
+  border: .5px solid #2a2a2a !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff0a,
+    0 2px 14px #00000066 !important;
+  transition: border-color .25s, box-shadow .45s cubic-bezier(.22,1,.36,1),
+              background .25s !important;
+}
+.dr-search:focus-within {
+  background: linear-gradient(180deg, #1a1a1a 0%, #121212 100%) !important;
+  border-color: #ffb53dcc !important;
+  box-shadow:
+    inset 0 1px 0 #ffb53d1f,
+    0 0 0 1px #ffb53d38,
+    0 0 26px 2px #ff8a1f30,
+    0 2px 18px #00000080 !important;
+}
+html[data-tema="papel"] .dr-search,
+html[data-tema="papel"] .dr-search:focus-within {
+  background: #efebdf !important;
+  border-color: #b7b0a0 !important;
+}
+
+/* EL RIEL SUBE CON EL TECLADO — las 26 letras, siempre al alcance:
+   con el IME abierto, el alfabeto se comprime en el aire visible */
+.dr-rail {
+  top: var(--r89-top, 112px) !important;
+  bottom: calc(64px + var(--fuego-teclado, 0px)) !important;
+  padding-left: 26px;
+}
+/* LAS LETRAS CABEN SIEMPRE: compactas de nacimiento y, con el IME
+   abierto, la talla se afina para que las 27 vivan en el aire
+   visible — de la «A» a la «Z» (y el «#»), ninguna detrás del teclado */
+.dr-rail span { line-height: 1.2; }
+.dr2 .dr-rail span {
+  font-size: calc(8px - clamp(0px, var(--fuego-teclado, 0px) * .008, 2.2px));
+}
+/* y la lista respira sobre el teclado: ni una app escondida */
+.dr2 .dr-scroll { padding-bottom: calc(24px + var(--fuego-teclado, 0px)) !important; }
+
+/* ── 7 · EL PASE, CON AIRE ───────────────────────────────────── */
+.pa-app {
+  margin: 22px 2px 4px !important;
+  padding: 0 4px !important;
+  font-size: 12.5px !important;
+  letter-spacing: 3.5px !important;
+  text-shadow: 0 0 14px #ffb53d2e;
+}
+.pa-head { padding-bottom: 16px !important; }
+.passes-inner { padding: 30px 30px 26px !important; }
+
+/* ── 8 · LAS CUATRO, A TU GUSTO ──────────────────────────────── */
+.home-apps {
+  max-height: 240px;
+  transition: max-height .5s cubic-bezier(.22,1,.36,1), opacity .35s, margin .5s cubic-bezier(.22,1,.36,1);
+  overflow: hidden;
+}
+.home-apps.fav-hidden {
+  max-height: 0 !important;
+  opacity: 0;
+  margin-top: -6px;
+  margin-bottom: -10px;
+  pointer-events: none;
+}
+
+/* ── 9 · LA FOTO A SU TALLA (v13.10) ──────────────────────────────
+   El marco de la imagen motivadora adopta el aspecto real de la foto
+   (r89.js lo enciende): una 9:16 vive ENTERA — sin recorte forzado ni
+   márgenes negros — y el tope por altura sigue cabiendo en la home. */
+.home-anchor .anchor-photo[style*="aspect-ratio"] { margin-left: auto; margin-right: auto; }

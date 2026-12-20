@@ -1,0 +1,102 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R83 · LA CASA RESPIRA — LA BANDA DEL FUEGO
+   ────────────────────────────────────────────────────────────────
+   EL DEFECTO (reportado por el Director en la .82): el fuego «no
+   va fluido y se corta». Dos causas, ambas medidas:
+   · CORTE: la insignia se alzaba -66 px para esconder el aire
+     muerto del lienzo — la punta de la llama y sus chispas quedaban
+     a 6-37 px del borde superior: en cuanto la llama boba o sube
+     de intensidad, el mundo la corta.
+   · FLUIDEZ: el lienzo pinta a 1000×1394 (¡1500×2091 en móviles
+     dpr 3!) con filtros blur por frame — el motor no da más.
+     (El remedio de la fluidez vive en el parche del motor: cap
+     de resolución efectiva 1,35× — mismo fuego, 2,2-4,4× menos
+     píxeles por frame.)
+
+   LA BANDA DEL FUEGO (la petición del Director, hecha ley):
+   «bajar la línea divisoria de forma profesional, junto al número
+   y el fuego, y que no se pisen y quepan bien en todos los
+   niveles». El reloj y el día quedan INTACTOS (los ama).
+   1 · LA DIVISORIA BAJA — y con ella, el número y el fuego: la
+       banda cabe debajo del día, a la derecha, su esquina de
+       siempre. La insignia se ancla POR DEBAJO (bottom): la llama
+       nace estable sobre su número y crece HACIA ARRIBA, al aire.
+       Punta neutra a ~67 px del borde (antes 37); bob+chispas a
+       ~28 px: nada se corta, en ningún nivel.
+   2 · LA BANDA SE ADAPTA AL NIVEL — min-height del cabezal =
+       0,82·h(llama) + h(número) - 14: llama pequeña → la casa
+       gana foto; llama grande → la banda crece con ella (cap 36vh
+       para que la foto nunca muera). En TODOS los niveles la
+       geometría es la misma: base estable, punta al aire.
+   3 · NADIE SE PISA — la columna del reloj acota su calle según
+       el ancho real de la llama (el sastre de r82, dinámico);
+       el número vive sobre la divisoria, a la derecha; el día a
+       la izquierda, en su línea de siempre.
+   4 · AJUSTES AL ALCANCE (el segundo pedido): la última caja de
+       AJUSTES quedaba 17 px por debajo del fondo scrolleable —
+       margen final que el scrollHeight no cuenta. Colchón real:
+       padding + centinela ::after → TODO ajuste llega, se ve y
+       se toca.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · LA BANDA DEL FUEGO ────────────────────────────────────── */
+/* .r83-band lo enciende r83.js cuando la casa tiene llama (así la
+   primera, sin fuego, no hereda banda ajena). Las vars las mide
+   r83.js del box real: --r83-h (alto llama), --r83-numh (alto
+   número), --r83-firew (ancho llama). Antes de medir, los
+   fallback = LA PERFECTA (121×165, número 34): geometría correcta
+   desde el primer pintado, sin flash.                             */
+.home-top.r83-band {
+  /* 0,82·h = del pie del box a la punta neutra (el aire superior
+     del box es gloria de chispas, no layout). -14: el pie sube a
+     besar al número; +22 de aire del número a la divisoria y del
+     box a la pantalla ya viven en el flujo. Cap 36vh: la foto
+     nunca muere por una llama gigante.                            */
+  min-height: clamp(
+    125px,
+    calc(var(--r83-h, 165px) * 0.82 + var(--r83-numh, 34px) - 14px),
+    min(305px, 36vh)
+  );
+  transition: min-height 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* la insignia: anclada por abajo, a su esquina — el lift de r82
+   muere; la llama crece hacia arriba, hacia el aire            */
+.home-fire-col {
+  position: absolute;
+  top: auto;
+  right: 0;
+  bottom: 12px;               /* el número respira sobre la línea */
+  width: max(110px, var(--r83-firew, 121px));  /* flush a su esquina: ni la caja cruza el borde */
+  margin: 0;
+}
+
+/* el abrazo: la base visible de la llama (0,18·h sobre el pie del
+   box) besa al número con 10 px de cortesía — sin márgenes
+   negativos heredados, sin números colgando del aire            */
+.home-fire-col .home-flame-box { margin-bottom: 0; }
+.home-fire-num { margin-top: calc(var(--r83-h, 165px) * -0.18 + 10px); }
+
+/* ── 2 · LA CALLE DEL DÍA (dinámica: el sastre de r82, vivo) ──── */
+.home-clock-col {
+  max-width: calc(100% - max(130px, calc(var(--r83-firew, 121px) * 0.75 + 22px)));
+}
+
+/* ── 3 · AJUSTES AL ALCANCE ───────────────────────────────────── */
+/* el margen final de la última caja no entra en scrollHeight y la
+   cortaba 17 px para siempre: colchón de verdad + centinela     */
+.settings-inner {
+  padding-bottom: 84px !important;
+  overscroll-behavior: contain;
+}
+.settings-inner::after {
+  content: "";
+  display: block;
+  height: 1px;
+}
+.settings-inner > :last-child { margin-bottom: 0 !important; }
+
+/* ── 4 · QUIEN PIDE CALMA, RECIBE CALMA ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .home-top.r83-band { transition: none; }
+}

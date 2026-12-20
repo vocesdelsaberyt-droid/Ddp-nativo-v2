@@ -1,0 +1,47 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.6.2 · LA QUE COMPILA
+Base: DOPAMINE-DETOX-PHONE-v17.6.1-LIGA-VIVA-FUENTE.zip (873d39f3…)
+2 entradas de cambio · 2 archivos de código tocados.
+══════════════════════════════════════════════════════════════════
+
+EL BUILD DEL DIRECTOR (PC, 3-12-2026) ENCONTRÓ DOS ERRORES REALES
+que el chequeo estático del taller no puede cazar (el sandbox no
+tiene SDK de Flutter — la compilación de verdad ocurre en tu PC,
+y ahí se vieron):
+
+1 · local_league.dart — LocalLeague implements LeagueBackend:
+  v17.6.0 añadió al contrato «fetchPremiumGate» CON cuerpo por
+  defecto (async => null), pero «implements» DESCARTA los cuerpos
+  heredados: solo cuenta la firma. LocalLeague quedó sin
+  implementación y el kernel_snapshot no compilaba. FIJO: override
+  explícito que devuelve null (la casa local no decide nada de
+  puertas — tal como documenta el propio contrato).
+
+2 · ddp_onboarding_screen.dart:795 — style: const TextStyle(
+  color: DdpColors.fg): DdpColors.fg es static final (vive en
+  runtime, no es constante de compilación) → «Constant evaluation
+  error». FIJO: sin «const» (el TextStyle se construye en runtime,
+  coste nulo en una pantalla que ya construye todo en runtime).
+
+BARRIDO DE HERMANOS (el error de cada clase, en TODO lib/):
+· implements LeagueBackend → solo LocalLeague y SupabaseLeague;
+  SupabaseLeague ya implementa fetchPremiumGate (línea 244) ✓.
+· const TextStyle(...) con DdpColors. dentro → SOLO la línea 795 ✓.
+El analizador de Dart analiza el programa ENTERO de una pasada:
+los dos errores reportados eran los ÚNICOS dos.
+
+Y EL SQL (42P13 en Supabase — mismo día):
+· «cannot change return type of existing function»: añadir la
+  columna OUT weeks_won cambia el tipo de retorno y Postgres exige
+  DROP antes de CREATE OR REPLACE. SQL-SUPABASE-DEFINITIVO
+  corregido: DROP fn_me(uuid) / fn_board(integer,integer) + grants
+  re-otorgados + política idempotente (drop policy if exists) +
+  cierre semanal excluyendo bots (un bot sembrado no puede «ganar
+  la semana» con su fuego de semilla) + 2 pruebas de humo nuevas.
+  El SQL Editor corre el script EN UNA transacción: tu intento
+  fallido hizo rollback completo — ejecuta el archivo ENTERO de
+  nuevo, no quedó nada a medias.
+
+VERSIÓN: 17.6.2+1706002 (pubspec). Sin cambios de lógica: dos
+fixes de compilación (7 líneas útiles) y su registro.
+══════════════════════════════════════════════════════════════════

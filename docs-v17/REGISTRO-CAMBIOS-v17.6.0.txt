@@ -1,0 +1,91 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.6.0 · LA VERSIÓN DE LOS 50.000
+Base: DOPAMINE-DETOX-PHONE-v17.5.2-FUENTE.zip (5562992e…)
+22 entradas de cambio · 24 archivos tocados.
+══════════════════════════════════════════════════════════════════
+
+ONBOARDING (orden del Director):
+· El diagnóstico usa LAS MISMAS FUENTES de «Su solución»: título
+  Sora 53 con FittedBox, cuerpo 17 (antes 24/13).
+· Los tres datos nacen MÁS TARDE: arranque 450→1100 ms, cadencia
+  700→850 ms (antes salían muy rápido).
+· «Usted es de los que vuelve.» → «Usted es de los que no se rinde.»
+
+PREMIUM · LA LEY DE LOS 50.000 (todas las superficies declaran):
+· EL INTERRUPTOR tiene DOS llaves: la LOCAL (const de release) y
+  la REMOTA (Supabase · tabla config · clave 'premium_gate' =
+  'si'): el día de los 50.000 se enciende con UNA fila en la BD y
+  todas las instalaciones la leen en el siguiente sondeo — sin
+  release. La apertura es un hecho: no oscila con la red.
+· proximamenteLine (la copia central): «El oro despierta cuando la
+  casa llegue a los 50.000…» — viaja a TODA superficie premium
+  (la LLAVE de la senda ya la usaba: se propagó sola).
+· SER EL DORADO (estilo): ya no abre un panel muerto — contesta
+  «EL DORADO · PRÓXIMAMENTE — despierta con los 50.000».
+· La línea bajo el CTA del estilo y la barra de FORJAR LA TRIBU
+  (solo el texto, nada visual más): «EL PREMIUM DESPIERTA CON LOS
+  50.000 · TU ESCUDO SE GUARDA GRATIS».
+· SQL para el dueño (M10): CREATE TABLE config(clave text primary
+  key, valor text); INSERT fila premium_gate='no'. Encender = 'si'.
+
+FORJAR LA TRIBU · EL DRAFT VIVE:
+· Las seis elecciones de la armería (escudo, símbolo, tinte,
+  divisa, filo, timbre) y el NOMBRE se guardan al momento
+  (SharedPreferences, debounce 600 ms) y renacen al volver. Nadie
+  pierde su escudo por no ser (todavía) EL DORADO.
+
+EL MONJE · LA LEY DEL .monk (bug del blanco y negro, cerrado):
+· CAUSA RAÍZ: el SPA ponía monkUsed=true al TOCAR el icono (ese
+  campo significa «turno consumido», no «voto vivo») y la casa
+  sincronizaba eso como modo activo → decir «no» al pase dejaba
+  la app en grises para siempre.
+· LEY NUEVA: r116 observa el .monk de verdad (monta/muere) y le
+  cuenta al motor por el puente 'monkVida' (con guarda
+  anti-spam y arranque honesto: un bloque muerto con el proceso
+  ya no deja gris eterno). El gris vive SOLO mientras corre un
+  bloque real — como pidió el Director.
+· Notificaciones: la ley ya gobierna el DND (No molestar) con el
+  indicador honesto; sin el permiso «acceso a los modos» Android
+  NO permite silenciar de verdad — se pide al entrar, con
+  rechazo elegante.
+· RETIRO EJECUTADO (declarado v14.58/v14.60): botones SIM del
+  monje (flotante + SIMULAR HORA), cierreSim, monkPagoSim/
+  monkDoneSim del telar, casos del puente y métodos del motor.
+
+EL NAVEGANTE · LA BURBUJA DE VERDAD (fuera el espejo duplicado):
+· RETIRADO el chip nativo v17.5.0 (AnilloTiempo, ObjectAnimator,
+  insets): un segundo reloj con otro diseño — no.
+· NACE el clon píxel a píxel del SPA: píldora rounded-full,
+  filete brasa, fondo #0B0B0B/92, blur, anillo de progreso y
+  texto tabular 13.5px; urgente = animación 2.4s del filete.
+  Se INYECTA en las páginas visitadas (la DOM no cruza capas
+  nativas: la burbuja viaja DENTRO de la página), fija arriba y
+  ARRASTRABLE con el dedo. En la home manda la original.
+· GESTOS v2: el swipe-down cierra TODO lo que vela — sheets
+  clásicos, menús, velas, escudos, role=dialog/aria-modal,
+  drawers y popovers. Zona de agarre (asa 120px o cuarto
+  superior), cierre por distancia O velocidad, y TRES puertas
+  de cierre: __brasasBack → backdrop → tecla Escape (que los
+  modales de React escuchan de verdad).
+
+LA LIGA · LA VERDAD ARRIBA:
+· EL DUELO: el rombo nace ENCENDIDO por defecto (migración única
+  v17.6 — el patrón del borde v14.39; quien quiera la llama, la
+  elige y queda sellada).
+· EL DÍA: el D/7 de arriba es el día REAL de la semana (lunes=1
+  … domingo=7) — antes eran días desde el alta (mod 7).
+· EL SELLO: las semanas ganadas viajan de la BD
+  (league_players.weeks_won — hidratación defensiva: sin
+  columna, 0) y el sello LAS CUENTA («×N» junto al ✓, en el
+  tablón y en el perfil). SQL pendiente del dueño (M10).
+
+EL ESPEJO · SE REPRODUCE SOLO:
+· Al cerrarse la review del cierre de semana, la película del
+  foco nace sin esperar al enlace (si el usuario no la abrió
+  ya con su botón, la casa camina a ella).
+
+══════════════════════════════════════════════════════════════════
+VERIFICACIÓN: balance de llaves/paréntesis en los 19 Dart + tokenizador
+Kotlin (raw strings incluidos) + node --check en telar y r116 + marcador
+vivo/muerto por archivo. SIN SDK aquí: flutter analyze/build en el PC del
+dueño sigue siendo la palabra final.

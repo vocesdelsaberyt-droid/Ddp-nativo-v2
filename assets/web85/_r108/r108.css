@@ -1,0 +1,46 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R108 · EL PASE LIMPIO Y LA CALMA — v14.43.0 · la frase YA
+   NO vive en la búsqueda (orden del Director): en la home descansa
+   tras su velo y en el tour se revela en SU paso.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · EL PASE NORMAL LIMPIO ──────────────────────────────────
+   La ley de la dosis calla (era el texto pequeño bajo la medida)
+   y el CANCELAR sube a donde el dedo lo alcanza. */
+
+.pa-switch-law {
+  display: none !important;
+}
+
+/* el botón cancelar respira más arriba: el contenido se apaña y
+   el botón sube al alcance del dedo (menos textos, menos aire) */
+.passes-inner {
+  padding-top: 24px;
+}
+
+.passes-mirror {
+  margin-top: 16px;
+}
+
+.passes-cancel,
+.pa-cancel {
+  margin-top: 12px;
+}
+
+/* la puerta del ritual abre sin la ley: menos aire sobre el faldón */
+.pa-ritual-in {
+  padding-top: 0;
+}
+
+/* ── 3 · LA CALMA AL VOLVER ─────────────────────────────────────
+   Volver a la home no es nacerla: las animaciones de entrada del
+   reencuentro callan 700 ms (la casa ya estaba vestida). Sólo las
+   finitas — los latidos infinitos (brasa, llama) siguen vivos. */
+
+.r108-calma .home-quiet-chip,
+.r108-calma .home-apps .fav-row,
+.r108-calma .home-apps-inner,
+.r108-calma .home-dock,
+.r108-calma .dock-item {
+  animation: none !important;
+}

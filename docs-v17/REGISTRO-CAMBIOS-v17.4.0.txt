@@ -1,0 +1,179 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.4.0 · AUDITORÍA INTEGRAL Y CORRECCIONES
+Base: DOPAMINE-DETOX-PHONE-v17.3.0-FUENTE-CAJON-RESTAURADO.zip
+      (SHA-256 c73cf8e050c4d6ad4292b28d27d405b3387ca60187a0da62887855faaf5e99c5)
+Diseño del cajón: congelado a v17.1.0 (la fila eliminada en v17.3.0
+NO se reintroduce; r85.js sigue byte a byte == v17.1.0).
+══════════════════════════════════════════════════════════════════
+
+MÉTODO: 4 auditorías independientes por agentes (Supabase/backend,
+estabilidad, rendimiento, QA/UX) + verificación propia de CADA causa
+raíz antes de tocar código. Cada corrección de abajo fue verificada
+leyendo el archivo y su contexto ANTES de editarse, con anclas
+exactas que abortan si no encajan.
+
+1 · FASE 3 — EL BOTÓN «PRÓXIMAMENTE» NO RESPONDE (CRÍTICA, RESUELTO)
+  Problema: al pulsar la fila dorada «TU MEDIDA · PRÓXIMAMENTE ›» de
+  la hoja de pases web, no aparece nada (sólo vibra).
+  Causa raíz (demostrada): index.html:11 carga _r126/r126.js — la
+  cinemática de FUEGO Premium que define window.__fuegoOro.abrir —
+  pero pubspec.yaml NUNCA declaró assets/web85/_r126/ : Flutter no lo
+  empaqueta, el servidor de la casa le sirve anchor.png con 200 OK
+  (fallback v15.19.3), el <script> recibe una imagen, falla el parse
+  en silencio y el stub VACÍO de _r96/r96.js:54 gana la carrera.
+  Mismo patrón del bug v14.61 con _r123 (documentado en el propio
+  pubspec). El botón existed desde el canon v17.1.0: NO es la fila
+  eliminada en v17.3.0 (esa era otra, «pass-opt» en r85.js).
+  Correcciones:
+    · pubspec.yaml — `- assets/web85/_r126/` declarado.
+    · lib/casa/casa_server.dart — los .js/.css/.mjs/.json ausentes
+      devuelven 404 (el fallback de imagen sigue SÓLO para imágenes):
+      estos errores de empaquetado nunca más serán invisibles.
+  Prueba: node --check no aplica (no se toca JS); verificación de
+  que _r126/r126.js existe y queda declarado. La prueba REAL en el
+  móvil (pulsar el botón y ver la cinemática) es del dueño.
+
+2 · FASE 2 — EL +5 DEL ONBOARDING A POCOS FPS (ALTA, RESUELTO EN CÓDIGO)
+  Causa raíz (verificada por análisis, familia de 4 factores):
+  a) El rodillo y el chip del vuelo repintaban la PANTALLA ENTERA por
+     fotograma (sin RepaintBoundary: el repaint subía hasta la raíz
+     de la ruta, encima de la textura del WebView).
+  b) TextStyle con sombras blur NUEVO por fotograma → relayout de los
+     8 dígitos + 19 pasadas de glifos con blur (rodillo) y 30 sombras/s
+     (chip).
+  c) El WebView animaba su llama a 60fps DEBAJO del vuelo (doble motor
+     compitiendo por la GPU con la textura TLHC).
+  d) El Consumer<FireService> de la raíz reconstruía el MaterialApp
+     ENTERO justo al clavarse el 50 (landWelcomeBonus notifica síncrono).
+  Correcciones (misma estética, cero efectos eliminados):
+    · casa_tour.dart — RepaintBoundary alrededor del rodillo y del
+      congelado; estilos horneados UNA vez (con sus sombras).
+    · ddp_bonus_flight.dart — UN listener maestro (_onTick) mueve
+      medición+rodillo+commit a fase de animación (antes nacían en
+      build y viajaban por post-frame: 1 frame menos de retraso);
+      el chip en su propia capa.
+    · vuelo_tour.dart — estilo del chip cuantizado (10 escalones,
+      imperceptible) + horno de shaders de brasas (degradado unitario
+      por escalón de alpha: antes ~22 RadialGradient+createShader POR
+      FOTOGRAMA).
+    · ddp_odometer.dart — DdpOdometerState con == y hashCode: los
+      apagados duplicados del rodillo ya no notifican (ver §3-A4).
+    · main.dart — Selector estrecho (monkMode/fade) en vez del
+      Consumer global: el MaterialApp sólo re-nace cuando cambian las
+      señales que usa (mata el pico del commit Y el rebuild 1 Hz del
+      conteo del pase).
+    · r86.js (NO es el archivo congelado) — el latido de la casa baja
+      de 60fps a ~12fps MIENTRAS dura la ceremonia (__fuegoCeremonia,
+      encendida por el proxy al esconder el «.n»): la llama sigue viva
+      respirando menos fotogramas; al soltar, 60fps al tick siguiente.
+      casa_tour.dart enciende/apaga la bandera con __fuegoVueloVivo.
+  Límite honesto: NO medido en dispositivo (sin SDK/móvil aquí). La
+  causa es la identificada por análisis; la mejora debe confirmarse
+  en profile/release en el móvil del dueño.
+
+3 · FASE 4 — ESTABILIDAD (familia de pantallas rojas)
+  C1 · DOBLE PUSH DE LA LIGA (crítica): entre el push y el primer
+      initState hay un frame de ventana; un segundo mensaje del canon
+      montaba DOS Ligas con el MISMO estado y las MISMAS GlobalKeys
+      estáticas → «_elements.contains» + «_dependents.isEmpty».
+      Fix: casa_viva_screen.dart — _canonAbierto ahora se CONSULTA
+      como guard (el campo existía; sólo faltaba usarlo).
+  C2 · AVISOS DIFERIDOS DEL APPSTATE (crítica): 4 avisos
+      Future.delayed (900-2100 ms) llamaban notifyListeners tras
+      cerrarse la Liga (el estado precalentado vive). Fix:
+      app_state.dart — _avisar() honra a los oyentes vivos; el estado
+      muta igual (al volver, la Liga lee la verdad). + dispose() del
+      sondeo LeagueSync en el camino sin cache (M1).
+  A1 · LLAVES ESTÁTICAS DEL TABLÓN: rows.dart — RowAnchors.retirar()
+      al desmontarse el tablón: la próxima entrada de la Liga nace con
+      llaves frescas y nadie reclama la clave de un elemento que aún
+      se apaga (junto a C1 cierra la ventana del doble reclamo).
+  A2 · CANALES NATIVOS ZOMBIS: casa_viva_screen.dart — los CINCO
+      canales (VOLVER/PeajeDirecto/Cajón/Paquetes/Teclado) se retiran
+      en dispose (antes sólo el teclado: el nativo seguía hablando a
+      un State muerto al volver de Recientes).
+  A3 · escudo_screen.dart — mounted tras los awaits del canal.
+  A4 · kBonusOdometer: con la igualdad de DdpOdometerState, los
+      apagados en dispose (amanecer/cosecha/brasa/resistencia y el
+      techo del congelado) dejan de notificar en plena cascada.
+  H3-QA · liga_view.dart — el panel premium ya no abre dentro de
+      didUpdateWidget (fase de build): nace en post-frame.
+  Pendiente honesto: los asserts navigator.dart:3807 y State-unmounted
+  siguen SIN stack en las capturas: las ventanas corregidas arriba son
+  las verificables estáticamente; si reaparecen, se necesita el stack
+  de `flutter run` para atribuir el resto.
+
+4 · FASE 1 · SUPABASE — NIVEL REAL DE ACCESO (informe, no cambios)
+  Encontrado en el código: DOS sistemas independientes —
+    (a) Liga Real: REST propio (sin SDK) contra 12 RPC, config en
+        assets/league.json — en ESTE ZIP viene SANITIZADO (supabaseUrl
+        y anonKey VACÍOS, nota _leeme dentro) → la Liga corre en modo
+        local simulado. No hay credenciales activas en el fuente.
+    (b) Altar del Fuego: supabase_flutter 2.17.2 (SDK), constantes
+        _kSupabaseUrl/_kSupabaseAnonKey en supabase_service.dart —
+        AMBAS VACÍAS también (isConfigured=false).
+  Reconstruido de SQL: v5 (tribes/tribe_members/tribe_creators, RLS ON
+  sin políticas), v6 (league_players.style + fn_set_style SIN
+  comprobación de propiedad), v7 PENDIENTE (ledger league_fire_ops +
+  fn_add_fire idempotente por op_id — NO desplegado según el propio
+  archivo). El SQL maestro del Altar NO viaja en el repo.
+  Conexión real: NO realizada (no hay credenciales en el fuente y no
+  se inventa acceso). Todo lo del dashboard queda para el dueño.
+  Seguridad (sin reproducir valores):
+    · keys/fuego-release.keystore VIAJABA en el ZIP desde versiones
+      anteriores, contradiciendo LEEME-SEGURIDAD.txt → v17.4.0 lo
+      EXCLUYE del paquete (ver §6). Recomendación: rotar la anon key
+      de Supabase (Dashboard→Settings→API) si el fuente ha salido del
+      entorno privado; el historial git del entorno contiene una anon
+      key histórica y copias del keystore (riesgo: firma de APKs en
+      nombre del dueño).
+    · esBuildDelDirector=true (entitlement_service.dart:274) siembra
+      el UUID del Director en TODA instalación de este fuente →
+      colisión de identidad si se distribuye. PENDIENTE DE DECISIÓN
+      del dueño (no se cambia en silencio: es su build de pruebas).
+    · PROPUESTA-SEGURIDAD-v8.sql: endurecimiento propuesto (auditoría
+      de estilo, despliegue del v7, lectura de tribus). NO DESPLEGAR
+      sin autorización.
+  Robustez: la degradación sin red es sistemática (null/[]/toasts);
+  la cola offline de fuego es at-least-once con op_id (necesita v7 en
+  servidor); el polling legado de liga_fuente.dart cada 12 s contra
+  columnas demolidas falla en silencio (propuesta de retirada).
+
+5 · FASE 5 · LIGA SIN PERMISOS — NO IMPLEMENTADA EN v17.4.0 (honestidad)
+  Auditado el funcionamiento interno completo (escudos_vela.dart:
+  vela + AbsorbPointer + BackdropFilter; Escudos estáticos; canal
+  nativo permisosEscudos; releer al volver de Ajustes vía
+  didChangeAppLifecycleState; fail-closed con memoria del último
+  verificado de v17.2.0). El rediseño visual exige una ronda dedicada
+  (composición tipo pase flotante con marco dorado, ceremonia de
+  entrada, chips de permiso con estado real) SIN tocar la lógica ya
+  auditada y respetando los textos canónicos congelados («LA LIGA
+  NECESITA TUS ESCUDOS» / «ACTIVAR MIS ESCUDOS» / «¿POR QUÉ LOS
+  NECESITAMOS?»). Los tests de contrato escudos_guard_v1612 exigen
+  esos literales. Propuesta lista; pedida ronda propia.
+
+6 · EMPAQUETADO E INTEGRIDAD
+  · keys/fuego-release.keystore EXCLUIDO del ZIP (regla del dueño:
+    «No incluyas keystores privados en el ZIP»; LEEME-SEGURIDAD lo
+    documenta). El resto de keys/ (LEEME + plantilla) SÍ viaja.
+  · Nada más se excluye: el árbol completo del proyecto.
+  · 732 vs 600 (pregunta del dueño): el listado de unzip -l cuenta
+    ENTRADAS (600 archivos + 132 directorios = 732); find -type f
+    cuenta ARCHIVOS. Mismo contenido, dos formas de contar.
+  · flutter analyze / flutter test NO ejecutados (sin SDK aquí);
+    node --check OK en el r86.js tocado; balance de llaves verificado
+    (los dos desbalances de paréntesis reportados son texto en
+    comentarios, presentes ya en v17.3.0 — verificado contra el
+    original).
+  · r85.js (hoja de pases) sigue BYTE A BYTE == v17.1.0.
+
+7 · DIFERENCIA COMPLETA v17.3.0 → v17.4.0 (15 entradas)
+  pubspec.yaml · lib/casa/casa_server.dart · assets/web85/_r86/r86.js
+  · lib/casa/casa_tour.dart · lib/screens/onboarding/ddp_odometer.dart
+  · lib/screens/onboarding/ddp_bonus_flight.dart ·
+  lib/widgets/vuelo_tour.dart · lib/main.dart ·
+  lib/casa/casa_viva_screen.dart · lib/ligareal/app_state.dart ·
+  lib/ligareal/widgets/rows.dart · lib/screens/escudo_screen.dart ·
+  lib/ligareal/screens/liga_view.dart ·
+  docs-v17/REGISTRO-CAMBIOS-v17.4.0.txt ·
+  sql/PROPUESTA-SEGURIDAD-v8.sql

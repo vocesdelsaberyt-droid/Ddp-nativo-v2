@@ -1,0 +1,31 @@
+%% v17.7 · MÁQUINA DE ESTADOS DEL PASE FLOTANTE (real, como vive en el código)
+%% Renderizar en cualquier visor Mermaid (mermaid.live, VS Code…)
+stateDiagram-v2
+    [*] --> FUEGO_INACTIVO: arranque sin enemigas
+    FUEGO_INACTIVO --> FUEGO_ACTIVO: Dart sincroniza blocklist
+    FUEGO_ACTIVO --> MONITORIZACION_ACTIVA: tick 1 s + centinela
+    note right of MONITORIZACION_ACTIVA
+        MuroService: lectura dual UsageStats
+        + re-barrido 30 s + USER_TOUCH (ojo verdadero)
+        + centinela 1px (toque instantáneo)
+    end note
+    MONITORIZACION_ACTIVA --> APLICACION_NEUTRA: fg neutro (launcher/otra)
+    APLICACION_NEUTRA --> MONITORIZACION_ACTIVA: cambio de app
+    MONITORIZACION_ACTIVA --> PASE_VISIBLE: fg enemigo · sin pase · bolsillo
+    MONITORIZACION_ACTIVA --> PUERTA_4TO_INTENTO: fg enemigo · sin pase · bolsillo vacío
+    MONITORIZACION_ACTIVA --> EXPULSA_NO_CUBIERTO: fg enemigo · pase vivo que NO cubre
+    MONITORIZACION_ACTIVA --> PASE_EN_CURSO: fg enemigo · pase que cubre
+    PASE_VISIBLE --> PASE_EN_CURSO: resolve("pass:N") — concesión tranquila
+    PASE_VISIBLE --> FUEGO_ACTIVO: resolve("home") — batalla de fricción
+    PASE_VISIBLE --> FUEGO_ACTIVO: resolve("silence") — sin premio
+    PUERTA_4TO_INTENTO --> PASE_EN_CURSO: peaje pagado (respiración)
+    PASE_EN_CURSO --> PASE_EN_CURSO: tick válido (reloj monotónico)
+    PASE_EN_CURSO --> FUEGO_ACTIVO: vence (purga: enemigos + PiP)
+    PASE_EN_CURSO --> MONITORIZACION_ACTIVA: el usuario sale a neutra
+    MONITORIZACION_ACTIVA --> SHARE_GRACE: gesto COMPARTIR (sólo el dedo)
+    SHARE_GRACE --> MONITORIZACION_ACTIVA: tregua vence · fg neutro
+    SHARE_GRACE --> PASE_VISIBLE: tregua vence · fg enemigo (re-evaluación)
+    SHARE_GRACE --> SHARE_GRACE: share repetido (MISMA sesión, idempotente)
+    PASE_EN_CURSO --> SHARE_GRACE: gesto COMPARTIR durante pase (purga diferida)
+    FUEGO_ACTIVO --> SERVICIO_NO_DISPONIBLE: permiso revocado / OEM mata
+    SERVICIO_NO_DISPONIBLE --> FUEGO_ACTIVO: aviso de salud + watchdog/boot revive

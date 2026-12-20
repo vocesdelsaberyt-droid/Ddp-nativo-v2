@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="fuego_fondo">#0B0B0D</color>
+    <!-- Tema base de la app Fuego.
+         Hereda de Theme.Material.NoActionBar para tener fondo oscuro
+         consistente con la identidad visual del launcher. -->
+    <!-- v13.4 · EL CRISTAL: barras transparentes de verdad — se ve la
+         app detrás del wifi y la batería, como en las demás apps del
+         móvil. windowBackground #0B0B0D (la piel de la casa, no negro:
+         los velos no parpadean). -->
+    <style name="Theme.Fuego" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fuego_fondo</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:ignore="NewApi">false</item>
+    </style>
+</resources>

@@ -1,0 +1,52 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R91 · LOS DOS A PANTALLA COMPLETA (las leyes del CSS)
+   ────────────────────────────────────────────────────────────────
+   v14.8.0 — Compañera del r91.js. Tres leyes, ninguna más:
+
+   1 · SIN EMPUJÓN — el contenedor de LOS DOS (cajón · ajustes)
+       no nace debajo del aire del cielo: padding 0 (la ley r89
+       queda desarmada para estos dos). La pantalla ES el cristal
+       entero, desde el borde superior.
+   2 · EL CIELO POR DENTRO — las cabeceras (dr-head · st-bar)
+       respiran el aire del sistema como padding INTERNO: el
+       título y el volver nacen bajo el wifi y la batería, pero
+       sobre el FONDO de la pantalla de verdad (su tema, su
+       atmósfera — la costura murió). Con la barra OCULTA SIEMPRE
+       (--fuego-sat: 0) el aire interno baja a cero solo.
+   3 · EL VOLVER FIJO — si la cabecera de los ajustes se pega al
+       cristal al hacer scroll, se pega DEBAJO de la barra del
+       sistema (nunca debajo de los iconos).
+   ════════════════════════════════════════════════════════════════ */
+
+/* 1 · SIN EMPUJÓN: LOS DOS nacen en y=0 — a sangre completa arriba */
+html.fp-native .f-anim-fade-up[data-r91="1"] {
+  padding-top: 0 !important;
+  /* y sin su propio cielo plano: el fondo que sube es el de la
+     pantalla viva (tema · atmósfera), no una franja pintada */
+  background: transparent !important;
+}
+
+/* 2 · EL CIELO POR DENTRO: la cabecera del CAJÓN (APPS · buscar)
+       hereda el aire del sistema como padding interno */
+html.fp-native .f-anim-fade-up[data-r91="1"] .dr-head {
+  padding-top: calc(var(--fuego-sat, 34px) + 18px) !important;
+}
+
+/* 2b · La cabecera de los AJUSTES (volver · título · pestañas),
+       el mismo aire interno que el cajón */
+html.fp-native .f-anim-fade-up[data-r91="1"] .st-bar {
+  padding-top: calc(var(--fuego-sat, 34px) + 16px) !important;
+}
+
+/* 3 · EL VOLVER FIJO: si la barra de ajustes se pega al cristal
+       (sticky en variantes), se pega BAJO la barra del sistema */
+html.fp-native .f-anim-fade-up[data-r91="1"] .st-bar {
+  top: var(--fuego-sat, 34px);
+}
+
+/* El aire de arranque (mientras la casa hidrata): el mismo fondo
+   de la pantalla — nunca el negro del cuerpo */
+html.fp-native .f-anim-fade-up[data-r91="1"] .f-safe.dr2,
+html.fp-native .f-anim-fade-up[data-r91="1"] .settings {
+  min-height: 100%;
+}

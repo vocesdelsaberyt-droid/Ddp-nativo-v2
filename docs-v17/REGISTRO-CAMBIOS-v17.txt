@@ -1,0 +1,42 @@
+══════════════════════════════════════════════════════════════════
+v17.0.0 «LA CASA PREMIUM» · FASES 5-7 — REGISTRO DE CAMBIOS
+Base: DOPAMINE-DETOX-PHONE-FUENTE-v16.2.2-F4.2.zip (SHA caf1aa6e…)
+══════════════════════════════════════════════════════════════════
+
+HITO 1 — LA COMPILACIÓN Y LA SUITE (commit 2330ca6)
+· P0: v16.2.2 NO COMPILABA — parche F4.2 duplicado en
+  sangre_result_velo.dart (kSangreSilencio ×2), import ausente en
+  pass_selection_screen.dart, 'end $$' sin raw-string en el test.
+· P1 REAL: hostCanonicoDart/DomainRules.kt no eliminaban el esquema
+  '://' — 'https://youtube.com/watch' canonizaba como 'https' (la
+  puerta de pases por dominio comparaba el host equivocado).
+· P1 REAL: fugas de AnimationController (late final perezoso nacía
+  DENTRO de dispose): _TmLink, _AltarGlow + 65 controllers de
+  ligareal movidos a initState (codemod con ámbito de clase).
+· Reconciliación de la suite: 68 fallos → 0 (placas de versión a
+  v17.0.0+1700000; contratos evolucionados actualizados a la verdad
+  vigente con comentario v17 en cada uno).
+· RESULTADO: 790 tests VERDES — primera ejecución real de la
+  historia del proyecto (git log: «NO ejecutados (sin SDK)»).
+
+HITO 2 — EL DESIGN SYSTEM (commit 94d4848)
+· FColors con-aire: emberAt/goldAt/flameAt/scrim/mist — 925
+  literales 0xNNFFB53D retirados de 59 archivos (tribu_sheets2 169,
+  tribu_view2 98, liga_view 48…). 0xFF000000→Colors.transparent.
+· FE · LA PROFUNDIDAD: escala de elevación de 3 niveles con
+  variante para la casa clara (papel).
+· 5 contratos de test actualizados a la forma tokenizada.
+
+HITO 3 — BUILD ANDROID (commit final)
+· build.gradle: espejo maven muerto (file:///tmp/fwork/mirror-local)
+  retirado de settings+root; firma release con fallback a llave
+  DEBUG documentado (las claves del dueño NO viajan en el fuente);
+  ndkVersion retirado (cero código nativo).
+· BLOQUEO DEL SANDBOX: el plugin de Flutter 3.35.7 exige
+  ndk;27.0.12077973 (~2.2 GB) y el disco libre no alcanza
+  («No space left on device» al 55 % de la descompresión). La
+  compilación Android queda DOCUMENTADA y reproducible en la máquina
+  del dueño (ver INFORME-TECNICO-V17.0.0.pdf, §Compilación).
+
+ESTADO FINAL: analyze 0 errores (137 infos de deprecación
+documentadas) · 790/790 tests · rama fase5-7-v17 (3 commits).

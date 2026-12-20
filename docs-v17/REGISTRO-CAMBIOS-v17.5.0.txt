@@ -1,0 +1,68 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.5.0 · EL NAVEGANTE Y LOS PENDIENTES
+Base: DOPAMINE-DETOX-PHONE-v17.4.1-FUENTE.zip (35f1bda0…)
+Diferencia: 10 entradas — 1 nueva función, 3 pendientes cumplidos,
+limpieza, retiro, pubspec y registro.
+══════════════════════════════════════════════════════════════════
+
+QUÉ SE PIDIÓ: la versión completa de máxima calidad — los pendientes
+del registro v17.4.0 Y una función nueva: el temporizador del
+Navegante visible sobre TODAS las páginas visitadas.
+
+N1 · LA BRÚJULA DEL TIEMPO (nueva función — pedido literal):
+· El temporizador de BRASAS vive en el SPA de la home; al visitar
+  una página, la capa real NATIVA la tapa y la ventana del tiempo
+  desaparecía. Ahora un ESPEJO NATIVO vela arriba:
+  – TIMER_ESPEJO_JS (inyectado como LLAMA_JS, idempotente): observa
+    la ventana viva (button[aria-label^="Temporizador"]) y cuenta
+    su etiqueta y urgencia (nv-timer-urgent, ≤120 s) al puente cada
+    500 ms — deduplicado en nativo (sin cambios, cero trabajo).
+  – BrasasNative.timerEspejo/timerEspejoFin (hilo de puente →
+    main.post, el patrón de la documentación oficial de Android).
+  – El chip: la misma ventana del SPA vestida en nativo (píldora
+    #0B0B0B/EB, filete brasa, anillo pintado y mono JetBrains).
+    Urgente: filete encendido, corazón rojo y pulso suave (700 ms).
+    Fade de 200 ms al bajar.
+  – LA LEY: existe SÓLO si el temporizador corre Y la capa real
+    tapa la home (abrirCapaReal/cerrarCapaReal/velarCapa/insets
+    enganchados; en la home manda su ventana original — nunca dos
+    relojes). Pegado al límite real de la cámara (insetsCam).
+
+P1 · LA CEREMONIA DE ASCENSO, REENGANCHADA (pendiente 1):
+· Su disparo vivía en HomeScreen (retirado): el rango se sellaba y
+  el teatro JAMÁS se proyectaba. Ahora _armarCeremoniaAscenso en
+  casa_viva_screen (el patrón exacto de v14.49): cortesías del canon
+  (bautismo, amanecer, cosecha, RPE, 30 s de freno), CeremonyRoute,
+  consumePendingCeremony al concluir. Orden: la identidad primero.
+
+P2 · LA BOTONERA HONESTA (pendiente 2 — los «botones web muertos»):
+· Tres botones del bundle compilado r85.js (congelado byte a byte)
+  nacieron SIN onClick: MÁS TARDE (carta de la racha), CERRAR (peaje
+  del enemigo) y COMPARTIR (resumen de semana). El telar les da
+  comportamiento desde FUERA (delegación en captura, guardas
+  triples texto+clase): retirar la ficha (con vibración sutil) o
+  compartir el relato de la semana real (aria-label de .week-casi-
+  pips → puente share → ACTION_SEND de siempre).
+
+P3 · LIMPIEZA (pendiente 3):
+· lib/liga/liga_fuente.dart RETIRADO: 0 referencias — su polling de
+  12 s contra columnas demolidas fallaba en silencio (propuesta de
+  la auditoría v17.4.0, ejecutada).
+· 4 imports muertos fuera (profile_sheet, senda_track, tribu_sheets2:
+  dart:ui; senda_arma: dart:math + su «unused-import guard»).
+
+INVESTIGACIÓN (fuentes abiertas y citadas en el informe):
+· developer.android.com/develop/ui/views/layout/webapps/webview —
+  «dispatch WebView calls back to the UI thread» desde callbacks
+  @JavascriptInterface: exactamente el main.post del puente nuevo.
+· developer.android.com/develop/ui/views/layout/webapps/native-api-
+  access-jsbridge — mejores prácticas del puente JS.
+· El temporizador flotante es un patrón de producto real (Fossify
+  Clock #334, floating timer) — validación de la petición.
+
+LO QUE NO SE TOCÓ: r85.js byte a byte (la botonera vive en el
+telar), la vela v17.4.1, el guard del botín, los tests de contrato.
+
+LÍMITES HONESTOS: sin SDK aquí — flutter analyze y los tests corren
+en el PC del dueño. La brújula del tiempo se prueba en el móvil:
+temporizador → visitar una página → el tiempo vela arriba.

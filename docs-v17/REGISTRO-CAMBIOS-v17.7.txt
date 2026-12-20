@@ -1,0 +1,180 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.7.0 · OPERACIÓN BLINDAJE TOTAL
+Base: DOPAMINE-DETOX-PHONE-v17.6.2 (MEJOR FUEGO 2, la que compila)
+Adjuntos del Director: FUEGO-FUENTE-v15.7.0-EDITABLE.zip (referencia),
+vídeo forense (53,45 s, 2026-12-08), mandato completo.
+══════════════════════════════════════════════════════════════════
+
+DECISIÓN DE BASE (documentada en PROMPT-OPERATIVO-AGENTE.md):
+v17.6.2 como base de trabajo (última línea que compila de verdad; el
+build real del Director del 3-12-2026 la validó) y v15.7.0 como
+referencia de sólo-lectura. Evidencia clave: el ancla/centinela del
+pase flotante es IDÉNTICO en ambas (mecanismo v15.6) — no había una
+versión «más fiable» que rescatar. El vídeo muestra una build más
+moderna que ambos ZIP (contiene «TU MEDIDA» y «PASES · 3 AL DÍA»,
+literales que NO existen en ninguno) — documentado como caveat.
+
+══════════════════════════════════════════════════════════════════
+P0 · EL PASE FLOTANTE Y LA TREGUA DEL COMPARTIR
+══════════════════════════════════════════════════════════════════
+FireState.kt
+  + LA CUENTA MONOTÓNICA DEL PASE: el pase vivía SOLO en reloj de
+    pared — un salto de NTP/hora lo «vencía» al instante y el Muro
+    expulsaba al usuario con la cuenta atrás aún viva (la expulsión
+    anticipada). Ahora el pase lleva DOS relojes: anclas monotónicas
+    (elapsedRealtime, la autoridad mientras el proceso vive) + pared
+    (respaldo entre arranques). isPassStillValid/peekPassActive/
+    passRemainingMsMonotonic respetan la autoridad monotónica.
+  + LA TREGUA DEL COMPARTIR (mandato §3, 30 s EXACTOS): sesión con
+    id + vencimiento MONOTÓNICO (SystemClock.elapsedRealtime —
+    inmune a NTP) + techo de pared de 35 s contra reboots. Nace SOLO
+    del gesto de compartir (iniciarTreguaShare); idempotente (una
+    tregua viva NO se reinicia por eventos repetidos del Sharesheet);
+    persistida (una muerte de proceso no la regala). El bucle
+    compartir→carta→compartir es IMPOSIBLE por construcción: la
+    carta reaparece por la re-evaluación del Muro, jamás por una
+    acción de compartir nueva.
+  + drains con commit() síncrono (auditoría L7/L9): un kill tras el
+    drain ya no revive la cola en disco.
+
+MuroService.kt
+  + guardEnemy calla durante la tregua (la carta NO reaparece
+    mientras el usuario elige/usa el destino de compartir) — gate en
+    la cabeza de la FUNCIÓN: todos los caminos de encuentro (pulso,
+    barrido PiP, USER_TOUCH, trampa split) pasan por él.
+  + armSiege no arma durante la tregua y los asedios vivos se
+    DEPONEN (el destino del compartir no recibe estocadas).
+  + LA PURGA DIFERIDA: un pase que venza DURANTE la tregua no se
+    pierde — se difiere (purgaDiferidaPorTregua) y el primer tick
+    libre la ejecuta con la re-evaluación real del primer plano.
+  + maybeEnforceExpiry (respaldo nativo) TAMBIÉN calla en tregua.
+  + FIX DST (auditoría L14): podarLibroGuardian calculaba «ayer»
+    como hoy−24 h — el día del cambio de hora la clave no casaba con
+    el corte de vigilia (04:00) y el libro del día que CIERRA se
+    borraba (racha congelada sin culpa). Ahora «ayer» usa el MISMO
+    cálculo de calendario del corte.
+
+PaseFlotante.kt / MainActivity.kt
+  + shareText (la carta .85), shareText (el canal de la casa) y
+    sharePng (la semana en PNG) arman la tregua ANTES de abrir el
+    chooser: los 3 funnels de compartir, todos gestos del usuario.
+  + canal «passRemainingMs»: el timer de Dart consulta la verdad
+    monotónica del nativo antes de expulsar (fire_service: si el
+    nativo dice que queda tiempo, el vencimiento de pared era un
+    salto de reloj — el timer se RE-ARMA con la verdad y NO expulsa).
+
+ConcesionTranquila.kt
+  + EL BOLSILLO EN EL GESTO (auditoría L5/TOCTOU): la concesión
+    re-verifica el bolsillo en el instante del toque — la carta
+    nació con pases que ya se gastaron → concesión RECHAZADA, jamás
+    sobreventa.
+
+══════════════════════════════════════════════════════════════════
+P1 · TIPOGRAFÍA SORA / EL DÍA FIJO (LA VOZ JUSTA)
+══════════════════════════════════════════════════════════════════
+Auditoría forense de la cadena completa (con el web .85 REAL — la
+Home viva es un WebView, home_screen.dart es código muerto):
+  · El reloj «crecía» sin cambiar un px: los dígitos de Sora miden
+    cap-height 73 % (Roboto 71,1 %) y «00:00» ocupa +35 % de ancho.
+  · El día se volvía NEGRITA por la ley vieja r89 (w500 !important
+    sobre .home-date para font-sora/font-sistema) — Sora Medium a
+    14 px MAYÚSCULAS se LEE como negrita.
+  · Los congelados de r125 (ancho de la columna del reloj) y las
+    cachés del día (fuego.fechaFS, __r87fechaCache, __r87fechaCap)
+    NO llevaban la voz en la clave: el tamaño aprendido con una
+    fuente se aplicaba a la siguiente → saltos.
+LA CURA (ley r127, la capa parcheable — el bundle NO se toca):
+  1 · El día de SORA vuelve al peso del diseño (w300) — quirúrgico:
+     sistema/rajdhani conservan su peso vigente (r89 es decisión
+     documentada del Director).
+  2 · El reloj Sora compensado a 86 px = paridad visual con los
+     88 px de Roboto (86×0,73 = 62,8 ≈ 88×0,711 = 62,6 de cap).
+  3 · AL CAMBIAR LA VOZ (en vivo — MutationObserver de la clase de
+     .home-wrap): se liberan los congelados de r125 (su propio
+     interval de 2 s los re-clava con la fuente nueva), se purgan
+     las cachés sin voz y se re-mide inmediatamente.
+  + casa_server.dart: la clave del día lleva LA VOZ
+    (fuego.fechaFS|voz|ancho|texto) — el pasado no mide el presente.
+VERIFICACIÓN VISUAL REAL (mediciones computadas + visión sobre la
+cascada con las fuentes reales): ANTES sora día w500 (negrita — el
+bug) y reloj 88px; DESPUÉS día w300 (como el diseño), reloj 86px con
+altura visual ≈ Roboto, columna congelada por voz SIN invadir la
+insignia del fuego. Evidencia: docs-v17/visual/.
+
+══════════════════════════════════════════════════════════════════
+P1 · NAVEGANTE — EL MENÚ QUE NO SE CIERRA AL ARRASTRAR
+══════════════════════════════════════════════════════════════════
+Causa raíz (auditoría): la ley v17.6.0 «SWIPE-DOWN CIERRA TODO LO
+QUE VELA» (GESTOS_JS) cazaba al Menú por heurística (posición+radio
+o clase «menu»), con zona de agarre de 120px/25 % y umbral de 90px —
+arrastrar el CONTENIDO para scrollear lo cerraba; y ftCerrar()
+llamaba a __brasasBack() (¡el cierre retrocedía la PÁGINA!).
+LA CURA:
+  · Los sheets con scroll propio del bundle (clase nv-scroll — el
+    Menú) quedan EXCLUIDOS de la heurística: su contenido scrollea.
+  · El agarre exige el ASA real (≤52px o 13 % — el patrón del
+    fuego-agarre de la casa) Y scrollTop===0.
+  · ftCerrar YA NO navega (la puerta de __brasasBack murió); las
+    puertas se prueban progresivamente (backdrop primero, Escape
+    sólo si no había backdrop).
+  · ATRÁS cierra PRIMERO el panel abierto (paso cero, asíncrono —
+    jamás bloquea el hilo) y después el ATRÁS de siempre, intacto.
+  · El menú de enlaces (long-press) clampea su opacidad (jams
+    negativa). Las formas explícitas de cerrar (botón, backdrop,
+    ítem) quedan intactas — el bundle no se toca.
+
+══════════════════════════════════════════════════════════════════
+§9 · LA EXCLUSIÓN REAL DE VPN (primera versión publicable)
+══════════════════════════════════════════════════════════════════
+  · EscudoVpnService.kt + EscudoDns.kt viven en backup_vpn/ (raíz)
+    — FUERA de los source sets compilables — con su README de
+    recuperación (incluye el procedimiento reproducible para
+    verificar que el AAB no trae el servicio).
+  · Manifest: sin declaración de servicio, sin BIND_VPN_SERVICE
+    (documentado en el propio manifest). El MotorDeDominios
+    (DomainRules/EscudoEstado) SIGUE: es el de los pases web.
+  · MainActivity: el canal fuego/escudo responde la verdad
+    (disponible:false / no-disponible) — sin excepciones por
+    canales; sin consentimiento VPN; BootReceiver sin renacimiento.
+  · Flutter: lib/services/feature_flags.dart (enableVpnFeature =
+    false) — sin botones, sin ajustes, sin rutas activables.
+  · BRASAS: ESCUDO_OFF_JS oculta la fila «El Escudo de Red» de los
+    Ajustes del navegador (el bundle no se toca).
+
+══════════════════════════════════════════════════════════════════
+AUDITORÍA DE ECONOMÍA — CIERRES DE HALLAZGOS
+══════════════════════════════════════════════════════════════════
+  · L4 doppelpass COMPLETO: la home de favoritos también consulta
+    la verdad nativa (Dart ∪ nativo en las 4 superficies).
+  · L11: el rollover diario EMPUJA el bolsillo al nativo (la carta
+    ya no lee el bolsillo de ayer).
+  · L13: la entrada del peaje (−10) cobra UNA vez por app y día
+    (guard persistido — una muerte de proceso no regala el segundo).
+  · L17/L18: los topes son verdad — la fricción clava el pago al
+    hueco que queda (Modo Difícil incluido), el monje re-clampa en
+    el aterrizaje de la brasa y el camino muerto también respeta
+    el techo.
+  · Rendimiento: RepaintBoundary en el scroll del cajón (el swipe
+    no repinta la casa debajo); listas ya perezosas e iconos ya
+    cacheWidth verificados.
+
+══════════════════════════════════════════════════════════════════
+TESTS · VALIDACIÓN SIN COMPILAR ANDROID
+══════════════════════════════════════════════════════════════════
+  · 6 SUITES NUEVAS de contrato (tregua del compartir, cuenta
+    monotónica, exclusión VPN, voz Sora, gestos Navegante,
+    economía v17.7) + actualización honesta de la suite heredada
+    (28 contratos de versiones antiguas re-pinados a la actual;
+    contratos de VPN/monje-sim SUPERSEDIDOS actualizados a la
+    realidad vigente con nota — nunca borrados).
+  · EJECUTADO REAL: 503 tests · 0 fallidos (arnés mínimo fiel a
+    package:test para los 28 suites de contrato puros — ver
+    INFORME-VALIDACION.md y tools/arnes-flutter-test-min).
+  · 26 suites requieren Flutter real (widgets/servicios): NO
+    ejecutadas en el sandbox (sin SDK de Flutter — documentado,
+    con lista). El Director las ejecuta con `flutter test`.
+  · dart format --output=none: 207 archivos parseados, 0 errores
+    de sintaxis. Chequeo estructural Kotlin (llaves/paréntesis
+    fuera de strings/comentarios): 30 archivos, 0 problemas.
+  · Ver INFORME-BLINDAJE-TOTAL.md para matriz de compatibilidad,
+    diagramas de estados y qué queda para validar EN EL TELÉFONO.

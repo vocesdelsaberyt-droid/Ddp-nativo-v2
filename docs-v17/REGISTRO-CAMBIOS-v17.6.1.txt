@@ -1,0 +1,38 @@
+══════════════════════════════════════════════════════════════════
+REGISTRO DE CAMBIOS · v17.6.1 · LA LIGA VIVA
+Base: DOPAMINE-DETOX-PHONE-v17.6.0-FUENTE.zip (bfdbd60e…)
+3 entradas de cambio · 3 archivos tocados.
+══════════════════════════════════════════════════════════════════
+
+LA CONEXIÓN REAL:
+· assets/league.json lleva ahora las claves REALES del Director
+  (proyecto svkltuvuvwuqultgthju · publishable key — pública por
+  diseño, validada por RLS + RPCs en el servidor). La liga de este
+  build es LA DE VERDAD: alta, tablero, suma de fuego, estilo y
+  tribus contra Supabase. Sin red, degrada al canon local (jamás
+  se rompe — verificado por diseño y por las pruebas en vivo).
+
+LA AUDITORÍA EN VIVO (3-12-2026, Fase 3 del Director):
+· RLS: acceso directo a league_players DENEGADO a anon (42501
+  verificado en vivo). Todo fluye por SECURITY DEFINER con
+  search_path fijado: patrón correcto.
+· fn_league_now(): 6 — la cohorte viva, matemática exacta.
+· fn_board(6) / fn_board(0): [] — el tablero espera su primer
+  alta real (hasta hoy el dispositivo del Director corría en modo
+  canon local por el ZIP sanitizado).
+· fn_me(uuid ajeno): [] — sin fuga de filas ajenas.
+· fn_tribe_world: {"rows":[]} — vivo y vacío, como debe estar.
+· ⚠ HALLAZGO CRÍTICO: fn_set_style ROTA (42703 «column clean
+  does not exist»): la variable `clean` se declaraba en un bloque
+  anidado y se usaba tras su `end` — TODA sincronización de estilo
+  fallaba en silencio desde siempre (fire-and-forget + liga local
+  lo ocultaban). Corregida en SQL-SUPABASE-DEFINITIVO-v17.6.1.sql,
+  junto con config (el interruptor de los 50.000), weeks_won +
+  week_anchor (el sello de semanas ganadas) y fn_me/fn_board
+  devolviendo weeks_won (sus columnas eran fijas: sin el
+  reemplazo, el sello jamás recibiría el dato).
+
+VERSIÓN: 17.6.1+1706001 (pubspec). Sin cambios de código Dart/
+Kotlin/JS en esta versión — es la MISMA v17.6.0 con la liga real
+encendida y su documentación.
+══════════════════════════════════════════════════════════════════

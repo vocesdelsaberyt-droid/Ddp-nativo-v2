@@ -1,0 +1,61 @@
+══════════════════════════════════════════════════════════════════
+INVENTARIO DATA SAFETY (Play Console) · v17.2.0
+Base: inventario REAL del código (manifiesto + servicios + código
+Dart/Kotlin verificado). Rellenar el formulario de Play Console con
+estas respuestas.
+══════════════════════════════════════════════════════════════════
+
+PERMISOS DE LA APP (verificados en AndroidManifest)
+  ACCESS_NETWORK_STATE · ACCESS_WIFI_STATE · INTERNET ........ red
+  PACKAGE_USAGE_STATS .............................. USO DE APPS (sensible)
+  SYSTEM_ALERT_WINDOW .............................. OVERLAY (sensible)
+  BIND_VPN_SERVICE ................................. VPN LOCAL (sensible)
+  FOREGROUND_SERVICE + _SPECIAL_USE ................. MuroService
+  POST_NOTIFICATIONS · ACCESS_NOTIFICATION_POLICY ... avisos
+  SCHEDULE_EXACT_ALARM · RECEIVE_BOOT_COMPLETED ..... alarmas de pase
+  VIBRATE · WAKE_LOCK .............................. háptica/vigilancia
+  REQUEST_IGNORE_BATTERY_OPTIMIZATIONS ............. fiabilidad vigilante
+  KILL_BACKGROUND_PROCESSES ........................ cerrar app enemiga
+  REQUEST_DELETE_PACKAGES .......................... desinstalar (muro)
+  READ_EXTERNAL_STORAGE · READ_MEDIA_IMAGES ............ ELIMINADOS v17.9.2
+        (Google Play los rechaza para elegir UNA foto puntual; ahora
+        Photo Picker nativo / image_picker, sin permiso de almacenamiento)
+  WRITE_SECURE_SETTINGS ............................ NO CONCEDIDO por
+        Play (grayscale real usa ColorFiltered — sin él funciona;
+        se declara por ADB local; ver checklist)
+
+DATOS RECOGIDOS (formulario Data safety)
+  ┌──────────────────────────┬─────────┬──────────┬──────────┬───────────┬─────────────┐
+  │ Tipo de dato             │ Recogido│ Compartido│ Opcional │ Uso local │ Enviado     │
+  ├──────────────────────────┼─────────┼──────────┼──────────┼───────────┼─────────────┤
+  │ Uso de apps (statistics) │ Sí      │ NO       │ Requerido│ Sí (muro) │ NO          │
+  │ Apps instaladas (lista)  │ Sí      │ NO       │ Requerido│ Sí (cajón)│ NO          │
+  │ Identificador aleatorio  │ Sí      │ NO       │ Opt-in   │ Sí        │ Liga (Supa)│
+  │ Alias de usuario         │ Sí      │ NO       │ Opt-in   │ Sí        │ Liga (Supa)│
+  │ Puntuación/racha         │ Sí      │ NO       │ Opt-in   │ Sí        │ Liga (Supa)│
+  │ Informes de fallo        │ Sí      │ NO       │ Autom.   │ Sí (anillo)│ crash (Supa)│
+  │ Foto de perfil           │ Sí      │ NO       │ Opt-in   │ Sí        │ NO          │
+  │ Preferencias             │ Sí      │ NO       │ —        │ Sí        │ NO          │
+  └──────────────────────────┴─────────┴──────────┴──────────┴───────────┴─────────────┘
+  · NINGÚN dato se VENDE ni se comparte con terceros.
+  · Sin SDK de anuncios ni analítica de terceros (verificado:
+    pubspec: provider, webview, device_apps, shared_preferences,
+    supabase, path_provider, intl, url_launcher, timezone — ninguno
+    recopila para publicidad).
+  · Cifrado en tránsito: los envíos van por HTTPS (Supabase).
+
+DECLARACIONES ADICIONALES EN CONSOLA
+  · Permiso VPN (BIND_VPN_SERVICE): declaración de servicio VPN —
+    «filtra dominios con una VPN local en el dispositivo; ningún
+    tráfico pasa por servidores del desarrollador».
+  · Permisos sensibles (PACKAGE_USAGE_STATS, SYSTEM_ALERT_WINDOW):
+    justificar en la nota de revisión (texto en la política §4).
+  · Foreground service (FOREGROUND_SERVICE_SPECIAL_USE): describir
+    el caso de uso (vigilancia de apps para el modo de pases).
+
+PUNTOS PENDIENTES DEL PROPIETARIO
+  1. Alojar la política de privacidad en una URL pública.
+  2. Completar contacto legal y comercial.
+  3. Declarar la clasificación de contenido (IARC).
+  4. Cuenta de desarrollador (pago único 25 USD) y verificación de
+     identidad/D-U-N-S según el tipo de cuenta.

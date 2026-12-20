@@ -1,0 +1,275 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R80 · LA CASA, ELIGE — sobre LA .73 DEL DIRECTOR.
+   La .73 compilada queda intacta: esto solo viste.
+     · SIN RETÍCULA: la home .73 pura — la línea divisoria vive
+       ENCIMA de la foto, como siempre.
+     · LA LEY DE ICONOS v2 (de R78, se conserva).
+     · EL CANON A SANGRE (de R77/R78, se conserva).
+     · LAS PUERTAS DEL DIRECTOR (Ajustes → DESARROLLO).
+     · EL VESTIDOR: PERSONALIZAR LA CASA en FUNCIONES.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R79 · LA CASA, A TU MANO — sobre LA .73 DEL DIRECTOR.
+   La .73 compilada queda intacta: esto solo viste.
+     · SIN RETÍCULA: la home .73 pura renderiza tal cual — la línea
+       divisoria vive ENCIMA de la foto, como siempre.
+     · LA LEY DE ICONOS v2 (de R78, se conserva).
+     · EL CANON A SANGRE (de R77/R78, se conserva).
+     · LAS PUERTAS DEL DIRECTOR + EL EDITOR DE LA HOME (nuevo).
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 4 · LA LEY DE ICONOS v2 ───────────────────────────────────────
+      un icono DIBUJADO por mundo de app (trazo de la casa, 1.7),
+      todos con la misma talla y el mismo gris cálido. Sin letras,
+      sin círculos huérfanos, sin grises que pelean.                 */
+.fav-row .ms { display: none !important; }
+.r80-fav-ico {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink2);
+}
+.r80-fav-ico svg { width: 20px; height: 20px; display: block; }
+
+.dr-ico, .dr-ico-real {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink2);
+  overflow: hidden;
+}
+.dr-ico svg, .dr-ico-real svg { width: 19px; height: 19px; display: block; }
+.dr-ico .ms, .dr-ico .dr-ico-dot { display: none !important; }
+
+/* la opción del Director: iconos en la home, sí o no               */
+html.r80-no-home-icons .r80-fav-ico { display: none; }
+html.r80-no-home-icons .fav-row { gap: 4px; padding-left: 10px; }
+
+/* ── 5 · EL CANON A SANGRE COMPLETA (liga/tribu/estilo) ─────────── */
+html.fp-native .canon-host {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #0B0B0B;
+}
+html.fp-native .f-screen:has(.canon-host) {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* ── 6 · LAS PUERTAS DEL DIRECTOR — DESARROLLO ─────────────────────
+      visibles de verdad en el pie de Ajustes, con su estado al
+      momento y feedback propio (r80.js avisa dónde vive la tira)    */
+.r80-dev {
+  border-top: .5px solid var(--hairline);
+  margin-top: 14px;
+  padding: 12px 2px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.r80-dev-title {
+  font-family: JetBrainsMono, monospace;
+  font-size: 8px;
+  letter-spacing: 2.4px;
+  color: var(--ink3);
+  margin-bottom: 1px;
+}
+.r80-row {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: none;
+  padding: 5px 2px;
+  font-family: JetBrainsMono, monospace;
+  font-size: 9px;
+  letter-spacing: 1.6px;
+  color: var(--ink2);
+  transition: color .2s;
+  text-align: left;
+}
+.r80-row:hover { color: var(--ink); }
+.r80-row .val { color: var(--ink2); white-space: nowrap; }
+.r80-row .val.on { color: #FFB53D; }
+.r80-hint {
+  font-family: JetBrainsMono, monospace;
+  font-size: 7px;
+  letter-spacing: 1.4px;
+  color: var(--ink3);
+  padding: 2px 2px 0;
+}
+
+/* el aviso de la casa: pequeño, centrado abajo, se va solo         */
+.r80-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  transform: translateX(-50%) translateY(10px);
+  opacity: 0;
+  transition: opacity .25s ease, transform .25s ease;
+  background: #121212;
+  border: .5px solid var(--hairline);
+  border-radius: 11px;
+  padding: 10px 18px;
+  font-family: JetBrainsMono, monospace;
+  font-size: 8.5px;
+  letter-spacing: 1.3px;
+  line-height: 1.7;
+  color: var(--ink2);
+  z-index: 9999;
+  pointer-events: none;
+  max-width: 84vw;
+  text-align: center;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .55);
+}
+.r80-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.r80-toast b { color: #FFB53D; font-weight: 400; }
+
+/* ── 7 · EL VESTIDOR (PERSONALIZAR LA CASA) ──────────────────── */
+.r80-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, .66);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  box-sizing: border-box;
+}
+.r80-mbox {
+  width: 100%;
+  max-width: 380px;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: #111;
+  border: .5px solid var(--hairline, rgba(255,255,255,.1));
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .7);
+  box-sizing: border-box;
+}
+.r80-mh {
+  font-family: JetBrainsMono, monospace;
+  font-size: 9px;
+  letter-spacing: 2.2px;
+  color: #FFB53D;
+}
+.r80-msub {
+  font-family: JetBrainsMono, monospace;
+  font-size: 7px;
+  letter-spacing: 1.1px;
+  color: var(--ink3, #6E6862);
+  margin: 4px 0 10px;
+}
+.r80-pr {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  background: rgba(255, 255, 255, .04);
+  border: .5px solid rgba(255, 255, 255, .1);
+  border-radius: 11px;
+  padding: 10px 12px;
+  margin-bottom: 7px;
+  cursor: pointer;
+}
+.r80-pr.on {
+  border-color: rgba(255, 181, 61, .55);
+  background: rgba(255, 181, 61, .07);
+}
+.r80-pl {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.r80-pn {
+  font-family: JetBrainsMono, monospace;
+  font-size: 8.5px;
+  letter-spacing: 1.2px;
+  color: var(--ink2, #A8A29A);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.r80-pr.on .r80-pn { color: #FFB53D; }
+.r80-pm {
+  font-family: JetBrainsMono, monospace;
+  font-size: 7px;
+  letter-spacing: .8px;
+  color: var(--ink3, #6E6862);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.r80-pc {
+  font-family: JetBrainsMono, monospace;
+  font-size: 6.5px;
+  letter-spacing: 1.4px;
+  color: #231303;
+  background: #FFB25E;
+  border-radius: 100px;
+  padding: 3px 8px;
+  white-space: nowrap;
+  flex: none;
+}
+.r80-hint {
+  font-family: JetBrainsMono, monospace;
+  font-size: 7px;
+  letter-spacing: 1px;
+  line-height: 1.7;
+  color: var(--ink3, #6E6862);
+  padding: 8px 2px 2px;
+}
+.r80-mrow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.r80-mb {
+  font-family: JetBrainsMono, monospace;
+  font-size: 8.5px;
+  letter-spacing: 1.4px;
+  background: linear-gradient(135deg, #FFB25E, #FF8A1F);
+  color: #231303;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.r80-mb.ghost {
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink2, #A8A29A);
+  border: .5px solid rgba(255, 255, 255, .12);
+  font-weight: 400;
+}
+.r80-mta {
+  width: 100%;
+  height: 88px;
+  background: #0B0B0B;
+  border: .5px solid var(--hairline, rgba(255,255,255,.1));
+  border-radius: 10px;
+  color: var(--ink2, #A8A29A);
+  font-family: JetBrainsMono, monospace;
+  font-size: 9px;
+  padding: 9px;
+  resize: none;
+  box-sizing: border-box;
+  margin-top: 10px;
+}

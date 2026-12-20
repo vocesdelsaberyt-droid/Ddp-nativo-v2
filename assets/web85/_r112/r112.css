@@ -1,0 +1,37 @@
+/* ══ FUEGO R112 · LA FOTO VIVA (v14.48) ══════════════════════════
+   El velo persistente de la foto: una capa que vive FUERA del árbol
+   de React (appendChild al body, UNA sola vez) y pinta la foto como
+   background — el re-nacer de la home ya no puede hacerla parpadear
+   (el img real queda invisible: sostiene el layout, la capa pinta). */
+/* v14.48.1 · LA CAPA VIVE DENTRO DEL ANCLA — hermana del img, debajo
+   (DOM order): recorte (overflow:hidden) y esquinas (radius 10px) del
+   padre, apilado exacto con hojas/páginas/tour, y el BN del body la
+   alcanza. Sin torre de capas: su sitio lo dicta el árbol. */
+#fuego-foto-viva {
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+/* LA CAJA BN: el botón de la puerta de Android */
+.r112-bn-abrir {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 181, 61, .38);
+  background: linear-gradient(160deg, rgba(255, 181, 61, .14), rgba(255, 209, 102, .05));
+  color: #FFD166;
+  font: 500 11px/1.35 'Sora', sans-serif;
+  letter-spacing: .8px;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.r112-bn-abrir:active { transform: translateY(1px); }
+.r112-bn-nota {
+  margin-top: 7px;
+  font: 400 10px/1.5 'Sora', sans-serif;
+  color: rgba(201, 194, 180, .8);
+  text-align: center;
+}

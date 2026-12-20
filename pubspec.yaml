@@ -1,0 +1,354 @@
+name: launcher_fuego
+description: Launcher minimalista para Android enfocado en Self-Improvement.
+# v17.1.0 (estabilización): excepciones de ejecución corregidas
+# (Liga/unmounted), transición 45→50 limpia, temporizador usable
+# (gestos solo en el asa), Amazon fuera de restringidas por defecto.
+# (v16.2.2 NO compilaba: parche duplicado en sangre_result_velo + import
+# ausente en pass_selection + 'end $$' sin raw-string en el test),
+# hostCanonico con esquema (puerta de pases), suite de tests ejecutada
+# de verdad (650+ verdes), placas de versión reconciliadas y campaña
+# de acabado visual F5 sobre los tokens FUEGO.
+# v17.0.0 «LA CASA PREMIUM» (fases 5-7): compilación real restaurada
+# (v16.2.2 NO compilaba: parche duplicado en sangre_result_velo + import
+# ausente en pass_selection + 'end $$' sin raw-string en el test),
+# hostCanonico con esquema (puerta de pases), suite de tests ejecutada
+# de verdad (650+ verdes), placas de versión reconciliadas y campaña
+# de acabado visual F5 sobre los tokens FUEGO.
+publish_to: "none"
+# v14.34.0 «EL ESFUERZO HONESTO»: sobre la v14.33 (EL AMANECER) con
+# las dos órdenes directas del Director: HORAS SIN MÓVIL SIN LÍMITE
+# (toda hora lejos del móvil paga +1) y EL VOLVER con recompensa
+# VARIABLE (LA RULETA DEL ALMA, RPE, PLENA 1/día, antifarmeo en disco).
+# v14.39.0 «EL VUELO PERFECTO»: el dígito exacto del número, el
+# relevo invisible (el número jamás regresa), la tarjeta del tour
+# que vive durante el swipe, la vuelta directa de LAS CUATRO, el
+# teclado que ya no roba el swipe del cajón, la foto sin negro ni
+# parpadeo con su vacío vestido, el clásico por defecto + el borde
+# de llama optimizado (sprites + paths) y la notificación del fuego
+# simulada como EL RITUAL completo.
+# v14.42.0 «LA ESQUINA DEL FUEGO»: la gota roja nace SOBRE la esquina
+# superior derecha de la llama de la home (orden del Director), con el
+# hit abrazando el fuego entero. Base: la 14.39 adjunta por el Director
+# (sha da023fca…) con el set curado de la .41 — sólo lo ordenado.
+# v15.0.0 «LA CASA QUIETA» — RELEASE CANDIDATE FINAL sobre la
+# v14.65.0 adjunta por el Director: pase flotante fiable sin fricción
+# de batería (evidencia, no sospecha), home sin recálculos (el reloj y
+# el número, anclados), navegación viva (la serena invisible + tempo
+# 300ms + coalescencia del tour), navegador a pantalla total
+# (edge-to-edge + chrome medido + escudo precalentado), el cuarto
+# intento minimalista con CANCELAR honrado y Premium vestido de
+# PRÓXIMAMENTE hasta la orden del Director.
+# v15.9.0 «LA CASA QUE RESPIRA EN SU SITIO»: márgenes del
+# Navegante curados de verdad (insets al instante + layout
+# elástico + respaldo CSS — la regresión v15.8 medida y muerta),
+# pases con UNA sola verdad (carta/cajón/navegante siempre
+# sincronizados), cuarto intento DIRECTO a la respiración del
+# peaje, expulsión al agotar el pase blindada (evidencia
+# persistida + PiP), home sin recálculos residuales y el +5
+# del bautismo AL INSTANTE.
+# v16.1.2 «EL BALUARTE» (fase 2 · auditoría adversarial): doppelpass
+# curado (canal isPassActiveNative + consulta en cajón/casa/puente),
+# gate completo del peaje directo (monje→pase→tregua→canUsePass→peaje
+# + antidoble-push), bolsillo de pases persistido DE VERDAD (persistNow
+# en setPassesAvailable + guard anti-re-attach), chokepoint de scheme
+# en la capa real + ventana nueva, renderer de BRASAS que renace,
+# file/content access OFF, rescate con lista blanca al importar,
+# credenciales FUERA del fuente (supabase_service/build.gradle →
+# keys/keystore.properties), foto NOVA que no miente, tregua honrada
+# en canUsePass y hoja de botín que se cierra.
+# v16.1.1 «LA FORTALEZA»: cura del Base32 del código de rescate, canal
+# share unificado (shareText revivido), vela de escudos que absorbe de
+# verdad, puerta de permisos honesta + sello typewriter, botín con
+# guardia, puente del Navegante limitado a http/https, siembra del
+# Director con interruptor de build.
+# v16.1.3 «LA ATALAYA» (fase 3): puerta centralizada del 4º intento en
+# el Muro (la Autoridad conoce la tregua), Prórroga de Sangre blindada
+# (alarma 7778 anti-kill del proceso, una sola oferta por peaje, el
+# salvado despierta la casa), minuto pagado protegido (target al
+# programar la alarma), ATRÁS bloqueado durante la respiración,
+# respiración con reloj de pared, LA NOCHE SECA (modo negro oscurece
+# sin sol: cadena setVelo reparada), intensidad nativa unificada a 45,
+# compartir con el texto de la cinemática, placeholder de la Liga
+# bajo vela.
+# Base: FUEGO-FUENTE-v16.1.0-EDITABLE (15.19.3 interna) + test/
+# restaurado del KIT-RESTAURACION (40 tests).
+# v16.2.0 «EL BASTIÓN» (fase 4): Sangre §3 definitiva (re-evaluación
+# UsageEvents en la 7778, resultado persistido, contador mm:ss visible,
+# cierre de huérfanas en attach), pase web POR DOMINIO (DomainRules
+# centralizado + IDN + meta del pase), goBack/openExternal con puerta,
+# warm-join con escudos + cola offline del fuego + dedupe leña, monk
+# persistente, tregua D1/D2, premium 50.000, vela de escudos premium §7.
+# v17.9.7 · EL DENTISTA DE LA IDENTIDAD: versionCode 1709002 era el
+# MISMO número que el original de tienda — HyperOS lo interpreta como
+# downgrade/update incompatible contra el paquete que recuerda y aborta
+# con «conflicto en un paquete». La casa ahora crece: 17.9.7+1709007.
+version: 17.9.11+1709011
+# v15.8.0 «LA PIEDRA ANGULAR»: el fuego nunca se mueve (torre 152 +
+# línea 48 fija + suelo 258), vuelos al dígito exacto, bordes
+# negros del Navegante curados (margin), perf (llama duerme,
+# encendido sin setState/frame, cacheWidth, RepaintBoundaries).
+# v15.7.0 «LA CIUDADELA»: cura del bug del ahorro de batería
+# (bugreport 2026-11-16): testigo de congelación (zombi),
+# watchdog anti-zombi con latido EXACTO bajo amenaza, ley de
+# batería a las 2 h de evidencia con guía de los dos pasos,
+# canal perceptible IMPORTANCE_LOW.
+
+environment:
+  sdk: ">=3.9.2 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.2
+  shared_preferences: ^2.2.3
+  intl: ^0.19.0
+  device_apps:
+    path: device_apps-2.2.0
+  image_picker: 1.2.0
+  url_launcher: 6.3.2
+  # v1.5.5: Supabase para leaderboard global (Altar del Fuego).
+  # Requiere configurar URL y anon key en lib/services/supabase_service.dart.
+  # Si no está configurado, la app funciona en modo local con datos mock.
+  supabase_flutter: ^2.6.0
+  # v8.0.0 «LA CASA ENTERA»: LA LIGA ES EL CANON v37.20 — la .88
+  # la monta en un iframe web; aquí vive en un WebView nativo con
+  # el MISMO HTML, las MISMAS fuentes y el MISMO estilo de adaptación
+  # (el teléfono es la pantalla). Fidelidad estructural, no imitación.
+  webview_flutter: ^4.13.1
+  # ── v14.23.0 · EL APP DEL ZIP (lib/ligareal/) — sus dependencias,
+  #    tal cual su pubspec: http para la liga real (4 RPC, cero SDK
+  #    pesado) y flutter_svg para sus crestas y sigilos.
+  http: ^1.2.2
+  flutter_svg: ^2.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  # ─── v6.9.24 (EL NAVEGANTE): el ESCUDO (+80.000 dominios) vive en
+  # android/app/src/main/assets/adblock_hosts.txt — empaquetado
+  # ANDROID-side (assets/ raíz, EXACTAMENTE como v6.9.23 EL RUMBO:
+  # el AssetManager nativo lo abre como "adblock_hosts.txt").
+  # ─── Fuentes EXACTAS del 6.8.10 (FontManifest del APK validado) ───
+  fonts:
+    - family: BebasNeue
+      fonts:
+        - asset: assets/fonts/BebasNeue-Regular.ttf
+    # v13.14.0 «LA LIGA ESPEJO»: Anton — la voz de los NÚMEROS del
+    # canon (--font-num), la misma que pinta el HTML de LA LIGA.
+    - family: Anton
+      fonts:
+        - asset: assets/fonts/Anton-Regular.ttf
+    # v13.17.0 «LA LIGA PÍXEL POR PÍXEL»: Inter — la voz de las
+    # ETIQUETAS del tabbar del canon (--font-ui del HTML, 8px w800).
+    # v14.23 · Inter ESTÁTICA (los pesos exactos del ZIP: 300–800)
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-300.ttf
+          weight: 300
+        - asset: assets/fonts/Inter-400.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-500.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-600.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-700.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-800.ttf
+          weight: 800
+    - family: Sora
+      fonts:
+        # v14.23 · los archivos EXACTOS del ZIP (Sora-200…800)
+        - asset: assets/fonts/Sora-200.ttf
+          weight: 200
+        - asset: assets/fonts/Sora-300.ttf
+          weight: 300
+        - asset: assets/fonts/Sora-400.ttf
+          weight: 400
+        # (el ZIP no trae 500: el Medium del launcher cubre ese peso)
+        - asset: assets/fonts/Sora-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Sora-600.ttf
+          weight: 600
+        - asset: assets/fonts/Sora-700.ttf
+          weight: 700
+        - asset: assets/fonts/Sora-800.ttf
+          weight: 800
+    # v5.4 SORA TOTAL: Bricolage RETIRADA del bundle — tras la votación
+    # del prototipo (Sora 13 · Jakarta 9 · Bricolage 8) NINGÚN estilo
+    # vivo la usa (solo comentarios históricos). Los .ttf siguen en
+    # assets/fonts/ para los golden tests, pero NO viajan en el APK
+    # (−~200 KB de peso muerto en Google Play).
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/JetBrainsMono-Bold.ttf
+          weight: 700
+    # ── v14.23.0 · LAS FAMILIAS DEL ZIP (tal cual sus tokens piden:
+    #    'Bebas Neue' y 'JetBrains Mono', CON espacio) — mismos
+    #    archivos, los nombres exactos que su código usa.
+    - family: Bebas Neue
+      fonts:
+        - asset: assets/fonts/BebasNeue-Regular.ttf
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/JetBrainsMono-Bold.ttf
+          weight: 700
+    # v8.0.0 «LAS TALLAS, POR VOZ» (r88): Rajdhani — la voz condensada
+    # y alta de la casa (92px, tracking positivo). Fuente exacta de la .88.
+    - family: Rajdhani
+      fonts:
+        - asset: assets/fonts/Rajdhani-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Rajdhani-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Rajdhani-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Rajdhani-SemiBold.ttf
+          weight: 600
+
+  # ─── v8.0.0 «LA CASA ENTERA»: el canon de LA LIGA v37.20 y sus
+  # fuentes (Anton/Inter/Sora/JetBrainsMono/Bebas — canon.css) viajan
+  # DENTRO del APK, servidas vía loadFlutterAsset. Rutas relativas
+  # (../fonts/canon/) para que resuelvan bajo el mismo raíz de assets. ───
+  assets:
+    - assets/canon/fuego-v37.20.html
+    - assets/arte/
+    - assets/fonts/canon/
+    # ── v14.23.0 · EL INTERRUPTOR DE LA LIGA REAL (assets/league.json:
+    #    modo supabase con URL vacía = canon local; el Director pega
+    #    URL+clave y recompila — INTEGRACION-LIGA-REAL.md paso a paso)
+    - assets/league.json
+    # ── v9.0.0 «LA CASA LITERAL»: el web .85 ENTERO, verbatim ──
+    #    v14.23: sincronizado BYTE A BYTE con la v14.22 aprobada
+    #    (r91–r103 + _flama incluidos)
+    - assets/web85/
+    - assets/web85/_flama/
+    - assets/web85/_next/static/4ixJAyQrbpCPy9ukb_HXt/
+    - assets/web85/_next/static/chunks/
+    - assets/web85/_r80/
+    - assets/web85/_r81/
+    - assets/web85/_r82/
+    - assets/web85/_r83/
+    - assets/web85/_r84/
+    - assets/web85/_r85/
+    - assets/web85/_r86/
+    - assets/web85/_r87/
+    - assets/web85/_r88/
+    - assets/web85/_r89/
+    - assets/web85/_r90/
+    - assets/web85/_r91/
+    - assets/web85/_r92/
+    - assets/web85/_r93/
+    - assets/web85/_r94/
+    - assets/web85/_r95/
+    - assets/web85/_r96/
+    - assets/web85/_r97/
+    - assets/web85/_r98/
+    - assets/web85/_r99/
+    - assets/web85/_r102/
+    - assets/web85/_r103/
+    # ── v14.29.0: las tres leyes nuevas de la casa ──
+    - assets/web85/_r104/
+    - assets/web85/_r105/
+    - assets/web85/_r106/
+    # ── v14.39.0: la ley del vacío vestido ──
+    - assets/web85/_r108/
+    - assets/web85/_r109/
+    # ── v14.45.0: el toque maestro ──
+    - assets/web85/_r110/
+    # ── v14.47.0: la casa al dedo (búsqueda con teclado, cajón,
+    #    foto caliente, blanco y negro, la llama que evoluciona) ──
+    - assets/web85/_r111/
+    - assets/web85/_r112/
+    - assets/web85/_r113/
+    - assets/web85/_r114/
+    # ── v14.51.0: LA LEY ÚNICA DEL ENCUADRE — la ventana del recorte
+    #    se mide en LAYOUT: la foto de la home ES la del editor ──
+    - assets/web85/_r115/
+    # ── v14.52.0: LA LEY DEL MONJE — la puerta de duración, la
+    #    salida de 60 segundos y la verdad del pago ──
+    - assets/web85/_r116/
+    # ── v14.53.0: EL DESCUBRIMIENTO DEL FUEGO — el halo que invita
+    #    y la explicación de las dos verdades, la primera vez ──
+    - assets/web85/_r117/
+    - assets/web85/_r118/
+    - assets/web85/_r119/
+    - assets/web85/_r120/
+    - assets/web85/_r121/
+    - assets/web85/_r122/
+    # ── v14.58.0: LA CONSOLIDACIÓN — v14.61: ¡NUNCA se declaró!
+    #    La ley existía en el fuente desde la v14.58 pero el APK no
+    #    la empaquetaba (404 silencioso en el móvil): la fecha que
+    #    no salta, los selectores del vuelo/notificación, la Forja
+    #    velada y el interruptor del zoom VIVÍAN SÓLO EN EL BANCO.
+    #    Hoy viaja en el paquete, como sus hermanas. ──
+    - assets/web85/_r123/
+    - assets/web85/_r124/
+    # ── v15.0.0 RC: LA CASA QUIETA — el reloj y el número del fuego
+    #    anclados (adiós al temblor de la home) + el fusible del
+    #    gobernador de animación (r86) ──
+    - assets/web85/_r125/
+    # ── v17.4.0 · EL ORO QUE NO VIAJABA — index.html carga
+    #    _r126/r126.js (la cinemática de FUEGO Premium que define
+    #    __fuegoOro.abrir), pero NUNCA se declaró aquí: Flutter no lo
+    #    empaquetaba, el servidor de la casa le servía un PNG con 200
+    #    OK y el botón «PRÓXIMAMENTE» de la hoja de pases quedaba mudo
+    #    (el stub vacío de r96 ganaba la carrera). Mismo patrón del bug
+    #    v14.61 con _r123. Hoy viaja, como sus hermanas. ──
+    - assets/web85/_r126/
+    # ── v17.7.2 · EL DÍA QUE NUNCA VIAJÓ (mandato P1 «el día de la
+    #    home se mueve»): _r127/r127.js (LA VOZ JUSTA de v17.7.0 —
+    #    el peso del día w300 + reloj Sora compensado + purga de
+    #    cachés cruzadas) NUNCA se declaró aquí: la build del Director
+    #    lo servía como 404 (la ley v17.4.0) y EL FIX DEL DÍA JAMÁS
+    #    CORRIÓ EN EL TELÉFONO. Mismo patrón del oro (_r126) y de
+    #    _r123. Hoy viajan las dos leyes de la home quieta: r127 (la
+    #    voz) y r128 (el cierre del pase + el día anclado). ──
+    - assets/web85/_r127/
+    - assets/web85/_r128/
+    # ── v17.8.0 · LA SALIDA QUE EXISTE (mandato P0 §1+§2+§3):
+    #    r128 detectaba el recibo de la hoja de dosis con un
+    #    selector que NUNCA matchea ('.passes .pa-entrega': el
+    #    recibo es HERMANO de .passes dentro de .f-safe — verificado
+    #    estructuralmente en el chunk r85): la hoja con el recibo
+    #    (inset:0, z-index:30, sin botones) quedaba viva PARA SIEMPRE
+    #    sobre el launcher, tragándose todos los toques, y su kicker
+    #    «TIKTOK» hardcoded mentía la app elegida. r129 detecta el
+    #    recibo de verdad (cualquier .pa-entrega fuera de
+    #    .flotante-bg), viste el kicker con la app real y devuelve
+    #    la casa a Home a los 2,4 s por el CANCELAR propio del
+    #    bundle. Además re-clava el congelado del ancho del número
+    #    del fuego EN EL MOMENTO de cada re-mount (antes: hasta 2 s
+    #    sin congelar → la llama se desplazaba). ──
+    - assets/web85/_r129/
+    - assets/web85/_r130/
+    - assets/web85/_r131/
+    # ── v14.64.0: EL REGRESO DE BRASAS — el navegador v14 (export
+    #    estático de la v14.10.2 «EL LLAMADO DEL ORO», el ÚLTIMO que
+    #    vio el Director — insets al pixel v14.9.1, llama actual del
+    #    temporizador, línea del tiempo fuera de la silueta — intacto)
+    #    vuelve al paquete: la casa lo sirve en /brasas/ y el casco
+    #    nativo lo abraza. Cero dependencias externas. ──
+    - assets/brasas/
+    - assets/brasas/_next/static/jwRbJR90_WtNvtAP0PE-I/
+    - assets/brasas/_next/static/chunks/
+    - assets/brasas/_next/static/media/
+    - assets/web85/canon/
+    - assets/web85/flotante/
+    - assets/web85/fonts/
+    - assets/web85/fonts/canon/
+    - assets/web85/fonts/liga/
+    - assets/web85/fonts/roboto/
+    - assets/web85/img/

@@ -1,0 +1,548 @@
+// ═══ LA FICHA DEL FUEGO — el miembro (openSheet + tcStoryHTML) ═══
+// v4.4 · RECONSTRUIDA AL CANON letra a letra:
+//  · EL HERO ES UN FLEX ROW (canon .tc-sh-hero: display:flex;
+//    align-items:center; gap:15px) — antes era un Stack de 128px: la
+//    historia (~190px) se derramaba por debajo y se MONTABA sobre el
+//    nombre y el botón (la captura del dueño: spark «al nivel de
+//    MARTA», texto solapado, botón cortado por el borde).
+//  · LA LLAMA a su talla canónica: duel-flame ES mini (S=3.15·ring,
+//    baseY .90, 33ms) con el TOPE de 118px del CSS (max-width/height)
+//    — antes medía 3.7·ring sin tope: la «llama enorme» de la queja.
+//  · TODAS las animaciones del canon, que faltaban por completo:
+//    PRENDE 700ms (ev .04→tgt, jamás aparece ya encendida), sh2hi .58s
+//    (el altar prende con flash), sh2ember 2.4s∞ (el lecho respira),
+//    tcNumIn .5s rebote delay .12s, tcBarW .8s delay .34s, tcStatIn
+//    .5s delay .26s, tcSparkIn .5s/barra delay .22+.05·i,
+//    tcTodayBreath 2.6s∞ y tcCtaEmber 2.8s∞ (rey).
+//  · La losa: inset 8px (canon .tc-sheet left/right:8), padding
+//    6·20·16, borde rgba(255,181,61,.30), subida .42s cúbica.
+class MemberSheet extends StatefulWidget {
+  final AppState app;
+  final TribuLocal local;
+  final List<TMember> seats;
+  const MemberSheet({super.key, required this.app, required this.local, required this.seats});
+
+  @override
+  State<MemberSheet> createState() => _MemberSheetState();
+}
+
+class _MemberSheetState extends State<MemberSheet>
+    with TickerProviderStateMixin {
+  // — entrada: un solo reloj de 1.2s que lleva TODAS las ventanas —
+  late final AnimationController _in =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..forward();
+  // — infinitos del canon —
+  late final AnimationController _ember =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat(); // sh2ember
+  late final AnimationController _breath =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..repeat(); // tcTodayBreath
+  AnimationController? _ctaE; // tcCtaEmber — solo el REY
+  FlameInstance? _prendeInst;
+  double _prendeT = 0, _prendeLast = 0;
+
+  static double _win(double t, double a, double b) => clampN((t - a) / (b - a), 0, 1).toDouble();
+  static const Cubic _bounce = Cubic(.34, 1.4, .5, 1);
+  static const Cubic _ease = Cubic(.22, .9, .32, 1);
+
+  @override
+  void initState() {
+    super.initState();
+    FlameEngine.I.addListener(_onTick);
+  }
+
+  @override
+  void dispose() {
+    FlameEngine.I.removeListener(_onTick);
+    _in.dispose();
+    _ember.dispose();
+    _breath.dispose();
+    _ctaE?.dispose();
+    super.dispose();
+  }
+
+  // PRENDE (canon openSheet): ev .04→tgt en 700ms, ease-out cuadrático.
+  void _onTick() {
+    final inst = _prendeInst;
+    if (inst == null) return;
+    final (_, now) = FlameEngine.I.clock();
+    if (_prendeLast == 0) _prendeLast = now;
+    final dt = (now - _prendeLast).clamp(0.0, 120.0);
+    _prendeLast = now;
+    if (dt <= 0) return;
+    _prendeT += dt;
+    final tgt = evoToday(_m.today.toDouble());
+    final u = clampN(_prendeT / 700, 0, 1).toDouble();
+    inst.setEv(.04 + (tgt - .04) * (1 - math.pow(1 - u, 2)));
+    if (u >= 1) {
+      _prendeInst = null; // fin del prende; la llama sigue viva sola
+      FlameEngine.I.removeListener(_onTick);
+    }
+  }
+
+  TMember get _m {
+    final idx = widget.app.memberIdx ?? 1;
+    final seats = widget.seats;
+    return (idx >= 0 && idx < seats.length) ? seats[idx] : seats.first;
+  }
+
+  void _give(TMember m) {
+    widget.app.closeTribuSheet();
+    widget.app.giveLena(m);
+    widget.app.tcToast(
+        _kToasts[DateTime.now().second % _kToasts.length].replaceAll('{name}', m.name.toUpperCase()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = widget.app;
+    final m = _m;
+    final col = flameRingColor(m.today.toDouble());
+    final ev = evoToday(m.today.toDouble());
+    final canCTA = !m.you && app.tbLena == 'pendiente';
+    final given = app.tbLena == 'dada' && !m.you;
+    final rey = m.id == 'ainhoa';
+    final ring = (46 + tallaOf(m.today.toDouble()) * 2 + (m.today >= 90 ? 2 : 0)).roundToDouble();
+
+    if (rey && _ctaE == null) {
+      _ctaE = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800))..repeat();
+    }
+
+    final inT = _in.value;
+    // ventanas del canon
+    final numK = _bounce.transform(_win(inT, .12, .62)); // tcNumIn .5s d.12
+    final statK = _ease.transform(_win(inT, .26, .76)); // tcStatIn .5s d.26
+    final barK = _ease.transform(_win(inT, .34, 1.14)); // tcBarW .8s d.34
+    final igK = _win(inT, 0, .58); // sh2hi .58s
+    final igEase = Curves.easeOut.transform(igK);
+    final flash = math.sin(math.pi * igK); // brillo 1.85 en el 55%
+
+    final bedT = _ember.value; // sh2ember: .75↔1
+    final bedOp = .75 + .25 * (math.sin(math.pi * bedT) * math.sin(math.pi * bedT));
+
+    return SheetUp(
+      onClose: app.closeTribuSheet,
+      maxH: .47,
+      inset: 8,
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+      deco: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+        gradient: const LinearGradient(colors: [Color(0xFD181410), Color(0xFD0F0D0A)]),
+        border: const Border(
+          top: BorderSide(color: Color(0x4DFFB53D)),
+          left: BorderSide(color: Color(0x4DFFB53D)),
+          right: BorderSide(color: Color(0x4DFFB53D)),
+        ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x8C000000), blurRadius: 50, offset: Offset(0, -18)),
+          BoxShadow(color: Color(0x1AFFB53D), blurRadius: 24, offset: Offset(0, -2)),
+          BoxShadow(color: Color(0x24FFE9B8), blurRadius: 0, offset: Offset(0, 1)),
+        ],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // grab dorado (canon .tc-sh-grab 18px · span 38×4 ·255,213,102/.35) + ×
+        SizedBox(
+          height: 18,
+          child: Stack(clipBehavior: Clip.none, children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: const Color(0x59FFD566)),
+              ),
+            ),
+            Positioned(
+              top: 2,
+              right: -10,
+              child: GestureDetector(
+                onTap: app.closeTribuSheet,
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: F.glass, border: Border.all(color: Color(0x4DFFB53D))),
+                  child: Center(child: Tx('×', size: 13, weight: FontWeight.w400, ls: 0, color: F.textMid, family: F.fontUi)),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        // EL ALTAR + LA HISTORIA — canon .tc-sh-hero: flex, center, gap 15
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 104,
+                child: Column(children: [
+                  // .tc-sh-av 104×116 + sh2hi (.58s)
+                  SizedBox(
+                    width: 104,
+                    height: 116,
+                    child: Stack(clipBehavior: Clip.none, children: [
+                      // ::before — el halo que respira con su HOY (172@46%)
+                      Positioned(left: (104 - 172) / 2, top: 116 * .46 - 86, child: Blob(172, 172, col.withValues(alpha: .55), opacity: .18 + clampN(m.today, 0, 100) * .0055, fade: .66)),
+                      // ::after — el lecho de brasas (88×18, bottom 3, sh2ember 2.4s∞)
+                      Positioned(left: (104 - 88) / 2, bottom: 3, child: Blob(88, 18, col.withValues(alpha: .38), opacity: bedOp, fade: .7)),
+                      // la llama viva — duel ES mini (3.15·ring), tope 118 del CSS
+                      Positioned(
+                        left: 52 - math.min(ring * 3.15, 118) / 2,
+                        top: 58 - .54 * math.min(ring * 3.15, 118),
+                        child: SizedBox(
+                          width: math.min(ring * 3.15, 118),
+                          height: math.min(ring * 3.15, 118),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: SizedBox(
+                              width: ring * 3.15,
+                              height: ring * 3.15,
+                              child: FlameView(
+                                spec: FlameSpec(ring: ring, seed: m.seed, ev: .04, duel: true, mini: true),
+                                onMounted: (inst) {
+                                  _prendeInst = inst;
+                                  _prendeT = 0;
+                                  _prendeLast = 0;
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      // sh2hi: el altar PRENDE (op .55→1, scale .55→1, y18→0, flash)
+                      Positioned.fill(child: IgnorePointer(child: Opacity(
+                        opacity: math.min(1, igK / .55),
+                        child: Transform.translate(
+                          offset: Offset(0, 18 * (1 - igEase)),
+                          child: Transform.scale(
+                            scale: .55 + .45 * igEase,
+                            child: Stack(children: [
+                              // su contenido real, pintado ya (el de arriba)
+                              const SizedBox.expand(),
+                              // el flash del 55% (brightness 1.85 + drop-shadow)
+                              Positioned.fill(child: Blob(172, 172, const Color(0xFFFFD166), opacity: .9 * flash, fade: .6)),
+                            ]),
+                          ),
+                        ),
+                      ))),
+                    ]),
+                  ),
+                  // tc-sh-num 24px + tcNumIn (rebote, delay .12)
+                  Transform.translate(
+                    offset: Offset(0, 8 * (1 - numK)),
+                    child: Transform.scale(
+                      scale: .8 + .2 * numK,
+                      child: Opacity(
+                        opacity: numK,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: Tx('${m.today}', family: F.fontNum, size: 24, weight: FontWeight.w400, ls: .5, color: const Color(0xFFFFF6E3),
+                              shadows: [Shadow(color: col.withValues(alpha: .6), blurRadius: 20), const Shadow(color: Color(0x99000000), offset: Offset(0, 2), blurRadius: 8)]),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Tx('FUEGO DE HOY', size: 6.5, weight: FontWeight.w900, ls: 2.2, color: F.amber),
+                ]),
+              ),
+              const SizedBox(width: 15),
+              Expanded(child: Padding(padding: const EdgeInsets.only(right: 4), child: _story(m, statK, barK))),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Center(child: Tx(m.name.toUpperCase(), family: F.fontDisplay, size: 23, weight: FontWeight.w400, ls: 2, color: F.cream)),
+        const SizedBox(height: 5),
+        Center(child: Tx(m.line, size: 9, weight: FontWeight.w700, ls: 1, color: F.textLow)),
+        // EL ACTO — un solo botón, o su eco
+        if (canCTA)
+          rey
+              ? Column(children: [
+                  const SizedBox(height: 9),
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    SizedBox(width: 8, height: 8, child: svg(kIcCheck, color: F.gold)),
+                    const SizedBox(width: 5),
+                    Tx('TE LA ECHÓ HOY — LA LEÑA SE DEVUELVE', size: 7.2, weight: FontWeight.w900, ls: 1.8, color: const Color(0xEBFFD166)),
+                  ]),
+                  const SizedBox(height: 9),
+                  _cta('DEVOLVER LA LEÑA A ${m.name.toUpperCase()}', rey: true, onTap: () => _give(m)),
+                  const SizedBox(height: 8),
+                  Tx('+1 A SU FUEGO · +1 A LA GUERRA', size: 7, weight: FontWeight.w900, ls: 1.6, color: const Color(0x85FFB53D)),
+                ])
+              : Column(children: [
+                  const SizedBox(height: 14),
+                  _cta('ECHAR LEÑA A ${m.name.toUpperCase()}', onTap: () => _give(m)),
+                  const SizedBox(height: 8),
+                  Tx('+1 A SU FUEGO · +1 A LA GUERRA', size: 7, weight: FontWeight.w900, ls: 1.6, color: const Color(0x85FFB53D)),
+                ])
+        else if (given)
+          Container(
+            height: 44,
+            margin: const EdgeInsets.only(top: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              color: const Color(0x17FFB53D),
+              border: Border.all(color: const Color(0x57FFB53D)),
+              boxShadow: const [BoxShadow(color: Color(0x14FF8A1F), blurRadius: 18, spreadRadius: 0, offset: Offset(0, 0))],
+            ),
+            child: Center(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                SizedBox(width: 12, height: 12, child: svg(kIcCheck, color: F.gold)),
+                const SizedBox(width: 8),
+                Tx('LEÑA DADA · A ${app.tbGivenTo ?? ''}', size: 9, weight: FontWeight.w800, ls: 1.4, color: F.textMid),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  Widget _cta(String label, {bool rey = false, required VoidCallback onTap}) {
+    final ctaE = _ctaE;
+    final glow = rey && ctaE != null ? .52 + .14 * math.sin(math.pi * 2 * ctaE.value) : .36;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0, .4, .74, 1],
+            colors: [Color(0x80FFFFFF), Color(0xFFFFE9B8), Color(0xFFF0A83A), Color(0xFFC9932A)],
+          ),
+          border: Border.all(color: const Color(0xFF8A5426)),
+          boxShadow: [
+            BoxShadow(color: const Color(0x5CFF8A1F).withValues(alpha: glow), blurRadius: rey ? 30 : 24, offset: const Offset(0, 9)),
+            if (rey) ...[
+              const BoxShadow(color: Color(0x4DFFD166), blurRadius: 26),
+            ],
+            const BoxShadow(color: Color(0x6B000000), blurRadius: 6, offset: Offset(0, 2)),
+            const BoxShadow(color: Color(0xCCFFFFFF), blurRadius: 0, offset: Offset(0, 1)),
+          ],
+        ),
+        child: Center(
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Transform.translate(
+              offset: const Offset(0, -1),
+              child: Opacity(opacity: .88, child: svg(svgFlameDark, w: 13, h: 15)),
+            ),
+            const SizedBox(width: 9),
+            Tx(label, size: 10, weight: FontWeight.w800, ls: 2.6, color: TC.ink),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  // — LA HISTORIA: racha héroe · LA HOGUERA · chispa 7 · momentum —
+  Widget _story(TMember m, double statK, double barK) {
+    final last7 = m.last7.toList();
+    if (last7.isNotEmpty) last7[last7.length - 1] = m.today;
+    final best = m.best;
+    final yd = m.yday;
+    final d = m.today - yd;
+    final (momCls, momTxt) = m.today == 0
+        ? ('risk', 'HOY SIN ENCENDER')
+        : (d > 0 ? ('win', '+$d VS AYER') : (d < 0 ? ('risk', '\u2212${-d} VS AYER') : ('', 'IGUAL QUE AYER')));
+    final sRec = m.sRec;
+    final w = math.min(100, (m.streak / math.max(sRec, 1) * 100).round());
+    final tribe = widget.seats;
+    final tot = tribe.fold<int>(0, (a, x) => a + clampN(x.today, 0, 100));
+    final share = tot > 0 ? (clampN(m.today, 0, 100) / tot * 100).round() : 0;
+    final rank = tribe.where((x) => x.today > m.today).length + 1;
+    final inT = _in.value;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      // la racha héroe
+      Row(children: [
+        svg(kIcFlameTc, w: 14, h: 16, color: F.gold),
+        const SizedBox(width: 8),
+        Tx('${m.streak}', family: F.fontNum, size: 25, weight: FontWeight.w400, ls: .5, color: F.gold, shadows: const [Shadow(color: Color(0x80FFB53D), blurRadius: 15)]),
+        const SizedBox(width: 8),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Tx('DÍAS', size: 6.5, weight: FontWeight.w900, ls: 1.4, color: F.textLow, height: 1.6),
+          Tx('ARDIENDO', size: 6.5, weight: FontWeight.w900, ls: 1.4, color: F.textLow, height: 1.6),
+        ]),
+        const Spacer(),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Tx('RÉCORD', size: 5.8, weight: FontWeight.w900, ls: 1.1, color: F.textDim, height: 1.6),
+          Tx('${sRec}D', size: 5.8, weight: FontWeight.w900, ls: 1.1, color: F.textDim, height: 1.6),
+        ]),
+      ]),
+      const SizedBox(height: 7),
+      // la barra hacia el récord (tcBarW .8s d.34)
+      SizedBox(
+        height: 3,
+        child: Stack(children: [
+          Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), color: const Color(0x1AFFB53D))),
+          FractionallySizedBox(
+            widthFactor: (w / 100) * barK,
+            alignment: Alignment.centerLeft,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                gradient: const LinearGradient(colors: [Color(0x66FFB53D), Color(0xFFFFD166)]),
+                boxShadow: [BoxShadow(color: const Color(0x66FFB53D).withValues(alpha: .4), blurRadius: 7)],
+              ),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 7),
+      // LA HOGUERA (tcStatIn .5s d.26: op 0→1, translateX 16→0)
+      Opacity(
+        opacity: statK,
+        child: Transform.translate(
+          offset: Offset(16 * (1 - statK), 0),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(9),
+              gradient: const LinearGradient(colors: [Color(0x16FFB53D), Color(0x08FFB53D)]),
+              border: Border.all(color: const Color(0x52FFB53D)),
+              boxShadow: const [BoxShadow(color: Color(0x12FF8C28), blurRadius: 14), BoxShadow(color: Color(0x14FFE9B8), blurRadius: 0, offset: Offset(0, 1))],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                svg(kIcFlameTc, w: 9, h: 10, color: F.amber),
+                const SizedBox(width: 5),
+                Expanded(child: Tx('${m.you ? 'TU' : 'SU'} PARTE DE LA HOGUERA', size: 6, weight: FontWeight.w900, ls: .9, color: F.textLow)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(5),
+                    color: const Color(0x17FFD166),
+                    border: Border.all(color: const Color(0x47FFD166)),
+                    boxShadow: [BoxShadow(color: const Color(0x2EFFD166).withValues(alpha: .18), blurRadius: 9)],
+                  ),
+                  child: Tx('$rankº DE ${tribe.length}', family: F.fontNum, size: 8.5, weight: FontWeight.w400, ls: .5, color: F.gold),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              // la barra SEGMENTADA de la tribu
+              SizedBox(
+                height: 9,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: Row(children: [
+                    for (final x in tribe)
+                      Flexible(
+                        flex: math.max(1, tot > 0 ? (clampN(x.today, 0, 100) / tot * 100).round() : 1),
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: .75),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(1.5),
+                            gradient: ((x.you && m.you) || (!x.you && x.id == m.id))
+                                ? const LinearGradient(colors: [Color(0xFFFFD166), Color(0xFFFF8A1F)])
+                                : (x.today == 0 ? null : const LinearGradient(colors: [Color(0x80FF8A1F), Color(0x42FF781E)])),
+                            color: x.today == 0 ? const Color(0x298C8779) : null,
+                            boxShadow: ((x.you && m.you) || (!x.you && x.id == m.id)) ? [BoxShadow(color: const Color(0xBFFFB53D).withValues(alpha: .75), blurRadius: 8)] : null,
+                          ),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 5),
+              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Tx('$share%', family: F.fontNum, size: 15, weight: FontWeight.w400, ls: .5, color: const Color(0xFFFFF6E3), shadows: const [Shadow(color: Color(0x8CFFB53D), blurRadius: 12)]),
+                const SizedBox(width: 5),
+                Tx('DEL FUEGO DE HOY · $tot JUNTOS', size: 6, weight: FontWeight.w900, ls: 1.2, color: F.textDim),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+      const SizedBox(height: 7),
+      // la chispa de 7 días (tcSparkIn .5s/barra d.22+.05·i + today breath)
+      SizedBox(
+        height: 33,
+        child: Stack(children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (int i = 0; i < last7.length; i++)
+              Expanded(
+                child: _SparkBar(
+                  h: math.max(4, clampN(last7[i], 0, 100).toDouble()),
+                  isToday: i == last7.length - 1,
+                  isOff: last7[i] == 0,
+                  k: _bounce.transform(_win(inT, .22 + .05 * i, .72 + .05 * i)),
+                  breath: _breath.value,
+                ),
+              ),
+          ]),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: (100 - clampN(best, 0, 100)) / 100 * 33 - 1,
+            child: Container(height: 0, decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x94FFD166), width: 1, style: BorderStyle.solid)))),
+          ),
+          Positioned(
+            right: 0,
+            top: (100 - clampN(best, 0, 100)) / 100 * 33 - 9,
+            child: Tx('TOPE $best', family: F.fontNum, size: 7, weight: FontWeight.w400, ls: .3, color: F.gold, shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 3)]),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 7),
+      // el momentum VS ayer
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          color: momCls == 'win' ? const Color(0x146BC87C) : (momCls == 'risk' ? const Color(0x12FF5A3C) : const Color(0x0FFFFB53D)),
+          border: Border.all(color: momCls == 'win' ? const Color(0x4D6BC87C) : (momCls == 'risk' ? const Color(0x4DFF5A3C) : const Color(0x29FFB53D))),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          svg(
+            momCls == 'win'
+                ? '<svg viewBox="0 0 10 10" width="9" height="9" fill="none"><path d="M2 6.5 5 3.5 8 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+                : (momCls == 'risk'
+                    ? '<svg viewBox="0 0 10 10" width="9" height="9" fill="none"><path d="M2 3.5 5 6.5 8 3.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+                    : '<svg viewBox="0 0 10 10" width="9" height="9" fill="none"><path d="M2 5h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'),
+            color: momCls == 'win' ? F.win : (momCls == 'risk' ? const Color(0xFFFF8A72) : F.textMid),
+          ),
+          const SizedBox(width: 5),
+          Tx(momTxt, size: 7.2, weight: FontWeight.w900, ls: 1.1, color: momCls == 'win' ? F.win : (momCls == 'risk' ? const Color(0xFFFF8A72) : F.textMid)),
+        ],
+      ),
+    ]);
+  }
+}
+
+/// Una barra del spark: tcSparkIn (scaleY desde abajo) + tcTodayBreath.
+class _SparkBar extends StatelessWidget {
+  final double h;
+  final bool isToday, isOff;
+  final double k;
+  final double breath;
+  const _SparkBar({required this.h, required this.isToday, required this.isOff, required this.k, required this.breath});
+
+  @override
+  Widget build(BuildContext context) {
+    final bedOp = .45 + .4 * (math.sin(math.pi * breath) * math.sin(math.pi * breath));
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Transform.scale(
+        scale: .5 + .5 * k, // scaleY(0)→1 desde abajo
+        child: Opacity(
+          opacity: isToday ? k : .9 * k,
+          child: Container(
+            width: 9,
+            height: h,
+            margin: const EdgeInsets.only(right: 3.5),
+            decoration: BoxDecoration(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(2), bottom: Radius.circular(1)),
+              gradient: isToday
+                  ? const LinearGradient(colors: [Color(0xFFFFD166), Color(0xFFFF8A1F)])
+                  : (isOff ? null : const LinearGradient(colors: [Color(0xB3FF8A1F), Color(0x38FF8A1F)])),
+              color: isOff ? const Color(0x388C8779) : null,
+              boxShadow: isToday
+                  ? [BoxShadow(color: const Color(0x8CFFB53D).withValues(alpha: bedOp), blurRadius: 9)]
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

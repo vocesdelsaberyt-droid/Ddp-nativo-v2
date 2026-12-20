@@ -1,0 +1,90 @@
+/* ════════════════════════════════════════════════════════════════
+   FUEGO R85 · LA CASA, REDISEÑADA — LA CAPA FINAL
+   ────────────────────────────────────────────────────────────────
+   La voz del Director, hecha ley:
+     1 · LA FRASE ES CINE, NO CAJA: visible o tras el velo, la frase
+         vive SOBRE la foto con un manto de luz — la foto nunca se
+         encoge, nunca queda detrás. La racha la acompaña, discreta.
+     2 · LA ESQUINA DEL FUEGO: la insignia sube unos píxeles y pega
+         a su esquina derecha; el número ABRAZA la base visible de
+         la llama (la cortesía de r83, afinada): junto, sin pisarse
+         en ningún valor — la llama estirada nunca lo alcanza.
+     3 · LAS CUATRO, A TALLA DE DEDO: filas más generosas y letras
+         legibles (16,5 px) — sin tocar el modo íconos de la .80.
+     4 · LA LIGA Y LA TRIBU, A SANGRE COMPLETA: el canon ocupa la
+         pantalla entera (adiós a la media pantalla) — y los swipes
+         navegan sus tabs; el swipe de vuelta regresa a la casa.
+   El reloj y el día: INTACTOS (ley de la casa).
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · LA FRASE ES CINE ─────────────────────────────────────── */
+.home-anchor .anchor-phrase {
+  position: absolute !important;
+  left: 4px !important; right: 4px !important; bottom: 44px !important;
+  padding: 34px 12px 10px !important;
+  min-height: 0 !important;
+  background: linear-gradient(180deg,
+    rgba(5,5,5,0) 0%,
+    rgba(5,5,5,.55) 52%,
+    rgba(5,5,5,.86) 100%) !important;
+  z-index: 5;
+}
+.home-anchor.phrase-on .anchor-phrase { position: absolute !important; }
+
+/* la racha: besa el pie de la foto, bajo la frase, con su velo */
+.anchor-streak {
+  position: absolute !important;
+  left: 0 !important; right: 0 !important; bottom: 9px !important;
+  margin-top: 0 !important;
+  text-shadow: 0 1px 10px rgba(0,0,0,.9);
+  z-index: 5;
+}
+
+/* ── 2 · LA ESQUINA DEL FUEGO ─────────────────────────────────── */
+/* la insignia: unos píxeles más alta, pegada a su esquina.
+   v13.2.0 (mandato del Director · «solo 20 píxeles, no 40 — y el
+   número a su sitio»): la columna es ABSOLUTA (r82/r83) y su única
+   palanca viva es `bottom` (el margin-top estaba muerto: con
+   top:auto + bottom anclado, nunca movió nada). Total desde el
+   origen: bottom 14 → 34 = +20 px EXACTOS de llama. El NÚMERO ya no
+   viaja con ella: +20px de compensación abajo lo devuelven a su
+   posición original en pantalla.                                   */
+.home-fire-col {
+  right: -8px !important;
+  bottom: 34px !important;
+}
+/* el número abraza la base visible de la llama: -0,18·h la sube al
+   borde visible del lienzo; +6 de cortesía. Si la llama se estira
+   hasta el pie, quedan 6+0,18·h de aire: NUNCA se pisan.
+   v13.2.0 · +20px: la llama subió, el número NO — vuelve a su
+   posición original en pantalla (mandato del Director).            */
+.home-fire-num {
+  margin-top: calc(var(--r83-h, 148px) * -0.18 + 6px + 20px) !important;
+}
+
+/* ── 3 · LAS CUATRO, A TALLA DE DEDO ──────────────────────────── */
+html:not(.r80-no-home-icons) .fav-row {
+  padding: 13px 4px !important;
+  gap: 12px !important;
+}
+html:not(.r80-no-home-icons) .home-apps .fav-row .label {
+  font-size: 16.5px !important;
+  letter-spacing: .3px !important;
+}
+
+/* ── 4 · LA LIGA Y LA TRIBU, A SANGRE COMPLETA ────────────────── */
+.canon-host {
+  flex: 1 1 0;
+  min-height: 0;
+  contain: layout style;
+  transform: translateZ(0);
+}
+/* cuando el canon vive, el escenario vacío cede su sitio */
+.f-screen:has(.canon-host:not([style*="none"])) .f-anim-fade-up {
+  display: none !important;
+}
+
+/* ── 5 · QUIEN PIDE CALMA, RECIBE CALMA ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .home-fire-num { transition: none; }
+}

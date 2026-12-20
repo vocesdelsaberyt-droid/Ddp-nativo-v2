@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  vigilante_config.xml — FUEGO v6.9.3 «EL VIGILANTE»
+  ─────────────────────────────────────────────────
+  Configuración DELIBERADAMENTE mínima del AccessibilityService:
+
+  • typeWindowStateChanged — SOLO escucha qué paquete toma el foco de
+    ventana. Es el evento que llega AL MILISEGUNDO cuando una app
+    revive desde RECIENTES (launcher, notificación, split-screen).
+    No hay typeViewClicked, ni typeViewTextChanged, ni gestos: el
+    Vigía no es una cámara, es el altavoz de la estación.
+
+  • canRetrieveWindowContent="false" — PROHIBIDO leer el contenido de
+    ninguna ventana. El servicio NO puede ver texto, contraseñas ni
+    pantallas: solo el NOMBRE del paquete del evento.
+
+  • feedbackGeneric — no aportamos feedback táctil/sonoro (el Vigía
+    avisa al Muro por código, no al usuario por braille).
+
+  • notificationTimeout="50" — el sistema puede agrupar eventos con
+    50 ms de margen; la latencia sigue siendo sub-perceptible.
+
+  • isAccessibilityTool="true" — marca FUEGO como herramienta de
+    accesibilidad/bienestar digital ante Android (API 31+; ignorado en
+    versiones anteriores). Relevantes: (1) Android 17 Advanced
+    Protection revoca la accesibilidad de apps NO marcadas como tool;
+    (2) la interfaz de Ajustes lo presenta con la descripción completa
+    (transparencia de qué hace y qué NO hace).
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/vigilante_descripcion"
+    android:summary="@string/vigilante_resumen"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:notificationTimeout="50"
+    android:canRetrieveWindowContent="false"
+    android:isAccessibilityTool="true" />

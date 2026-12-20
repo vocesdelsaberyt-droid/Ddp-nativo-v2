@@ -1,0 +1,8 @@
+{
+  "_leeme": "CONFIGURACIÓN DE LA LIGA REAL · FUEGO v17.6.1 (LA LIGA VIVA). Este build lleva las claves REALES del Director: son la publishable key del proyecto svkltuvuvwuqultgthju — PÚBLICAS por diseño (nacen para vivir dentro del app; el servidor valida todo con RLS y RPCs SECURITY DEFINER). La service_role key NUNCA viaja aquí: si algún día la expones fuera de tu entorno, rota AMBAS desde el dashboard. El backend fue AUDITADO EN VIVO el 3-12-2026 (RLS niega el acceso directo; fn_set_style estaba rota → SQL-SUPABASE-DEFINITIVO-v17.6.1.sql la corrige y añade config/weeks_won).",
+  "mode": "supabase",
+  "supabaseUrl": "https://svkltuvuvwuqultgthju.supabase.co",
+  "anonKey": "sb_publishable_VT7Td70kKi4_vRmj1Y9b2Q_ek5fQSxG",
+  "pollSeconds": 60,
+  "boardSize": 30
+}
