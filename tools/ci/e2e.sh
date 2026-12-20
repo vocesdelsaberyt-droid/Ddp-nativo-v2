@@ -110,15 +110,11 @@ curar_anr
 esperar_home
 capturar 01_home_reposo
 
-# ── 02 · HOME REVELADA (frase larga + LAS CUATRO completas) ──────
+# ── 02 · HOME REVELADA (arranque limpio + revelado: la primera
+# pulsación larga tras el arranque del 01 no siempre despierta el velo)
+arrancar 20
 revelar
-for t in 1 2 3 4 5; do
-  adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-  D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
-  echo "$D" | grep -q 'resource-id="home-apps"' && echo "$D" | grep -q "Ajustes" && ! echo "$D" | grep -q "isn.t responding" && break
-  echo "$D" | grep -q "isn.t responding" && { adb shell input tap 540 1460; sleep 8; } || revelar
-  sleep 2
-done
+sleep 1
 capturar 02_home_revelada
 
 # ── 03 · FRASE CORTA (1 línea, centrada en su hueco reservado) ────
