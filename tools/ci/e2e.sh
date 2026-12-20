@@ -95,7 +95,11 @@ arrancar() {
   esperar_home
 }
 revelar() {
-  adb shell input swipe 540 1687 540 1687 1100
+  # El input swipe a veces no despierta el velo; el motionevent DOWN/UP
+  # a 1 s sí (es el mismo gesto que el DOWN del drag, que sí reveló).
+  adb shell input motionevent DOWN 540 1687
+  sleep 1
+  adb shell input motionevent UP 540 1687
   sleep 2
   curar_anr
 }
@@ -152,11 +156,15 @@ sleep 1
 adb shell input motionevent MOVE 540 1800
 adb shell input motionevent MOVE 540 1900
 sleep 1
-adb shell input motionevent UP 540 1900
-sleep 2
+# El dump del orden FINAL se toma CON EL DEDO AÚN ABAJO: así el velo
+# sigue abierto y las filas viven; luego se suelta y se captura el orden.
 adb shell uiautomator dump /sdcard/orden_despues.xml >/dev/null 2>&1
 adb pull /sdcard/orden_despues.xml screenshots/orden_despues.xml >/dev/null 2>&1 || true
-capturar 05_home_drag_reordenado
+adb shell input motionevent UP 540 1900
+sleep 1
+adb exec-out screencap -p > screenshots/05_home_drag_reordenado.png
+adb shell uiautomator dump /sdcard/05_home_drag_reordenado.xml >/dev/null 2>&1
+adb pull /sdcard/05_home_drag_reordenado.xml screenshots/05_home_drag_reordenado.xml >/dev/null 2>&1 || true
 # persistencia: force-stop + relanzo, el orden debe seguir vivo
 arrancar 20
 revelar
