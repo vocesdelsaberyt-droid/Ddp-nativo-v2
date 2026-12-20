@@ -171,38 +171,46 @@ fun AnchorPhoto(
         // 68,41dp reservado SIEMPRE — frase corta de 1 línea y larga de 2
         // centradas en él, jamás sobre la fotografía).
         val phraseAlpha = if (anchor.showPhrase) 1f else revealAlpha
+        // El hueco EXTERNO mide 68,41dp y es el que el banco y el UIAutomator
+        // miden (la caja con padding reduce la caja de semántica al contenido).
+        // El testTag vive en la caja exterior; el padding, en la interior.
         Box(
-            contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
                 .height((HomeMetrics.PHRASE_H * s).dp)
-                .padding(
-                    top = (HomeMetrics.PHRASE_PAD_TOP * s).dp,
-                    start = (HomeMetrics.PHRASE_PAD_SIDE * s).dp,
-                    end = (HomeMetrics.PHRASE_PAD_SIDE * s).dp,
-                )
-                .testTag(FuegoTestTags.HOME_ANCHOR_PHRASE)
-                .then(
-                    if (onEditPhrase != null && (revealed || anchor.showPhrase)) {
-                        Modifier.pointerInput(anchor.phrase) {
-                            detectTapGestures(onTap = { onEditPhrase() })
-                        }
-                    } else {
-                        Modifier
-                    },
-                ),
+                .testTag(FuegoTestTags.HOME_ANCHOR_PHRASE),
         ) {
-            Text(
-                text = anchor.phrase.uppercase(),
-                style = phraseStyle,
-                color = FuegoColor.Pearl,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .alpha(phraseAlpha),
-            )
+                    .padding(
+                        top = (HomeMetrics.PHRASE_PAD_TOP * s).dp,
+                        start = (HomeMetrics.PHRASE_PAD_SIDE * s).dp,
+                        end = (HomeMetrics.PHRASE_PAD_SIDE * s).dp,
+                    )
+                    .then(
+                        if (onEditPhrase != null && (revealed || anchor.showPhrase)) {
+                            Modifier.pointerInput(anchor.phrase) {
+                                detectTapGestures(onTap = { onEditPhrase() })
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                Text(
+                    text = anchor.phrase.uppercase(),
+                    style = phraseStyle,
+                    color = FuegoColor.Pearl,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(phraseAlpha),
+                )
+            }
         }
     }
 }

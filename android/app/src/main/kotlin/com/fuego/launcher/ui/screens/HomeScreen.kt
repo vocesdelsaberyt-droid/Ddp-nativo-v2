@@ -613,6 +613,11 @@ private fun AppZone(
                                         dragStarted = true
                                         dragIndex = originIndex
                                         dragOffsetY = dy
+                                        // La primera coordenada del arrastre ya está
+                                        // contada en dragOffsetY: si no se actualiza
+                                        // lastY aquí, el bloque de abajo la vuelve a
+                                        // sumar y la fila salta una posición de más.
+                                        lastY = change.position.y
                                         // La barra contextual, si vive, se queda
                                         // quieta: el contenido no salta bajo el
                                         // dedo y el arrastre respira estable.
