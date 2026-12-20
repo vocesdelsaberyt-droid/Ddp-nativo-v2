@@ -340,7 +340,7 @@ class VisualParityTest {
                 "(mínimo 28%) — volvió aplastada"
         }
         // ── LA FECHA Y 45/100 EN LA MISMA LÍNEA BASE ──────────────────────
-        val date = rule.onNodeWithText("MIÉRCOLES, 16 DE DICIEMBRE")
+        val date = rule.onNodeWithText("MIÉRCOLES, 16 DE DICIEMBRE", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         val num = rule.onNodeWithTag(FuegoTestTags.HOME_FIRE_NUMBER, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
@@ -349,12 +349,12 @@ class VisualParityTest {
                 "en ${date.bottom}px — volvieron a líneas base distintas"
         }
         // ── EL RELOJ Y LA FECHA DE LA CASA ───────────────────────────────
-        val clock = rule.onNodeWithText("21:17").fetchSemanticsNode().boundsInRoot
+        val clock = rule.onNodeWithText("21:17", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         // La fecha lleva padding-top 7,33dp: su nodo de semántica nace justo
         // en el cierre del reloj (la caja incluye el aire); la igualdad es la
         // geometría correcta del DOM, no una fecha encima del reloj.
-        assert(date.top >= clock.bottom) {
-            "P(${widthDp}x${heightDp}): la fecha nace por encima del cierre del reloj " +
+        assert(date.top > clock.bottom) {
+            "P(${widthDp}x${heightDp}): la fecha nace antes que el reloj cierra " +
                 "(date.top=${date.top} · clock.bottom=${clock.bottom})"
         }
 
