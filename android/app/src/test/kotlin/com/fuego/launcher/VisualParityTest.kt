@@ -350,8 +350,12 @@ class VisualParityTest {
         }
         // ── EL RELOJ Y LA FECHA DE LA CASA ───────────────────────────────
         val clock = rule.onNodeWithText("21:17").fetchSemanticsNode().boundsInRoot
-        assert(date.top > clock.bottom) {
-            "P(${widthDp}x${heightDp}): la fecha nace antes que el reloj cierra"
+        // La fecha lleva padding-top 7,33dp: su nodo de semántica nace justo
+        // en el cierre del reloj (la caja incluye el aire); la igualdad es la
+        // geometría correcta del DOM, no una fecha encima del reloj.
+        assert(date.top >= clock.bottom) {
+            "P(${widthDp}x${heightDp}): la fecha nace por encima del cierre del reloj " +
+                "(date.top=${date.top} · clock.bottom=${clock.bottom})"
         }
 
         // ── LA LLAMA VIVE (45/100 con su insignia de verdad) ─────────────
