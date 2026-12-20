@@ -288,7 +288,7 @@ jobs:
 
       - name: 8c. PARIDAD DOM — la casa nativa contra el DOM web85 medido (Playwright @360×800)
         run: |
-          python3 tools/ci/comparar_dom.py screenshots/02_home_revelada.xml screenshots/dom-paridad.json
+          python3 tools/ci/comparar_dom.py screenshots/orden_antes.xml screenshots/dom-paridad.json
           cat screenshots/dom-paridad.json
 
       - name: "8c2. Side-by-side visual · la casa nativa vs el WebView web85 (para el PDF)"

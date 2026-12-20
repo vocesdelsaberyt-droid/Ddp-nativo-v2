@@ -50,6 +50,8 @@ object FireStateBridge {
     private const val KEY_FAVORITAS = "flutter.fuego_favoritas"
     private const val KEY_CUSTOM_LABELS = "flutter.fuego_nombres_personalizados"
     private const val KEY_PHRASE = "flutter.fuego_phrase"
+    /** CI: la app PASE que el workflow siembra para la captura 06/07. */
+    private const val KEY_CI_PASE = "flutter.fuego_ci_pase"
 
     /**
      * v17.9.6 · LA MARCA DE LA LISTA (el bug de las CUATRO invisibles,
@@ -388,7 +390,8 @@ object FireStateBridge {
             // web85: WhatsApp, YouTube, Instagram, TikTok, Netflix…). Sin
             // esto, una instalación nueva (motor Dart aún no sincronizado)
             // mostraba un cajón sin PASE — el bug del Director.
-            val toll = (FireState.restrictedApps + DEFAULT_RESTRICTED_APPS).toSet()
+            val ciPase = flutterPrefs(context)?.stringListOr(KEY_CI_PASE).orEmpty()
+            val toll = (FireState.restrictedApps + DEFAULT_RESTRICTED_APPS + ciPase).toSet()
             val blockedFull = runCatching { FireState.fullyBlockedApps }.getOrDefault(emptySet())
             pm.queryIntentActivities(launcherIntent, 0).asSequence()
                 .map { it to (it.loadLabel(pm)?.toString().orEmpty().trim()) }

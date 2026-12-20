@@ -33,6 +33,7 @@ fi
 echo "FAVORITAS SEMBRADAS: $SEM_PKGS"
 FAV_JSON=$(echo $SEM_PKGS | python3 -c 'import sys,json; print(json.dumps(sys.stdin.read().split()))')
 PASE_PKG=$(echo $SEM_PKGS | awk '{print $1}')
+PASE_JSON=$(python3 -c 'import json,sys; print(json.dumps([sys.argv[1]]))' "$PASE_PKG")
 echo "PASE SEMBRADO EN: $PASE_PKG"
 mkdir -p /tmp/seed
 sembrar_casa() {
@@ -43,6 +44,7 @@ sembrar_casa() {
   <string name="flutter.fuego_favoritas">VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu!$FAV_JSON</string>
   <string name="flutter.fuego_phrase">$frase</string>
   <string name="flutter.fuego_phrase_rest">velo</string>
+  <string name="flutter.fuego_ci_pase">VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu!$PASE_JSON</string>
 </map>
 XML
   cat > /tmp/seed/fuego_fire_state.xml <<XML
@@ -93,13 +95,15 @@ arrancar() {
   esperar_home
 }
 revelar() {
-  adb shell input swipe 540 1700 540 1700 1100
+  adb shell input swipe 540 1687 540 1687 1100
   sleep 2
   curar_anr
 }
 capturar() {
-  adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
+  # PRIMERO la captura (el velo de 5 s y el menú de 6 s son cortos bajo
+  # SwiftShader); el XML para las aserciones se toma después.
   adb exec-out screencap -p > "screenshots/$1.png"
+  adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
   adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
 }
 
@@ -180,7 +184,7 @@ try:
     t = open('/tmp/ui_tap.xml', encoding='utf-8', errors='replace').read()
 except Exception:
     t = ''
-m = re.search(r'<node[^>]*text="Ajustes"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+m = re.search(r'<node[^>]*text="PASE"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
 if m:
     x1, y1, x2, y2 = map(int, m.groups())
     print((x1 + x2) // 2, (y1 + y2) // 2)
