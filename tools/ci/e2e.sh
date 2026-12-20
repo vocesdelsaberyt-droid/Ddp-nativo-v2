@@ -96,12 +96,12 @@ arrancar() {
 }
 revelar() {
   # El input swipe a veces no despierta el velo; el motionevent DOWN/UP
-  # a 1 s sí (es el mismo gesto que el DOWN del drag, que sí reveló).
+  # a 1 s sí. El curar_anr NO va aquí: su dump lento consumía los 5 s del
+  # velo y el orden_antes del 05 ya salía en reposo (sin filas).
   adb shell input motionevent DOWN 540 1687
   sleep 1
   adb shell input motionevent UP 540 1687
-  sleep 2
-  curar_anr
+  sleep 1
 }
 capturar() {
   # PRIMERO la captura (el velo de 5 s y el menú de 6 s son cortos bajo
@@ -109,6 +109,7 @@ capturar() {
   adb exec-out screencap -p > "screenshots/$1.png"
   adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
   adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
+  curar_anr
 }
 
 # ── 01 · HOME EN REPOSO (foto + dock; la frase y las apps veladas) ──
