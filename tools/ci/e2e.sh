@@ -24,8 +24,11 @@ for p in com.android.settings com.android.camera2 com.android.calculator2 com.an
   fi
 done
 if [ "$(echo $SEM_PKGS | wc -w)" -lt 4 ]; then
+  # El --brief de query-activities imprime «13 activities found:» y luego
+  # «Activity #0: ... com.android.calendar»: el paquete es el ÚLTIMO token.
   SEM_PKGS=$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>/dev/null \
-    | tr -d '\r' | grep -v com.fuego.launcher | cut -d/ -f1 | head -4 | tr '\n' ' ')
+    | tr -d '\r' | grep -v 'activities found' | awk '{print $NF}' \
+    | grep -E '^[a-zA-Z0-9_.]+$' | grep -v '^com.fuego.launcher$' | head -4 | tr '\n' ' ')
 fi
 echo "FAVORITAS SEMBRADAS: $SEM_PKGS"
 FAV_JSON=$(echo $SEM_PKGS | python3 -c 'import sys,json; print(json.dumps(sys.stdin.read().split()))')
@@ -50,9 +53,11 @@ XML
   </string-set>
 </map>
 XML
-  adb shell run-as com.fuego.launcher sh -c 'mkdir -p shared_prefs' || true
-  adb shell run-as com.fuego.launcher sh -c 'cat > shared_prefs/FlutterSharedPreferences.xml' < /tmp/seed/FlutterSharedPreferences.xml
-  adb shell run-as com.fuego.launcher sh -c 'cat > shared_prefs/fuego_fire_state.xml' < /tmp/seed/fuego_fire_state.xml
+  # adb shell une los argumentos con espacios y PIERDE las comillas del
+  # sh -c: hay que pasarle UN solo string con las comillas internas.
+  adb shell "run-as com.fuego.launcher sh -c 'mkdir -p shared_prefs'" || true
+  adb shell "run-as com.fuego.launcher sh -c 'cat > shared_prefs/FlutterSharedPreferences.xml'" < /tmp/seed/FlutterSharedPreferences.xml
+  adb shell "run-as com.fuego.launcher sh -c 'cat > shared_prefs/fuego_fire_state.xml'" < /tmp/seed/fuego_fire_state.xml
 }
 sembrar_casa "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN"
 echo "== SEMILLA =="; adb shell run-as com.fuego.launcher cat shared_prefs/FlutterSharedPreferences.xml || true
