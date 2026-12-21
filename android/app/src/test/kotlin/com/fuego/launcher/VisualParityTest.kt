@@ -349,6 +349,16 @@ class VisualParityTest {
             .fetchSemanticsNode().boundsInRoot
         val num = rule.onNodeWithTag(FuegoTestTags.HOME_FIRE_NUMBER, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
+        val clock = rule.onNodeWithText("21:17", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val divider = rule.onNodeWithTag(FuegoTestTags.HOME_DIVIDER_UP, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        println(
+            "FUEGO-GEO P(${widthDp}x${heightDp}) s=$s d=${rule.density.density} " +
+                "fs=${rule.density.fontScale} · clock[${clock.top}..${clock.bottom}] " +
+                "date[${date.top}..${date.bottom}] num[${num.top}..${num.bottom}] " +
+                "div[${divider.top}]",
+        )
         assert(abs(num.bottom - date.bottom) <= tol(1.5f)) {
             "P(${widthDp}x${heightDp}): el número termina en ${num.bottom}px y la fecha " +
                 "en ${date.bottom}px — volvieron a líneas base distintas"
@@ -358,8 +368,7 @@ class VisualParityTest {
         // La divisoria superior (149,09·s) JAMÁS toca la fecha (141,75·s)
         // ni el número (142,67·s): aire de 7,34dp y 6,42dp — el mandato del
         // Director exige ≥ 4dp de aire; la casa da el aire EXACTO del DOM.
-        val divider = rule.onNodeWithTag(FuegoTestTags.HOME_DIVIDER_UP, useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
+        // (divider y clock ya viven arriba, junto al diagnóstico FUEGO-GEO.)
         assert(date.bottom <= divider.top - px(4f)) {
             "P(${widthDp}x${heightDp}): la fecha (${date.bottom}px) rozó la divisoria " +
                 "(${divider.top}px) — el defecto ① del Redmi vive"
@@ -377,8 +386,8 @@ class VisualParityTest {
             "P(${widthDp}x${heightDp}): el aire del 45/100 = ${divider.top - num.bottom}px " +
                 "(el DOM mide ${px(6.42f)}px)"
         }
-        // ── EL RELOJ Y LA FECHA DE LA CASA ───────────────────────────────
-        val clock = rule.onNodeWithText("21:17", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // ── EL RELOJ Y LA FECHA DE LA CASA ─────────────────────────────
+        // (clock ya vive arriba, junto al diagnóstico FUEGO-GEO.)
         // La fecha lleva padding-top 7,33dp: su nodo de semántica nace justo
         // en el cierre del reloj (la caja incluye el aire); la igualdad es la
         // geometría correcta del DOM, no una fecha encima del reloj.
@@ -553,6 +562,11 @@ class VisualParityTest {
         }
 
         // LA HOJA NUEVA, ABIERTA SOBRE EL CAJÓN:
+        // DIAGNÓSTICO (v17.9.12-r6): la verdad del estado y del árbol.
+        println(
+            "FUEGO-HOJA passesApp=${stateHolder.value.drawer.passesApp?.label} · " +
+                "eventos=${events.map { it::class.simpleName }}",
+        )
         rule.onNodeWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true).assertExists()
         rule.onNodeWithText("PASES").assertExists()
         rule.onNodeWithText("· 5 AL DÍA").assertExists()
