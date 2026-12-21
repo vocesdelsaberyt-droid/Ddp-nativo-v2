@@ -44,6 +44,7 @@ import com.fuego.launcher.ui.state.DockAction
 import com.fuego.launcher.ui.state.DrawerApp
 import com.fuego.launcher.ui.state.DrawerState
 import com.fuego.launcher.ui.state.DrawerAppState
+import com.fuego.launcher.ui.state.FireCounterState
 import com.fuego.launcher.ui.state.drawerRouteFor
 import com.fuego.launcher.ui.state.HomeUiEvent
 import com.fuego.launcher.ui.state.HomeUiState
@@ -534,6 +535,9 @@ class VisualParityTest {
         val stateHolder = mutableStateOf(
             HomeUiState(
                 drawer = DrawerState(apps = listOf(toll).toPersistentList(), loading = false),
+                // v17.9.12-r11 · EL BOLSILLO DEL CANON: 5 pases (lo que el
+                // E2E siembra en fuego_fire_state.xml y la hoja respira).
+                fire = FireCounterState(passesAvailable = 5),
                 anchor = AnchorState(phrase = "NO APAGARÉ MI FUEGO INTERIOR"),
             ),
         )
