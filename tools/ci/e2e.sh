@@ -107,13 +107,19 @@ revelar() {
   sleep 1
 }
 capturar() {
-  adb exec-out screencap -p > "screenshots/$1.png"
+  # v17.9.12-r19 · EL GUARDIÁN DEL SERVIDOR adb: si la conexión respira
+  # mal, el server renace antes de la captura; y el screencap reienta UNA
+  # vez (los hipo de adb bajo SwiftShader no matan la certificación).
+  adb get-state >/dev/null 2>&1 || { adb start-server >/dev/null 2>&1 || true; sleep 5; }
+  adb exec-out screencap -p > "screenshots/$1.png" || { sleep 3; adb exec-out screencap -p > "screenshots/$1.png"; }
   adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
   adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
   curar_anr
 }
-doble_toque() {  # un solo shell: los dos DOWN/UP nacen pegados (<300 ms)
-  adb shell "input motionevent DOWN $1 $2; input motionevent UP $1 $2; input motionevent DOWN $1 $2; input motionevent UP $1 $2"
+doble_toque() {  # v17.9.12-r19 · DOS input tap EN UN SOLO SHELL: cada tap
+  # nace y muere en UN spawn (DOWN+UP instantáneos, jamás long-press) y el
+  # hueco entre taps = UN spawn (~150 ms < 300 ms del detector).
+  adb shell "input tap $1 $2; input tap $1 $2"
 }
 
 # ── 01 · HOME EN REPOSO (foto + dock; la divisoria respira) ────────────
@@ -127,10 +133,14 @@ capturar 01_home_reposo
 ZOOM_OK=0
 for t in 1 2 3 4; do
   doble_toque 540 1032
-  sleep 3
+  sleep 4
   adb shell uiautomator dump /sdcard/zoom.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/zoom.xml 2>/dev/null)
   if echo "$D" | grep -q "Zoom 2,5x"; then ZOOM_OK=1; break; fi
+  # v17.9.12-r19 · LA CURA DEL INTENTO PERDIDO: si el gesto abrió algo
+  # ajeno (long-press de la casa), ATRÁS lo cierra antes del siguiente.
+  adb shell input keyevent 4 >/dev/null 2>&1 || true
+  sleep 2
 done
 capturar 03_home_foto_zoom
 if [ "$ZOOM_OK" = "1" ]; then
@@ -138,9 +148,12 @@ if [ "$ZOOM_OK" = "1" ]; then
 else
   echo "FALLO: la semántica de la foto no reportó «Zoom 2,5x» tras el doble toque"
 fi
-# devolver la foto a su 1,0× para el resto de la corrida
-doble_toque 540 1032
-sleep 3
+# devolver la foto a su 1,0× para el resto de la corrida (solo si el zoom
+# despertó — con el gesto muerto, un doble toque más la abriría sin cura)
+if [ "$ZOOM_OK" = "1" ]; then
+  doble_toque 540 1032
+  sleep 3
+fi
 
 # ── 03 · HOME REVELADA (arranque limpio + revelado: frase 2 líneas) ────
 arrancar 20
