@@ -20,6 +20,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fuego.launcher.ui.screens.FuegoTestTags
 import com.fuego.launcher.ui.screens.HomeMetrics
 import com.fuego.launcher.ui.state.ClockState
 import com.fuego.launcher.ui.theme.FuegoColor
