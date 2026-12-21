@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.waitUntil
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -571,15 +572,16 @@ class VisualParityTest {
         }
 
         // LA HOJA NUEVA, ABIERTA SOBRE EL CAJÓN:
-        // v17.9.12-r9 · LA ESCRITURA DIRECTA: el evento ya disparó y el
-        // estado ya viste passesApp (la verdad de arriba); la casa la viste
-        // otra vez, idempotente, y respira — si el árbol sigue sin pa-sheet,
-        // la composición de la hoja es la enferma, no el evento.
+        // v17.9.12-r12 · waitUntil AVANZA EL RELOJ PAUSADO mientras sondea:
+        // la recomposición de la casa respira sin importar el frame vivo.
         stateHolder.value = stateHolder.value.copy(
             drawer = stateHolder.value.drawer.copy(passesApp = toll),
         )
-        rule.mainClock.advanceTimeBy(300)
         rule.waitForIdle()
+        rule.waitUntil(timeoutMillis = 3_000) {
+            rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         val hoja = rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
             .fetchSemanticsNodes()
         assert(hoja.isNotEmpty()) {
@@ -629,11 +631,11 @@ class VisualParityTest {
         stateHolder.value = stateHolder.value.copy(
             drawer = stateHolder.value.drawer.copy(passesApp = null),
         )
-        rule.mainClock.advanceTimeBy(120)
         rule.waitForIdle()
-        rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .let { assert(it.isEmpty()) { "CANCELAR no cerró la hoja" } }
+        rule.waitUntil(timeoutMillis = 3_000) {
+            rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()
+        }
     }
 
     /**
