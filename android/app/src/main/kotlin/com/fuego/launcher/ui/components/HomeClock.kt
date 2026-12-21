@@ -2,6 +2,7 @@ package com.fuego.launcher.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -124,18 +125,23 @@ fun HomeClock(
             // la fuente ya no decide (el defecto ① del Redmi).
             modifier = Modifier.cajaExactaPx(clockBoxH),
         )
-        Text(
-            text = dateSkin,
-            style = fittedDate,
-            color = FuegoColor.Ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-            modifier = Modifier
-                .padding(top = (HomeMetrics.DATE_PAD_TOP * s).dp)
-                // La fecha también respira en su caja DOM: 16,92·s
-                // (bottom 141,75 — 7,34dp de aire sobre la divisoria).
-                .cajaExactaPx(dateBoxH),
-        )
+        // v17.9.12-r4 · EL AIRE DEL DOM VIVE FUERA DEL NODO: el padding-top
+        // (7,33·s) rodea la caja de la fecha SIN entrar en sus bounds — el
+        // nodo de semántica mide EXACTAMENTE la caja del DOM (124,83..
+        // 141,75) y el aire a la divisoria vuelve a ser 7,34dp, lo que el
+        // uiautomator del Redmi y el banco de paridad miden.
+        Box(modifier = Modifier.padding(top = (HomeMetrics.DATE_PAD_TOP * s).dp)) {
+            Text(
+                text = dateSkin,
+                style = fittedDate,
+                color = FuegoColor.Ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Clip,
+                // La fecha respira en su caja DOM: 16,92·s (bottom 141,75
+                // — 7,34dp de aire sobre la divisoria).
+                modifier = Modifier.cajaExactaPx(dateBoxH),
+            )
+        }
     }
 }
 

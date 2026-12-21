@@ -112,7 +112,12 @@ fun FlameCounter(
             evolution = fire.evolution,
             seed = fire.seed,
             modifier = Modifier
-                .size(width = (108f * s).dp, height = (148f * s).dp)
+                // LA CAJA DEL DOM: .home-flame-box 108×148 px CSS del web85
+                // ×0,916 = 98,9×135,56 dp (FLAME_W/FLAME_H — la conversión
+                // 0,916 que viste toda la casa). El px CSS crudo jamás se
+                // escribe como dp: el ancla NUM_TOP_DOM de la cabecera parte
+                // de ESTA caja (v17.9.12-r4).
+                .size(width = HomeMetrics.FLAME_W.dp * s, height = HomeMetrics.FLAME_H.dp * s)
                 // r86: .home-fire-col .home-flame-box { transform:
                 // translateY(8px) } — el aliento visual de cortesía que
                 // separa el núcleo del número (7,33 visual).

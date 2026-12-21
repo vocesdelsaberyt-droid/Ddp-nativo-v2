@@ -537,6 +537,12 @@ class VisualParityTest {
                 },
             )
         }
+        // EL VIAJE REAL AL CAJÓN (v17.9.12-r4): el pager de la casa compone
+        // la página visible — la página del cajón nace con el MISMO gesto
+        // del Redmi (swipe lateral), y entonces su sello PASE respira.
+        rule.onRoot().performTouchInput { swipeLeft() }
+        rule.mainClock.advanceTimeBy(700)
+        rule.waitForIdle()
         rule.onNodeWithText("PASE").assertExists()
         rule.onNodeWithText("TikTok").performTouchInput { click(center) }
         rule.mainClock.advanceTimeBy(120)
