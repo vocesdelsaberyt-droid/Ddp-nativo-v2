@@ -59,6 +59,7 @@ manifest() {  # $1 pkg · $2 label · $3 appCategory ("" = ninguna)
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="$1" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
   <application android:label="$2" android:icon="@android:drawable/sym_def_app_icon" $CAT>
     <activity android:name=".seed.Boot" android:exported="true">
       <intent-filter>
