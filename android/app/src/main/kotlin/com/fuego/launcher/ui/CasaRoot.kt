@@ -2,6 +2,7 @@ package com.fuego.launcher.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -9,8 +10,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.fuego.launcher.ui.screens.DrawerScreen
+import com.fuego.launcher.ui.screens.HojaPases
 import com.fuego.launcher.ui.screens.HomeScreen
 import com.fuego.launcher.ui.state.HomeUiEvent
 import com.fuego.launcher.ui.state.HomeUiState
@@ -56,44 +59,77 @@ fun CasaRoot(
         goHome(clearDrawer = true)
     }
 
-    HorizontalPager(
-        state = pager,
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(FuegoColor.Bg)
-            // v17.9.9 · Maestro/uiautomator leen los testTag como resource-id
-            // (assertVisible con precisión del 100 % antes de cada captura).
+            // v17.9.12 · LA SEMÁNTICA DE RECURSOS VIVE EN LA RAÍZ DE LA CASA:
+            // la HOJA DE PASES respira FUERA del pager y sus testTags
+            // (pa-sheet, pa-dosis, pa-token-*) deben leerse en uiautomator
+            // como resource-id (la captura 07 los exige).
             .semantics { testTagsAsResourceId = true },
-    ) { page ->
-        if (page == 0) {
-            HomeScreen(
-                state = state,
+    ) {
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier
+                .fillMaxSize(),
+        ) { page ->
+            if (page == 0) {
+                HomeScreen(
+                    state = state,
+                    onEvent = onEvent,
+                    onOpenDrawer = { slot ->
+                        if (slot >= 0) onEvent(HomeUiEvent.PickForSlot(slot))
+                        openDrawer()
+                    },
+                )
+            } else {
+                DrawerScreen(
+                    state = state,
+                    onEvent = { event ->
+                        when (event) {
+                            // La app nace y la casa vuelve a su home (la ley
+                            // del original: buscador limpio, página 0).
+                            // v17.9.12: el sello PASE NO pasa por aquí — el
+                            // ViewModel abre la HOJA NUEVA y el cajón queda
+                            // debajo de ella (goHome se reserva para nacer).
+                            is HomeUiEvent.OpenDrawerApp -> {
+                                if (event.app.state != com.fuego.launcher.ui.state.DrawerAppState.TOLL) {
+                                    onEvent(event)
+                                    goHome(clearDrawer = false)
+                                } else {
+                                    onEvent(event)
+                                }
+                            }
+                            // La ranura pidió su app y la vistió: a casa.
+                            is HomeUiEvent.AssignFavorite -> {
+                                onEvent(event)
+                                goHome(clearDrawer = false)
+                            }
+                            else -> onEvent(event)
+                        }
+                    },
+                    onGoHome = { goHome(clearDrawer = true) },
+                )
+            }
+        }
+
+        // ── v17.9.12 · LA HOJA DE PASES NUEVA (el defecto ⑤ del Redmi) ─
+        // Toca una fila con sello PASE y LA HOJA respira sobre el cajón:
+        // los tokens circulares, las cuatro dosis, TU MEDIDA con su
+        // «Próximamente», la frase y el CANCELAR. ATRÁS la cierra — jamás
+        // cierra la casa ni nace la hoja vieja del motor.
+        val passesApp = state.drawer.passesApp
+        if (passesApp != null) {
+            BackHandler(enabled = true) {
+                onEvent(HomeUiEvent.ClosePassesSheet)
+            }
+            HojaPases(
+                app = passesApp,
+                fire = state.fire,
+                phrase = state.anchor.phrase,
                 onEvent = onEvent,
-                onOpenDrawer = { slot ->
-                    if (slot >= 0) onEvent(HomeUiEvent.PickForSlot(slot))
-                    openDrawer()
-                },
-            )
-        } else {
-            DrawerScreen(
-                state = state,
-                onEvent = { event ->
-                    when (event) {
-                        // La app nace y la casa vuelve a su home (la ley
-                        // del original: buscador limpio, página 0).
-                        is HomeUiEvent.OpenDrawerApp -> {
-                            onEvent(event)
-                            goHome(clearDrawer = false)
-                        }
-                        // La ranura pidió su app y la vistió: a casa.
-                        is HomeUiEvent.AssignFavorite -> {
-                            onEvent(event)
-                            goHome(clearDrawer = false)
-                        }
-                        else -> onEvent(event)
-                    }
-                },
-                onGoHome = { goHome(clearDrawer = true) },
+                modifier = Modifier.align(Alignment.Center),
             )
         }
     }

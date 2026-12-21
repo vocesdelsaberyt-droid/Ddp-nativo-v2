@@ -1,3 +1,83 @@
+╔══════════════════════════════════════════════════════════════════════╗
+═ REGISTRO DE CAMBIOS · v17.9.12 · LOS CINCO DEFECTOS DEL REDMI CURADOS ═
+╚══════════════════════════════════════════════════════════════════════╝
+Base: v17.9.11 (todo su trabajo se CONSERVA). Auditoría visual del Redmi
+físico (informe-visual-v17.9.11.pdf): cinco defectos con veto de cierre.
+Orden del Director: 100% de cura antes de cualquier entrega.
+
+① LA FECHA Y EL 45/100 RESPIRAN SOBRE LA DIVISORIA (HomeMetrics ·
+   HomeClock · FlameCounter · HomeHeader). La causa real: la altura del
+   reloj dependía de la métrica de fuente viva del cristal (la caja del
+   reloj crecía sobre 78,19dp y empujaba la fecha contra la línea). La
+   cura: `cajaExactaPx` — el reloj reporta 78,19·s, la fecha 16,92·s y
+   la fila del número 31,14·s (los nodos miden LO QUE EL DOM MIDE), y la
+   llama se coloca por la caja del número (NUM_TOP_DOM 111,53), no por
+   la altura del reloj. Verdad: fecha bottom 141,75 · número bottom
+   142,67 · divisoria 149,09 → aire 7,34 / 6,42dp. El banco exige ≥ 4dp
+   (el mandato) y EL AIRE EXACTO del DOM (±1,5dp) en los 6 perfiles.
+
+② EL ZOOM GPU DE LA FOTO ANCLA (AnchorPhoto). Pinch continuo 1..4× con
+   pan, la imagen sujeta a su caja 1:1 (|t| ≤ (k−1)/2·caja, jamás sale
+   del marco), doble toque con spring al 2,5× anclado al punto tocado y
+   doble toque de vuelta al 1,0×. Todo en `graphicsLayer` leyendo los
+   Animatables DENTRO del bloque: cero recomposición (invalidación de
+   dibujo), la ley 120 FPS. A 1,0× el gesto no se consume: el toque, el
+   long-press (ajustes) y el swipe del cajón respiran intactos. La
+   semántica de la foto reporta el zoom («Zoom 2,5x») para el E2E.
+
+③ EL ARRASTRE SUJETO AL CONTENEDOR + DESINSTALAR ENTERO (HomeScreen).
+   `dragOffsetLimitado`: dragOffsetY vive SIEMPRE en
+   [−dragIndex·rowH · + (última−dragIndex)·rowH] — el dedo al infinito,
+   la caja flotante pegada al aire de las CUATRO (fila 1 arriba, fila 4
+   abajo). Háptica TextHandleMove en cada intercambio (ya vivía) y
+   persistencia del orden (ya vivía). El chip de 55dp recortaba
+   «DESINSTALAR» a «DESINSTALA»: overflow visible (maxLines 1 + softWrap
+   false), como el CSS del original que deja sangrar la etiqueta ~4,6dp
+   por lado dentro del aire de 5,6dp entre chips.
+
+④ LA LEY DEL SELLO PASE (PaseLaw.nuevo + FireStateBridge). El cajón solo
+   sellaba la lista estática de defaults: los detectores del nativo
+   jamás entraban. Ahora: juegos (CATEGORY_GAME + blocklist curada +
+   heurística r80), redes sociales (CATEGORY_SOCIAL + heurística),
+   TIENDAS/COMPRAS (heurística r80 verbatim: compra|tienda|shop|store|
+   amazon|ebay|wallapop|temu|aliexpress|mercadolibre|shein), vídeo y
+   navegadores (curados + el NAVEGADOR POR DEFECTO) llevan PASE;
+   música/audio (CATEGORY_AUDIO + mundo music), Telegram/Gmail
+   (protectedApps v15.9.1) y Reddit SIN sello (orden del Director
+   v17.9.12; el feed infinito de r12 sale del auto). Lo manual de
+   FireState.restrictedApps manda SIEMPRE (encima de los vetos, jamás
+   sobre el muro). Todo PURO (pkg, label, category) y probado sin
+   PackageManager (PaseLawTest).
+
+⑤ LA HOJA DE PASES NUEVA, NATIVA (HojaPases.nuevo · HomeViewModel ·
+   CasaRoot). Tocar una fila con sello abría la hoja VIEJA del motor
+   (PassSelectionScreen del Dart) o una pantalla vacía. Ahora LA HOJA
+   DEL WEB85 v17.7.2 vive en Compose 1:1 sobre el DOM medido
+   (passes_boxes.json + r85.css + r103.css): «PASES · 5 AL DÍA» con los
+   5 tokens circulares (vivos de oro con brillo, gastados brasas),
+   «EL PASE», las cuatro dosis 2/5/10/15 MIN con su coste de fuego
+   (−2/−5/−12/−20) y la llama que se paga, LA FILA DEL ORO «TU MEDIDA»
+   con su píldora «PRÓXIMAMENTE», la frase de la casa en itálica y el
+   CANCELAR. Las dosis conceden pase REAL (ConcesionTranquila.conceder:
+   bolsillo honesto, alarmas, contabilidad diferida) y la app nace.
+   drawerRouteFor(TOLL) → null (la hoja respira sobre el cajón);
+   BLOCKED → peaje (blindado). testTags pa-sheet/pa-dosis/pa-token-*
+   para uiautomator (la semántica de recursos sube a la raíz de la casa).
+
+CI v17.9.12: la siembra REAL del cajón — cinco APKs mínimos construidos
+   en el runner (aapt2+javac+d8+apksigner, firma de la casa) con
+   appCategory game/social/audio y etiquetas adyacentes «Prueba *» — y
+   `certificar_8.py`: los ocho capturas certificadas captura a captura
+   (geometría del DOM con el aire exacto, zoom en semántica, drag dentro
+   del contenedor con el dedo abajo, sellos por fila — con PASE y sin él
+   — y la hoja nueva completa). El informe PDF viste el veredicto defecto
+   a defecto. versionCode 1709012 (actualiza sobre 1709011 sin tocar
+   nada).
+
+Tests: VisualParityTest estrena la geometría de la divisoria en los 6
+   perfiles, el zoom doble toque 2,5×↔1,0×, la ley pura del drag y LA
+   HOJA NUEVA (abre, dosis, cancela). PaseLawTest la tabla del sello.
+
 ═ REGISTRO DE CAMBIOS · v17.9.2 · EL PERMISO MUERTO Y EL PHOTO PICKER ═
 Base: v17.9.1 (todo su trabajo se CONSERVA, incluida la cura del error
 Kotlin 1526:37). Orden del Director: auditar READ_MEDIA_IMAGES (rechazo

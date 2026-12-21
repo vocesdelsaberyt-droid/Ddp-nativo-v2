@@ -186,7 +186,7 @@ fun HomeScreen(
                         onOpenFire = { onEvent(HomeUiEvent.OpenFireSheet) },
                     )
                 },
-                dividerUp = { HomeDivider(s = s) },
+                dividerUp = { HomeDivider(s = s, testTag = FuegoTestTags.HOME_DIVIDER_UP) },
                 anchor = {
                     AnchorPhoto(
                         anchor = state.anchor,
@@ -199,7 +199,7 @@ fun HomeScreen(
                         onEditPhrase = { editingPhrase = true },
                     )
                 },
-                dividerDown = { HomeDivider(s = s, shown = revealed) },
+                dividerDown = { HomeDivider(s = s, shown = revealed, testTag = FuegoTestTags.HOME_DIVIDER_DOWN) },
                 apps = {
                     AppZone(
                         apps = state.apps,
@@ -280,6 +280,33 @@ fun HomeScreen(
 
 /** La ventana de revelación de la casa (ley eN: 5 s). */
 private const val REVEAL_WINDOW_MS = 5_000L
+
+/**
+ * v17.9.12 · LA LEY DEL ARRASRE SUJETO (el defecto ③ del Redmi) — INTERNAL
+ * para que el banco de paridad pruebe la matemática sin gestos:
+ * `dragOffsetY` (en px) vive SIEMPRE en el intervalo que mantiene la caja
+ * de la fila flotante dentro del contenedor físico de las CUATRO filas:
+ *
+ *   top = topPad + dragIndex·rowHpx + dragOffsetY
+ *     ∈ [topPad, topPad + (lastIndex)·rowHpx]
+ *
+ * Es decir: −dragIndex·rowHpx ≤ dragOffsetY ≤ (lastIndex − dragIndex)·rowHpx.
+ * El dedo puede seguir su viaje hasta el infinito; la fila NO: se pega al
+ * borde como un imán y el intercambio de posiciones ya vive en [0..3]
+ * (el coerceIn del target se vuelve redundante por construcción, pero se
+ * queda como cinturón de seguridad).
+ */
+internal fun dragOffsetLimitado(
+    rawPx: Float,
+    dragIndex: Int,
+    rowHpx: Float,
+    lastIndex: Int,
+): Float {
+    val min = -dragIndex * rowHpx
+    val max = (lastIndex - dragIndex) * rowHpx
+    if (max < min) return 0f
+    return rawPx.coerceIn(min, max)
+}
 
 /** La frase canon de la casa (cuando la bóveda aún no tiene la suya). */
 private const val DEFAULT_PHRASE = "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN"
@@ -376,10 +403,16 @@ private fun HomeLayout(
 /**
  * La cabecera: reloj + fecha a la izquierda, llama + número a la derecha.
  *
- * El número se coloca con su línea base CLAVADA a la de la fecha: la parte
- * inferior de la columna de la llama coincide con la parte inferior de la
- * columna del reloj (que termina en la fecha) + 1,56dp — la corrección que
- * el DOM mide (número 111,53..142,67 · fecha 124,83..141,75).
+ * v17.9.12 · EL ANCLAJE ABSOLUTO DEL DOM (el defecto ① del Redmi): la
+ * columna de la llama se coloca por la CAJA DEL NÚMERO, no por la altura
+ * viva del reloj — la métrica de fuente del cristal ya no decide:
+ *
+ *   fireP.y = (NUM_TOP_DOM − HEADER_TOP)·s − (FLAME_H + NUM_OFFSET)·s
+ *
+ * La caja del número (cajaExactaPx, 31,14·s) aterriza en 111,53·s y su
+ * bottom en 142,67·s: aire de 6,42dp sobre la divisoria (149,09·s), con
+ * la fecha a 141,75·s — número y fecha en la MISMA línea base horizontal
+ * (Δ 0,92dp, la verdad medida del web85).
  */
 @Composable
 private fun HomeHeader(
@@ -408,17 +441,21 @@ private fun HomeHeader(
         )
         val padBottom = (HomeMetrics.HEADER_BOTTOM_PAD * s).dp.roundToPx()
         val height = clockP.height + padBottom
+        // La caja del número DENTRO de la columna de la llama: la llama
+        // (135,56·s) respira arriba y el número nace con su offset −0,59·s.
+        val numTopInFire = ((HomeMetrics.FLAME_H + HomeMetrics.NUM_OFFSET) * s).dp.roundToPx()
+        // La caja del número en coords de la cabecera: 111,53 − 39,31 = 72,22·s.
+        val numTopHeader = ((HomeMetrics.NUM_TOP_DOM - HomeMetrics.HEADER_TOP) * s).dp.roundToPx()
         layout(constraints.maxWidth, height) {
             clockP.placeRelative(
                 (HomeMetrics.CLOCK_X * s).dp.roundToPx(),
                 0,
             )
-            // La llama: su parte inferior en la línea base de la fecha.
+            // La llama: la caja del número clavada al DOM (v17.9.12).
             fireP.placeRelative(
                 x = constraints.maxWidth - fireP.width +
                     (HomeMetrics.PHOTO_BLEED * s).dp.roundToPx(),
-                y = clockP.height - fireP.height +
-                    (HomeMetrics.FIRE_EXTRA_Y * s).dp.roundToPx(),
+                y = numTopHeader - numTopInFire,
             )
         }
     }
@@ -430,6 +467,7 @@ private fun HomeDivider(
     s: Float,
     modifier: Modifier = Modifier,
     shown: Boolean = true,
+    testTag: String? = null,
 ) {
     val alpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
@@ -443,6 +481,7 @@ private fun HomeDivider(
         modifier = modifier
             .fillMaxWidth()
             .height((HomeMetrics.DIVIDER_H * s).dp)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .alpha(alpha)
             .background(FuegoColor.Hairline),
     )
@@ -612,7 +651,12 @@ private fun AppZone(
                                     ) {
                                         dragStarted = true
                                         dragIndex = originIndex
-                                        dragOffsetY = dy
+                                        // v17.9.12 · EL PRIMER PASO YA NACE SUJETO
+                                        // a los límites del contenedor (defecto ③).
+                                        dragOffsetY = dragOffsetLimitado(
+                                            dy, originIndex, rowHpx,
+                                            latestApps.lastIndex.coerceAtLeast(0),
+                                        )
                                         // La primera coordenada del arrastre ya está
                                         // contada en dragOffsetY: si no se actualiza
                                         // lastY aquí, el bloque de abajo la vuelve a
@@ -627,6 +671,18 @@ private fun AppZone(
                                     }
                                     if (dragStarted) {
                                         dragOffsetY += change.position.y - lastY
+                                        // v17.9.12 · LOS LÍMITES FÍSICOS DEL
+                                        // CONTENEDOR (el defecto ③ del Redmi: la
+                                        // fila salía de la casa hacia el infinito).
+                                        // La caja de la fila flotante — topPad +
+                                        // dragIndex·rowH + dragOffsetY — vive ENTRE
+                                        // el techo de la primera fila y el pie de
+                                        // la cuarta: jamás un píxel fuera del aire
+                                        // de las CUATRO, venga lo que venga el dedo.
+                                        dragOffsetY = dragOffsetLimitado(
+                                            dragOffsetY, dragIndex, rowHpx,
+                                            latestApps.lastIndex.coerceAtLeast(0),
+                                        )
                                         val target = (
                                             dragIndex +
                                                 (dragOffsetY / rowHpx).roundToInt()
@@ -882,7 +938,17 @@ private fun ActionChip(
             text = label,
             style = FuegoType.ActionChip.design(HomeMetrics.homeTextScale(s)),
             color = color.copy(alpha = 0.55f),
+            // v17.9.12 · LA ETIQUETA COMPLETA (el defecto ③ del Redmi: el
+            // chip de 55dp RECORTABA «DESINSTALAR» a «DESINSTALA»). El
+            // original web85 deja que la etiqueta sangre su chip (.action-chip
+            // sin overflow clip): 11 letras a 8px + ls 1px ≈ 69px sobre los
+            // 60 del chip, centradas — el sangrado (~4,6dp por lado) vive
+            // en el aire de 5,6dp que separa los chips y JAMÁS toca al
+            // vecino. maxLines 1 + softWrap false + overflow Visible: la
+            // palabra entera, siempre, como la casa.
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Visible,
         )
     }
 }

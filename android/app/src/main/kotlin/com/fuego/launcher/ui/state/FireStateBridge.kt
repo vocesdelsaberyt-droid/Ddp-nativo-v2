@@ -4,11 +4,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
+import com.fuego.launcher.DistractorDetector
 import com.fuego.launcher.FireState
+import com.fuego.launcher.PaseLaw
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -83,38 +86,14 @@ object FireStateBridge {
      * piden pase aunque el motor Dart aún no haya sincronizado su lista. La
      * unión con FireState.restrictedApps es la verdad del cajón: el sello
      * PASE nace en el primer día, no cuando el motor despierta.
+     *
+     * v17.9.12 · LA LISTA VIVE EN PaseLaw (el defecto ④ del Redmi: la
+     * ley completa del sello — juegos/redes/tiendas/navegadores del nativo,
+     * con los vetos de música, Telegram y Reddit — es UNA sola verdad,
+     * pura y probada; el puente solo añade el Context).
      */
-    private val DEFAULT_RESTRICTED_APPS = setOf(
-        "com.google.android.youtube",
-        "com.zhiliaoapp.musically",         // TikTok
-        "com.instagram.android",
-        "com.instagram.lite",
-        "com.facebook.katana",
-        "com.facebook.lite",
-        "com.facebook.orca",                // Messenger
-        "com.whatsapp",
-        "com.whatsapp.w4b",
-        "com.twitter.android",
-        "com.twitter.android.lite",
-        "com.snapchat.android",
-        "com.pinterest",
-        "com.tencent.mm",                   // WeChat
-        "com.linkedin.android",
-        "com.discord",
-        "com.netflix.mediaclient",
-        "com.disney.disneyplus",
-        "com.hbo.hbonow",
-        "com.hbo.hbomax",
-        "com.twitch.android.app",
-        "com.google.android.apps.youtube.music",
-        "com.google.android.apps.youtube.kids",
-        "com.reddit.frontpage",
-        "com.instagram.baron",              // Threads
-        "com.ss.android.ugc.trill",         // TikTok (variante global)
-        "com.vkontakte.android",            // VK
-        "tv.danmaku.bili",                  // Bilibili
-        "com.crunchyroll.crunchyroid",      // Crunchyroll
-    )
+    private val DEFAULT_RESTRICTED_APPS: Set<String>
+        get() = PaseLaw.DEFAULT_RESTRICTED_APPS
 
     /** Preferencias propias del piloto (orden de la lista): NUNCA fuego_fire_state. */
     private const val PILOT_PREFS = "fuego_home_pilot"
@@ -372,6 +351,16 @@ object FireStateBridge {
      * con la MISMA ley del bundle (label.localeCompare("es", base) —
      * Collator PRIMARIO de es-ES), con el nombre personalizado cuando la
      * casa lo guardó y el estado del muro/peaje del núcleo real.
+     *
+     * v17.9.12 · LA LEY DEL SELLO PASE (PaseLaw — el defecto ④ del Redmi):
+     * el estado nace de UNA sola verdad, en este orden:
+     *   1. MURO/BLOQUEO total (FireState + bóveda) → BLOQUEADA.
+     *   2. MANUAL del usuario (FireState.restrictedApps + semilla CI)
+     *      → PASE SIEMPRE (el usuario manda sobre los vetos).
+     *   3. PROTEGIDAS (Gmail/Telegram, ley v15.9.1) → sin sello.
+     *   4. AUTO (PaseLaw.requierePaseAuto): juegos, redes, tiendas,
+     *      vídeo y navegadores — categorías oficiales + heurística r80
+     *      + curadas del nativo — con los vetos de música/audio y Reddit.
      */
     @Suppress("DEPRECATION")
     suspend fun queryDrawerApps(context: Context): List<DrawerApp> =
@@ -386,13 +375,16 @@ object FireStateBridge {
             val walled = walledPackages(context)
             // v17.9.11 · EL SELLO PASE NACE DE LA VERDAD DEL MOTOR Y DE LA
             // LEY DEL CANON: las restringidas del núcleo + los defaults de
-            // AppCatalog.defaultRestrictedApps (la misma lista del Drawer del
-            // web85: WhatsApp, YouTube, Instagram, TikTok, Netflix…). Sin
-            // esto, una instalación nueva (motor Dart aún no sincronizado)
-            // mostraba un cajón sin PASE — el bug del Director.
+            // PaseLaw (la misma lista del Drawer del web85). Sin esto, una
+            // instalación nueva (motor Dart aún no sincronizado) mostraba
+            // un cajón sin PASE — el bug del Director.
             val ciPase = flutterPrefs(context)?.stringListOr(KEY_CI_PASE).orEmpty()
-            val toll = (FireState.restrictedApps + DEFAULT_RESTRICTED_APPS + ciPase).toSet()
+            val tollManual = (FireState.restrictedApps + ciPase).toSet()
             val blockedFull = runCatching { FireState.fullyBlockedApps }.getOrDefault(emptySet())
+            // v17.9.12 · EL NAVEGADOR POR DEFECTO del usuario (la puerta
+            // trasera universal) — el mismo cálculo de DistractorDetector
+            // que el canal listDistractors le devuelve al motor Dart.
+            val navegadorDefecto = DistractorDetector.defaultBrowser(context)
             pm.queryIntentActivities(launcherIntent, 0).asSequence()
                 .map { it to (it.loadLabel(pm)?.toString().orEmpty().trim()) }
                 .filter { it.second.isNotEmpty() }
@@ -400,9 +392,18 @@ object FireStateBridge {
                 .map { (info, label) ->
                     val pkg = info.activityInfo?.applicationInfo?.packageName.orEmpty()
                     val customName = custom[pkg]
+                    val category = info.activityInfo?.applicationInfo?.category
+                        ?: ApplicationInfo.CATEGORY_UNDEFINED
                     val state = when {
                         pkg in walled || pkg in blockedFull -> DrawerAppState.BLOCKED
-                        pkg in toll -> DrawerAppState.TOLL
+                        pkg in tollManual -> DrawerAppState.TOLL
+                        PaseLaw.esProtegida(pkg, label) -> DrawerAppState.NORMAL
+                        PaseLaw.requierePaseAuto(
+                            pkg,
+                            customName ?: label,
+                            category,
+                            esNavegadorPorDefecto = pkg == navegadorDefecto,
+                        ) -> DrawerAppState.TOLL
                         else -> DrawerAppState.NORMAL
                     }
                     DrawerApp(

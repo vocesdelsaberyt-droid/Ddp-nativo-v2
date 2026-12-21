@@ -162,6 +162,14 @@ object GameDetector {
     }
 
     /**
+     * v17.9.12 · LA LEY PURA DEL SELLO (PaseLaw): ¿el paquete vive en la
+     * blocklist curada de juegos? Sin Context, sin PackageManager — la
+     * misma lista que el canal listGames devuelve al motor Dart.
+     */
+    fun esJuegoCurado(packageName: String): Boolean =
+        packageName !in GAME_WHITELIST && packageName in GAME_BLOCKLIST
+
+    /**
      * Devuelve todos los packages de apps instaladas (con launcher intent)
      * que son juegos.
      * v2.9.14: ahora corre en background thread vía coroutine.

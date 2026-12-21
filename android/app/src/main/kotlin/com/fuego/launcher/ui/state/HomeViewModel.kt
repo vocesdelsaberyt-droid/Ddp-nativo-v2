@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.fuego.launcher.ConcesionTranquila
 import com.fuego.launcher.FireState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
@@ -315,27 +316,32 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             is HomeUiEvent.OpenDrawerApp -> {
+                // v17.9.12 · EL DEFECTO ⑤ DEL REDMI: el sello PASE (TOLL)
+                // abre LA HOJA DE PASES NUEVA DEL ORIGINAL (la v17.7.2 del
+                // web85: tokens circulares + 4 dosis + TU MEDIDA con su
+                // «Próximamente») — composición NATIVA 1:1 sobre el cajón.
+                // Jamás la hoja vieja del motor, jamás el peaje, jamás una
+                // pantalla vacía: la puerta del sello ES esta hoja.
+                if (event.app.state == DrawerAppState.TOLL) {
+                    _uiState.update {
+                        it.copy(drawer = it.drawer.copy(
+                            query = "",
+                            pickerSlot = -1,
+                            sheetApp = null,
+                            passesApp = event.app,
+                        ))
+                    }
+                    return
+                }
                 // La app nace; el buscador se limpia y la casa vuelve a su
                 // página 0 (el pager escucha el estado, como manda el orden).
-                _uiState.update {
-                    it.copy(drawer = it.drawer.copy(
-                        query = "",
-                        pickerSlot = -1,
-                        sheetApp = null,
-                    ))
-                }
-                // v17.9.11 · EL SELLO PASE (TOLL) ABRE LA HOJA DE PASES REAL
-                // DEL ORIGINAL (PassSelectionScreen); las bloqueadas, el peaje.
-                val route = drawerRouteFor(event.app.state)
-                if (route != null) {
-                    // FASE 4 · LA APP BLOQUEADA: el peaje de VERDAD — la
-                    // puerta abre la pantalla real del motor (peaje_screen
-                    // con el nombre y el paquete del enemigo) para pedir el
-                    // pase o respirar; el muro decide después.
+                // (La BLOQUEADA no llega aquí por el gesto del cajón — su
+                // fila vibra — pero la ley del peaje queda blindada.)
+                if (event.app.state == DrawerAppState.BLOCKED) {
                     start(
                         FireStateBridge.appRouteIntent(
                             appContext,
-                            route,
+                            drawerRouteFor(DrawerAppState.BLOCKED) ?: "peaje",
                             mapOf(
                                 "app" to event.app.realLabel,
                                 "pkg" to event.app.packageName,
@@ -344,6 +350,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     )
                     return
                 }
+                _uiState.update {
+                    it.copy(drawer = it.drawer.copy(
+                        query = "",
+                        pickerSlot = -1,
+                        sheetApp = null,
+                    ))
+                }
                 // v17.9.8 · SIN CORRUTINA: el PackageManager se pregunta en
                 // el hilo de UI (una llamada cacheada, microsegundos) y el
                 // Intent despega con FLAG_ACTIVITY_NEW_TASK en el mismo frame.
@@ -351,6 +364,39 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     .getLaunchIntentForPackage(event.app.packageName)
                 intent?.let { start(it) }
                     ?: Log.w(TAG, "cajón: ${event.app.packageName} no abre")
+            }
+
+            // v17.9.12 · LA CONCESIÓN TRANQUILA DE LA HOJA NUEVA: la dosis
+            // (2/5/10/15 min) nace YA (el bolsillo honesto, las alarmas y
+            // la contabilidad diferida de ConcesionTranquila — el MISMO
+            // camino que la carta flotante v6.9.13), la hoja muere y la
+            // app enemiga respira.
+            is HomeUiEvent.GrantPass -> {
+                val expiry = ConcesionTranquila.conceder(
+                    appContext,
+                    event.app.packageName,
+                    event.minutes,
+                )
+                _uiState.update {
+                    it.copy(drawer = it.drawer.copy(
+                        query = "",
+                        pickerSlot = -1,
+                        sheetApp = null,
+                        passesApp = null,
+                    ))
+                }
+                if (expiry > 0L) {
+                    val intent = appContext.packageManager
+                        .getLaunchIntentForPackage(event.app.packageName)
+                    intent?.let { start(it) }
+                    refreshFire()
+                } else {
+                    Log.w(TAG, "pase RECHAZADO (${event.app.packageName}, ${event.minutes} min): bolsillo vacío")
+                }
+            }
+
+            HomeUiEvent.ClosePassesSheet -> _uiState.update {
+                it.copy(drawer = it.drawer.copy(passesApp = null))
             }
 
             is HomeUiEvent.OpenDrawerSheet -> _uiState.update {
@@ -482,14 +528,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 }
 
 /**
- * v17.9.11 · LA PUERTA DEL CAJÓN (verdad pura, medible en el banco):
- *  - TOLL (sello PASE) → `pases`: la hoja de los pases mindful del original
- *    (PassSelectionScreen), la que abre el app_drawer_screen.dart.
+ * v17.9.12 · LA PUERTA DEL CAJÓN (verdad pura, medible en el banco):
+ *  - TOLL (sello PASE) → null: LA HOJA DE PASES NUEVA NATIVA respira sobre
+ *    el cajón (drawer.passesApp) — jamás el peaje ni la hoja vieja del
+ *    motor (el defecto ⑤ del Redmi).
  *  - BLOCKED → `peaje`: el peaje del 4º intento (la app tras el muro).
  *  - NORMAL → null: la app se lanza con su Intent.
  */
 internal fun drawerRouteFor(state: DrawerAppState): String? = when (state) {
-    DrawerAppState.TOLL -> "pases"
+    DrawerAppState.TOLL -> null
     DrawerAppState.BLOCKED -> "peaje"
     DrawerAppState.NORMAL -> null
 }

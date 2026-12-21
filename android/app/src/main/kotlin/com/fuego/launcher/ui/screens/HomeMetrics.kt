@@ -48,6 +48,19 @@ internal object HomeMetrics {
     const val DATE_LH = 16.92f          // 18,48·s (1,32em)
     const val DATE_LS = 0.34f           // 0,37·s
 
+    // ── v17.9.12 · EL ANCLAJE ABSOLUTO DEL DOM (defecto ① del Redmi) ────
+    // Las cajas de texto viven en SUS coordenadas DOM exactas, inmunes a
+    // las métricas de fuente del cristal (el defecto: la caja del reloj
+    // crecía sobre 78,19 y empujaba la fecha y el número contra la
+    // divisoria — captura 01_home_reposo.png: la fecha rozando la línea).
+    // Verdad medida con Playwright/Chromium @360×800 DPR3 sobre
+    // assets/web85 (dom-web85-v17.9.11.json, estado `reposo`):
+    //   .home-date      y = 124,83 · h = 16,92  → bottom 141,75
+    //   .home-fire-num  y = 111,53 · h = 31,14  → bottom 142,67
+    //   .home-divider.up y = 149,09            → aire 7,34 / 6,42 dp
+    const val DATE_TOP_DOM = 124.83f    // .home-date rect.y (con sat 10)
+    const val NUM_TOP_DOM = 111.53f     // .home-fire-num rect.y
+
     // ── La llama y el número ───────────────────────────────────────────
     const val FIRE_W = 100.8f          // .home-fire-col 110·s
     const val FLAME_W = 98.9f          // 108·s
@@ -58,7 +71,14 @@ internal object HomeMetrics {
     const val NUM_LS = 0.916f          // 1·s
     const val UNIT_FONT = 10.53f       // 11,5·s
     const val NUM_OFFSET = -0.59f      // -0,64·s
-    const val FIRE_EXTRA_Y = 1.56f     // la línea base del número = fecha
+
+    /**
+     * v17.9.12 · MUERTO: el ancla «fire bottom = clock bottom + 1,56»
+     * dependía de la altura REAL del reloj (métrica de fuente viva). La
+     * llama se coloca hoy por la caja del número: NUM_TOP_DOM.
+     * Se conserva solo como testimonio del defecto ① del Redmi.
+     */
+    const val FIRE_EXTRA_Y = 1.56f
 
     // ── Las divisorias y el ancla ──────────────────────────────────────
     const val DIVIDER_UP_Y = 149.09f

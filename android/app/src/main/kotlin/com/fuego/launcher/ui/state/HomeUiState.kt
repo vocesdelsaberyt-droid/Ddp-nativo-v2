@@ -153,6 +153,14 @@ data class DrawerState(
     val sheetApp: DrawerApp? = null,
     /** Modo elegir: la ranura de la home que pidió la app (-1 = nadie). */
     val pickerSlot: Int = -1,
+    /**
+     * v17.9.12 · LA HOJA DE PASES NUEVA (el defecto ⑤ del Redmi): la app
+     * con sello PASE que abrió LA HOJA NATIVA (la de la v17.7.2 del web85:
+     * tokens circulares + 4 dosis + TU MEDIDA/PRÓXIMAMENTE). Nula = cerrada.
+     * JAMÁS la hoja vieja del motor ni el peaje: la puerta del sello es
+     * ESTA hoja, composición nativa 1:1.
+     */
+    val passesApp: DrawerApp? = null,
 ) {
     /** ¿Esta app ya vive en una de las CUATRO de la home? */
     fun isPinned(pkg: String, favorites: List<String>): Boolean = pkg in favorites
@@ -203,6 +211,14 @@ sealed interface HomeUiEvent {
     data class DrawerQuery(val query: String) : HomeUiEvent
     /** Toque corto: abre la app, limpia el buscador y vuelve a la home. */
     data class OpenDrawerApp(val app: DrawerApp) : HomeUiEvent
+    /**
+     * v17.9.12 · LA HOJA DE PASES NUEVA: la app con sello PASE pide su
+     * dosis (2/5/10/15 min) — la concesión TRANQUILA del nativo (el bolsillo
+     * honesto, las alarmas, la contabilidad diferida) y la app nace.
+     */
+    data class GrantPass(val app: DrawerApp, val minutes: Int) : HomeUiEvent
+    /** CANCELAR de la hoja de pases (o ATRÁS del sistema sobre ella). */
+    data object ClosePassesSheet : HomeUiEvent
     /** Long-press: la hoja de acciones de la app (dr-sheet). */
     data class OpenDrawerSheet(val app: DrawerApp) : HomeUiEvent
     data object DismissDrawerSheet : HomeUiEvent

@@ -128,14 +128,24 @@ fun FlameCounter(
     }
 }
 
-/** .home-fire-num: fila baseline con gap 2px (×s) entre cifra y unidad. */
+/** .home-fire-num: fila baseline con gap 2px (×s) entre cifra y unidad.
+ *  v17.9.12 · LA CAJA EXACTA del DOM: el nodo reporta 31,14·s de alto
+ *  (NUM_LH) — bottom = 142,67 con el ancla NUM_TOP_DOM, 6,42dp de aire
+ *  sobre la divisoria. La métrica viva de la fuente ya no empuja la cifra
+ *  contra la línea (el defecto ① del Redmi). */
 @Composable
 private fun FireNumber(
     value: Int,
     s: Float,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier.testTag(FuegoTestTags.HOME_FIRE_NUMBER)) {
+    val density = LocalDensity.current
+    val rowBoxH = with(density) { (HomeMetrics.NUM_LH * s).dp.roundToPx() }
+    Row(
+        modifier = modifier
+            .testTag(FuegoTestTags.HOME_FIRE_NUMBER)
+            .cajaExactaPx(rowBoxH),
+    ) {
         DestelloNumber(
             value = value,
             s = s,

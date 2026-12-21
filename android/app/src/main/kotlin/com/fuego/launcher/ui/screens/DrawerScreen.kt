@@ -242,6 +242,14 @@ internal object FuegoTestTags {
     const val HOME_APP_ROW_PREFIX = "home-app-row-"
     const val HOME_ACTION_BAR = "home-action-bar"
     const val HOME_ACTION_PROGRESS = "home-action-progress"
+    const val HOME_DIVIDER_UP = "home-divider-up"
+    const val HOME_DIVIDER_DOWN = "home-divider-down"
+
+    // ── v17.9.12 · LA HOJA DE PASES NUEVA (el defecto ⑤ del Redmi) ────
+    const val HOJA_PASES = "pa-sheet"
+    const val HOJA_PASES_DOSIS = "pa-dosis"
+    const val HOJA_PASES_TOKEN_VIVO = "pa-token-vivo"
+    const val HOJA_PASES_TOKEN_GASTADO = "pa-token-gastado"
 
     /** La fila i de la casa (la CI y el banco leen su resource-id). */
     fun homeAppRow(index: Int) = "$HOME_APP_ROW_PREFIX$index"

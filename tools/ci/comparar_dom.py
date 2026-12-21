@@ -71,6 +71,7 @@ def main():
     photo = bounds(path, "anchor-photo")
     phrase = bounds(path, "anchor-phrase")
     dock = bounds(path, "home-dock")
+    divider = bounds(path, "home-divider-up")
     rows = [bounds(path, f"home-app-row-{i}") for i in range(4)]
     date = date_bounds(path)
     num = text_bounds(path, "45")
@@ -78,6 +79,7 @@ def main():
     check("foto_existe", photo is not None, photo)
     check("frase_existe", phrase is not None, phrase)
     check("dock_existe", dock is not None, dock)
+    check("divisoria_existe", divider is not None, divider)
     check("cuatro_filas_existen", all(r is not None for r in rows), [r is not None for r in rows])
 
     if photo and phrase:
@@ -114,6 +116,32 @@ def main():
             "fecha_y_numero_misma_linea",
             abs(date["bottom"] - num["bottom"]) <= TOL_DP,
             f"fecha.bottom={date['bottom']:.1f}dp · 45.bottom={num['bottom']:.1f}dp",
+        )
+    if divider and date and num:
+        # v17.9.12 · EL DEFECTO ① DEL REDMI: la divisoria respira con el
+        # aire EXACTO del DOM (7,34dp la fecha · 6,42dp el 45/100) — el
+        # mandato del Director exige jamás menos de 4dp.
+        aire_f = divider["y"] - date["bottom"]
+        aire_n = divider["y"] - num["bottom"]
+        check(
+            "fecha_sobre_divisoria_4dp",
+            aire_f >= 4.0,
+            f"aire fecha={aire_f:.1f}dp (mínimo 4)",
+        )
+        check(
+            "numero_sobre_divisoria_4dp",
+            aire_n >= 4.0,
+            f"aire 45/100={aire_n:.1f}dp (mínimo 4)",
+        )
+        check(
+            "aire_fecha_dom_7_34",
+            abs(aire_f - 7.34) <= 2.0,
+            f"aire fecha={aire_f:.1f}dp (el DOM mide 7.34)",
+        )
+        check(
+            "aire_numero_dom_6_42",
+            abs(aire_n - 6.42) <= 2.0,
+            f"aire 45/100={aire_n:.1f}dp (el DOM mide 6.42)",
         )
 
     ok = all(c["ok"] for c in checks)

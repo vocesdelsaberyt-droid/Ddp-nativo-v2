@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -24,6 +25,30 @@ import com.fuego.launcher.ui.theme.design
 import kotlin.math.floor
 
 /**
+ * v17.9.12 · LA CAJA EXACTA (defecto ① del Redmi): un layout modifier que
+ * mide el contenido natural y REPORTA la altura EXACTA del DOM — el
+ * interior respira, pero el nodo (sus bounds, lo que uiautomator y el
+ * banco de paridad miden) mide `heightPx`. La métrica de fuente del
+ * cristal (MIUI, Robolectric, Roboto W200) jamás vuelve a empujar la
+ * fecha contra la divisoria: la caja es LA del web85, ni un px más.
+ *
+ * Comportamiento CSS equivalente: `.home-clock { height: 78,19px }` con
+ * los glifos desbordando (overflow visible) — el texto grande sangra su
+ * caja, el layout no lo sabe.
+ */
+internal fun Modifier.cajaExactaPx(heightPx: Int): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(
+        androidx.compose.ui.unit.Constraints(
+            minWidth = 0,
+            maxWidth = constraints.maxWidth,
+            minHeight = 0,
+            maxHeight = androidx.compose.ui.unit.Constraints.Infinity,
+        ),
+    )
+    layout(p.width, heightPx) { p.placeRelative(0, 0) }
+}
+
+/**
  * FUEGO · El reloj y la fecha de la casa (verdad del DOM web85 a 360×800).
  *
  *  - `.home-clock`: 88px CSS × 0,916 = 80,6sp · W200 · lh 78,2dp · ls −2,29.
@@ -36,6 +61,10 @@ import kotlin.math.floor
  *
  * v17.9.11 · LA ESCALA: cada valor del DOM viaja multiplicado por `s`; la
  * fuente del reloj viste `FuegoType.Clock.design(s)`.
+ * v17.9.12 · LA CAJA EXACTA: el reloj reporta 78,19·s y la fecha 16,92·s
+ * (DATE_TOP_DOM 124,83 → bottom 141,75, aire de 7,34dp sobre la divisoria
+ * — el defecto ① del Redmi: la caja del reloj crecía con su métrica de
+ * fuente y empujaba la fecha contra la línea).
  */
 @Composable
 fun HomeClock(
@@ -55,6 +84,10 @@ fun HomeClock(
         else measurer.measure(AnnotatedString(clock.hourMinute), clockStyle).size.width
     }
     val dateSkin = remember(clock.date) { clock.date.uppercase() }
+    // v17.9.12 · LAS CAJAS EXACTAS DEL DOM (px de la casa):
+    val density = LocalDensity.current
+    val clockBoxH = with(density) { (HomeMetrics.CLOCK_LH * s).dp.roundToPx() }
+    val dateBoxH = with(density) { (HomeMetrics.DATE_LH * s).dp.roundToPx() }
     // La fecha medida a su talla DOM; si no cabe en la columna, se encoge
     // (piso 8sp — la fecha jamás invade la llama).
     val fittedDate = remember(dateSkin, clockWidthPx, s) {
@@ -86,6 +119,9 @@ fun HomeClock(
             color = FuegoColor.Ink,
             maxLines = 1,
             overflow = TextOverflow.Clip,
+            // LA CAJA EXACTA del DOM: 78,19·s de alto — la métrica viva de
+            // la fuente ya no decide (el defecto ① del Redmi).
+            modifier = Modifier.cajaExactaPx(clockBoxH),
         )
         Text(
             text = dateSkin,
@@ -93,7 +129,11 @@ fun HomeClock(
             color = FuegoColor.Ink2,
             maxLines = 1,
             overflow = TextOverflow.Clip,
-            modifier = Modifier.padding(top = (HomeMetrics.DATE_PAD_TOP * s).dp),
+            modifier = Modifier
+                .padding(top = (HomeMetrics.DATE_PAD_TOP * s).dp)
+                // La fecha también respira en su caja DOM: 16,92·s
+                // (bottom 141,75 — 7,34dp de aire sobre la divisoria).
+                .cajaExactaPx(dateBoxH),
         )
     }
 }

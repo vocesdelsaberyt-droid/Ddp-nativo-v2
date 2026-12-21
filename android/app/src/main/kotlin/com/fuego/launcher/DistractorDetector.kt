@@ -107,6 +107,14 @@ object DistractorDetector {
     }
 
     /**
+     * v17.9.12 · LA LEY PURA DEL SELLO (PaseLaw): ¿el paquete vive en la
+     * lista curada de navegadores? Sin Context — el espejo exacto de la
+     * AppCatalog.browserPackages del motor Dart (misma fuente, dos lados).
+     */
+    fun esNavegadorCurado(packageName: String): Boolean =
+        packageName in BROWSER_BLOCKLIST
+
+    /**
      * Navegadores INSTALADOS y lanzables: lista curada ∩ instalados,
      * más el navegador por defecto si no estaba. Corre fuera del hilo
      * principal (mismo contrato que GameDetector.listInstalledGames).

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 // SemanticsNodeInteractionCollection, sin paquete externo.
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,9 +28,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import com.fuego.launcher.ui.CasaRoot
 import com.fuego.launcher.ui.screens.DrawerScreen
 import com.fuego.launcher.ui.screens.FuegoTestTags
 import com.fuego.launcher.ui.screens.HomeScreen
+import com.fuego.launcher.ui.screens.dragOffsetLimitado
 import androidx.test.core.app.ApplicationProvider
 import com.fuego.launcher.ui.state.AnchorState
 import com.fuego.launcher.ui.state.FireStateBridge
@@ -344,9 +348,33 @@ class VisualParityTest {
             .fetchSemanticsNode().boundsInRoot
         val num = rule.onNodeWithTag(FuegoTestTags.HOME_FIRE_NUMBER, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        assert(abs(num.bottom - date.bottom) <= tol(3f)) {
+        assert(abs(num.bottom - date.bottom) <= tol(1.5f)) {
             "P(${widthDp}x${heightDp}): el número termina en ${num.bottom}px y la fecha " +
                 "en ${date.bottom}px — volvieron a líneas base distintas"
+        }
+
+        // ── v17.9.12 · EL DEFECTO ① DEL REDMI: LA DIVISORIA RESPIRA ──────
+        // La divisoria superior (149,09·s) JAMÁS toca la fecha (141,75·s)
+        // ni el número (142,67·s): aire de 7,34dp y 6,42dp — el mandato del
+        // Director exige ≥ 4dp de aire; la casa da el aire EXACTO del DOM.
+        val divider = rule.onNodeWithTag(FuegoTestTags.HOME_DIVIDER_UP, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assert(date.bottom <= divider.top - px(4f)) {
+            "P(${widthDp}x${heightDp}): la fecha (${date.bottom}px) rozó la divisoria " +
+                "(${divider.top}px) — el defecto ① del Redmi vive"
+        }
+        assert(num.bottom <= divider.top - px(4f)) {
+            "P(${widthDp}x${heightDp}): el 45/100 (${num.bottom}px) rozó la divisoria " +
+                "(${divider.top}px) — el defecto ① del Redmi vive"
+        }
+        // Y el aire es EL DEL DOM (7,34 / 6,42dp sobre la línea):
+        assert(abs(date.bottom - (divider.top - px(7.34f))) <= tol(1.5f)) {
+            "P(${widthDp}x${heightDp}): el aire de la fecha = ${divider.top - date.bottom}px " +
+                "(el DOM mide ${px(7.34f)}px)"
+        }
+        assert(abs(num.bottom - (divider.top - px(6.42f))) <= tol(1.5f)) {
+            "P(${widthDp}x${heightDp}): el aire del 45/100 = ${divider.top - num.bottom}px " +
+                "(el DOM mide ${px(6.42f)}px)"
         }
         // ── EL RELOJ Y LA FECHA DE LA CASA ───────────────────────────────
         val clock = rule.onNodeWithText("21:17", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -471,34 +499,163 @@ class VisualParityTest {
     }
 
     /**
-     * v17.9.11 · EL SELLO PASE Y LA PUERTA DE LA HOJA DE PASES: una app TOLL
-     * del cajón viste «PASE» y al tocarla la casa pide la ruta `pases` (la
-     * PassSelectionScreen del original), no el peaje.
+     * v17.9.12 · EL SELLO PASE Y LA HOJA NUEVA: la app TOLL del cajón viste
+     * «PASE» y al tocarla LA CASA NACE LA HOJA DE PASES NUEVA NATIVA — la
+     * del web85 v17.7.2 (tokens circulares + 4 dosis + TU MEDIDA con su
+     * «PRÓXIMAMENTE» + CANCELAR). Jamás la hoja vieja del motor ni el
+     * peaje: la puerta del sello es ESTA hoja (el defecto ⑤ del Redmi).
      */
     @Test
     @Config(qualifiers = "w360dp-h800dp-hdpi")
-    fun cajon_sello_pase_y_ruta_de_la_hoja() {
-        org.junit.Assert.assertEquals("pases", drawerRouteFor(DrawerAppState.TOLL))
+    fun cajon_sello_pase_abre_la_hoja_nueva() {
+        // LA PUERTA PURA: TOLL ya no viaja a ninguna ruta del motor — la
+        // hoja nativa respira sobre el cajón; las bloqueadas, el peaje.
+        org.junit.Assert.assertNull(drawerRouteFor(DrawerAppState.TOLL))
         org.junit.Assert.assertEquals("peaje", drawerRouteFor(DrawerAppState.BLOCKED))
         org.junit.Assert.assertNull(drawerRouteFor(DrawerAppState.NORMAL))
 
         val events = mutableListOf<HomeUiEvent>()
-        val toll = DrawerApp("com.whatsapp", "WhatsApp", "WhatsApp", DrawerAppState.TOLL)
-        val state = HomeUiState(
-            drawer = DrawerState(apps = listOf(toll).toPersistentList(), loading = false),
+        val toll = DrawerApp("com.tiktok", "TikTok", "TikTok", DrawerAppState.TOLL)
+        val stateHolder = mutableStateOf(
+            HomeUiState(
+                drawer = DrawerState(apps = listOf(toll).toPersistentList(), loading = false),
+                anchor = AnchorState(phrase = "NO APAGARÉ MI FUEGO INTERIOR"),
+            ),
         )
         rule.mount(360f, 10, 0, 1f) {
-            DrawerScreen(
-                state = state,
-                onEvent = { events.add(it) },
-                onGoHome = { },
+            CasaRoot(
+                state = stateHolder.value,
+                onEvent = { ev ->
+                    events.add(ev)
+                    // El banco respira LA LEY REAL del ViewModel: el toque
+                    // de la fila TOLL viste la hoja (drawer.passesApp).
+                    if (ev is HomeUiEvent.OpenDrawerApp && ev.app.state == DrawerAppState.TOLL) {
+                        stateHolder.value = stateHolder.value.copy(
+                            drawer = stateHolder.value.drawer.copy(passesApp = ev.app),
+                        )
+                    }
+                },
             )
         }
         rule.onNodeWithText("PASE").assertExists()
-        rule.onNodeWithText("WhatsApp").performTouchInput { click(center) }
+        rule.onNodeWithText("TikTok").performTouchInput { click(center) }
+        rule.mainClock.advanceTimeBy(120)
+        rule.waitForIdle()
         assert(events.any { it is HomeUiEvent.OpenDrawerApp && it.app.state == DrawerAppState.TOLL }) {
             "tocar la fila PASE no disparó OpenDrawerApp(TOLL)"
         }
+
+        // LA HOJA NUEVA, ABIERTA SOBRE EL CAJÓN:
+        rule.onNodeWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("PASES").assertExists()
+        rule.onNodeWithText("· 5 AL DÍA").assertExists()
+        rule.onNodeWithText("EL PASE").assertExists()
+        rule.onNodeWithText("2 MIN").assertExists()
+        rule.onNodeWithText("5 MIN").assertExists()
+        rule.onNodeWithText("10 MIN").assertExists()
+        rule.onNodeWithText("15 MIN").assertExists()
+        rule.onNodeWithText("TU MEDIDA").assertExists()
+        rule.onNodeWithText("PRÓXIMAMENTE").assertExists()
+        rule.onNodeWithText("CANCELAR").assertExists()
+        // LOS TOKENS: 5 vivos con el bolsillo por defecto (5 pases).
+        val tokens = rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES_TOKEN_VIVO, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assert(tokens.size == 5) {
+            "la hoja nació con ${tokens.size} tokens vivos (el canon mide 5)"
+        }
+
+        // UNA DOSIS DE VERDAD: «2 MIN» dispara GrantPass(2).
+        events.clear()
+        rule.onNodeWithText("2 MIN").performTouchInput { click(center) }
+        assert(events.any { it is HomeUiEvent.GrantPass && it.minutes == 2 }) {
+            "la dosis «2 MIN» no disparó GrantPass(2)"
+        }
+
+        // CANCELAR cierra la hoja (y el banco aplica la ley real).
+        events.clear()
+        rule.onNodeWithText("CANCELAR").performTouchInput { click(center) }
+        assert(events.any { it == HomeUiEvent.ClosePassesSheet }) {
+            "CANCELAR no disparó ClosePassesSheet"
+        }
+        stateHolder.value = stateHolder.value.copy(
+            drawer = stateHolder.value.drawer.copy(passesApp = null),
+        )
+        rule.mainClock.advanceTimeBy(120)
+        rule.waitForIdle()
+        rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .let { assert(it.isEmpty()) { "CANCELAR no cerró la hoja" } }
+    }
+
+    /**
+     * v17.9.12 · LA MATEMÁTICA PURA DEL ARRASRE SUJETO (el defecto ③ del
+     * Redmi): con el dedo a infinito, dragOffsetLimitado pinza la caja de
+     * la fila flotante al contenedor físico [fila 1 arriba … fila 4 abajo].
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-hdpi")
+    fun drag_law_pina_la_caja_al_contenedor() {
+        val rowH = 139.41f  // 46,47dp a hdpi x3
+        val last = 3
+        // La fila 0 arrastrada −500px (hacia arriba): no sube del techo.
+        org.junit.Assert.assertEquals(
+            0f, dragOffsetLimitado(-500f, 0, rowH, last), 0.01f,
+        )
+        // La fila 0 arrastrada +6000px (hacia abajo): se pega al pie de la
+        // cuarta fila (3 · rowH) — jamás sale del contenedor.
+        org.junit.Assert.assertEquals(
+            last * rowH, dragOffsetLimitado(6000f, 0, rowH, last), 0.01f,
+        )
+        // La fila 2 arrastrada dos filas hacia arriba: pinza a −2·rowH…
+        // y hacia abajo pinza a +(3−2)·rowH.
+        org.junit.Assert.assertEquals(
+            -2f * rowH, dragOffsetLimitado(-500f, 2, rowH, last), 0.01f,
+        )
+        org.junit.Assert.assertEquals(
+            1f * rowH, dragOffsetLimitado(500f, 2, rowH, last), 0.01f,
+        )
+    }
+
+    /**
+     * v17.9.12 · EL ZOOM GPU DE LA FOTO ANCLA (el defecto ② del Redmi):
+     * el doble toque despierta el spring al 2,5× (la semántica de la foto
+     * lo reporta), un segundo doble toque vuelve al 1,0× suave.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-hdpi")
+    fun foto_ancla_zoom_doble_toque() {
+        val stateHolder = mutableStateOf(homeState())
+        rule.mount(360f, 10, 0, 1f) {
+            HomeScreen(
+                state = stateHolder.value,
+                onEvent = { },
+                onOpenDrawer = { },
+            )
+        }
+        val photo = rule.onNodeWithTag(FuegoTestTags.HOME_ANCHOR_PHOTO, useUnmergedTree = true)
+        fun zoomDe(): String {
+            val node = photo.fetchSemanticsNode(useUnmergedTree = true)
+            val desc = node.config.getOrNull(SemanticsProperties.ContentDescription)
+            return desc?.joinToString(" ").orEmpty()
+        }
+        org.junit.Assert.assertTrue(
+            "la foto nace sin su semántica de zoom: ${zoomDe()}",
+            zoomDe().contains("1,0"),
+        )
+        photo.performTouchInput { doubleClick(center) }
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
+        org.junit.Assert.assertTrue(
+            "el doble toque no vistió el 2,5×: ${zoomDe()}",
+            zoomDe().contains("2,5"),
+        )
+        photo.performTouchInput { doubleClick(center) }
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
+        org.junit.Assert.assertTrue(
+            "el segundo doble toque no volvió al 1,0×: ${zoomDe()}",
+            zoomDe().contains("1,0"),
+        )
     }
 
     /**

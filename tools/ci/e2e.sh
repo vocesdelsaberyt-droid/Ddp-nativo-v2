@@ -1,12 +1,28 @@
 #!/usr/bin/env bash
-# v17.9.11 · E2E real de la casa (360x800, DPR 480).
-# El runner del emulador ejecuta su `script` LÍNEA A LÍNEA con sh -c:
-# los `for`/funciones multilínea morían. Esta_corrida vive en UN bash.
+# v17.9.12 · E2E real de la casa (360x800, DPR 480) — LA CERTIFICACIÓN DE
+# LOS 5 DEFECTOS DEL REDMI. El runner del emulador ejecuta su `script`
+# LÍNEA A LÍNEA con sh -c: esta_corrida vive en UN bash invocado por él.
+#
+#   01 home reposo        · la divisoria respira (fecha 7,34dp · 45/100 6,42dp)
+#   02 home revelada      · la frase larga de 2 líneas + las CUATRO
+#   03 foto zoom          · doble toque → spring 2,5× (semántica «Zoom 2,5x»)
+#   04 menú temporizador  · «DESINSTALAR» COMPLETO + la barra ámbar de 6 s
+#   05 drag limitado      · dedo al infinito, la fila NO sale del contenedor
+#   06 cajón sellos PASE  · juego/social/tienda SÍ · telegram/música NO
+#   07 hoja de pases      · LA NUEVA: tokens + 4 dosis + TU MEDIDA + CANCELAR
+#   08 cajón buscador     · cápsula encendida + riel A-Z a la derecha
 set -e
 cd "$GITHUB_WORKSPACE"
 mkdir -p screenshots
 adb shell wm size 1080x2400
 adb shell wm density 480
+
+# ── 0 · LA SIEMBRA DEL CAJÓN REAL (el defecto ④): cinco APKs de prueba ─
+# juego / social / tienda llevarán PASE; telegram y música NO. Se instalan
+# ANTES de la primera arranque de la casa (el catálogo del cajón respira
+# del PackageManager en vivo).
+bash "$GITHUB_WORKSPACE/tools/ci/semilla_testapps.sh"
+
 adb install -r "$APK_PATH"
 adb shell cmd package set-home-activity com.fuego.launcher/.ui.HomeActivity >/dev/null 2>&1 || true
 adb shell pm disable-user --user 0 com.google.android.apps.wellbeing >/dev/null 2>&1 || true
@@ -14,27 +30,22 @@ adb shell pm disable-user --user 0 com.google.android.as >/dev/null 2>&1 || true
 adb shell pm disable-user --user 0 com.google.android.as.oss >/dev/null 2>&1 || true
 sleep 2
 
-# ── 0 · SEMBRAR LA CASA REAL: 4 favoritas + 1 PASE + frase ──
-# La verdad de la casa nace en las MISMAS llaves que lee la app
-# (FlutterSharedPreferences + fuego_fire_state). Sin simular nada.
+# ── 1 · SEMBRAR LA CASA: 4 favoritas + frase + bolsillo de 5 pases ─────
+# (sin PASE manual: el sello de la v17.9.12 nace de LA LEY AUTOMÁTICA —
+#  PaseLaw — igual que en el Redmi).
 SEM_PKGS=""
-for p in com.android.settings com.android.camera2 com.android.calculator2 com.android.deskclock; do
+for p in com.android.settings com.android.camera2 com.android.calculator2 com.android.deskclock com.fuego.test.music; do
   if adb shell pm list packages 2>/dev/null | tr -d '\r' | grep -q "^package:$p$"; then
     SEM_PKGS="$SEM_PKGS $p"
   fi
 done
 if [ "$(echo $SEM_PKGS | wc -w)" -lt 4 ]; then
-  # El --brief de query-activities imprime «13 activities found:» y luego
-  # «Activity #0: ... com.android.calendar»: el paquete es el ÚLTIMO token.
   SEM_PKGS=$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>/dev/null \
     | tr -d '\r' | grep -v 'activities found' | awk '{print $NF}' \
     | grep -E '^[a-zA-Z0-9_.]+$' | grep -v '^com.fuego.launcher$' | head -4 | tr '\n' ' ')
 fi
 echo "FAVORITAS SEMBRADAS: $SEM_PKGS"
 FAV_JSON=$(echo $SEM_PKGS | python3 -c 'import sys,json; print(json.dumps(sys.stdin.read().split()))')
-PASE_PKG=$(echo $SEM_PKGS | awk '{print $1}')
-PASE_JSON=$(python3 -c 'import json,sys; print(json.dumps([sys.argv[1]]))' "$PASE_PKG")
-echo "PASE SEMBRADO EN: $PASE_PKG"
 mkdir -p /tmp/seed
 sembrar_casa() {
   local frase="$1"
@@ -44,19 +55,14 @@ sembrar_casa() {
   <string name="flutter.fuego_favoritas">VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu!$FAV_JSON</string>
   <string name="flutter.fuego_phrase">$frase</string>
   <string name="flutter.fuego_phrase_rest">velo</string>
-  <string name="flutter.fuego_ci_pase">VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu!$PASE_JSON</string>
 </map>
 XML
   cat > /tmp/seed/fuego_fire_state.xml <<XML
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
-  <string-set name="restricted_apps">
-    <string>$PASE_PKG</string>
-  </string-set>
+  <int name="passes_available" value="5"/>
 </map>
 XML
-  # adb shell une los argumentos con espacios y PIERDE las comillas del
-  # sh -c: hay que pasarle UN solo string con las comillas internas.
   adb shell "run-as com.fuego.launcher sh -c 'mkdir -p shared_prefs'" || true
   adb shell "run-as com.fuego.launcher sh -c 'cat > shared_prefs/FlutterSharedPreferences.xml'" < /tmp/seed/FlutterSharedPreferences.xml
   adb shell "run-as com.fuego.launcher sh -c 'cat > shared_prefs/fuego_fire_state.xml'" < /tmp/seed/fuego_fire_state.xml
@@ -95,47 +101,54 @@ arrancar() {
   esperar_home
 }
 revelar() {
-  # El input swipe a veces no despierta el velo; el motionevent DOWN/UP
-  # a 1 s sí. El curar_anr NO va aquí: su dump lento consumía los 5 s del
-  # velo y el orden_antes del 05 ya salía en reposo (sin filas).
   adb shell input motionevent DOWN 540 1687
   sleep 1
   adb shell input motionevent UP 540 1687
   sleep 1
 }
 capturar() {
-  # PRIMERO la captura (el velo de 5 s y el menú de 6 s son cortos bajo
-  # SwiftShader); el XML para las aserciones se toma después.
   adb exec-out screencap -p > "screenshots/$1.png"
   adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
   adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
   curar_anr
 }
+doble_toque() {  # un solo shell: los dos DOWN/UP nacen pegados (<300 ms)
+  adb shell "input motionevent DOWN $1 $2; input motionevent UP $1 $2; input motionevent DOWN $1 $2; input motionevent UP $1 $2"
+}
 
-# ── 01 · HOME EN REPOSO (foto + dock; la frase y las apps veladas) ──
+# ── 01 · HOME EN REPOSO (foto + dock; la divisoria respira) ────────────
 adb shell am start -n com.fuego.launcher/.ui.HomeActivity
 sleep 45
 curar_anr
 esperar_home
 capturar 01_home_reposo
 
-# ── 02 · HOME REVELADA (arranque limpio + revelado: la primera
-# pulsación larga tras el arranque del 01 no siempre despierta el velo)
+# ── 02 · EL ZOOM DE LA FOTO (doble toque → 2,5×, defecto ②) ────────────
+ZOOM_OK=0
+for t in 1 2 3 4; do
+  doble_toque 540 1032
+  sleep 3
+  adb shell uiautomator dump /sdcard/zoom.xml >/dev/null 2>&1 || true
+  D=$(adb shell cat /sdcard/zoom.xml 2>/dev/null)
+  if echo "$D" | grep -q "Zoom 2,5x"; then ZOOM_OK=1; break; fi
+done
+capturar 03_home_foto_zoom
+if [ "$ZOOM_OK" = "1" ]; then
+  echo "ZOOM 2,5x vivo en la semántica — PASS"
+else
+  echo "FALLO: la semántica de la foto no reportó «Zoom 2,5x» tras el doble toque"
+fi
+# devolver la foto a su 1,0× para el resto de la corrida
+doble_toque 540 1032
+sleep 3
+
+# ── 03 · HOME REVELADA (arranque limpio + revelado: frase 2 líneas) ────
 arrancar 20
 revelar
 sleep 1
 capturar 02_home_revelada
 
-# ── 03 · FRASE CORTA (1 línea, centrada en su hueco reservado) ────
-adb shell am force-stop com.fuego.launcher
-sleep 2
-sembrar_casa "RESPIRA Y SIGUE"
-arrancar 20
-revelar
-sleep 1
-capturar 03_home_frase_corta
-
-# ── 04 · MENÚ CONTEXTUAL CON TEMPORIZADOR (5 chips + 6 s) ────────
+# ── 04 · MENÚ CONTEXTUAL CON TEMPORIZADOR («DESINSTALAR» entero) ───────
 adb shell input swipe 540 1687 540 1687 900
 sleep 1
 for t in 1 2 3 4 5; do
@@ -147,44 +160,47 @@ for t in 1 2 3 4 5; do
 done
 capturar 04_home_menu_temporizador
 
-# ── 05 · DRAG & DROP REAL (fila 1 → fila 3, con prueba visual) ────
+# ── 05 · DRAG LIMITADO (el defecto ③: el dedo al infinito) ─────────────
 arrancar 20
 revelar
 adb shell uiautomator dump /sdcard/orden_antes.xml >/dev/null 2>&1
 adb pull /sdcard/orden_antes.xml screenshots/orden_antes.xml >/dev/null 2>&1 || true
+# Fila 1 abajo; el dedo baja HASTA EL FONDO DEL CRISTAL (y=2300, el pie de
+# la cuarta fila vive a ~2270): la caja de la fila JAMÁS cruza ese pie.
 adb shell input motionevent DOWN 540 1687
 sleep 1
-adb shell input motionevent MOVE 540 1800
 adb shell input motionevent MOVE 540 1900
+adb shell input motionevent MOVE 540 2100
+adb shell input motionevent MOVE 540 2300
+adb shell input motionevent MOVE 540 2300
 sleep 1
-# El dump del orden FINAL se toma CON EL DEDO AÚN ABAJO: así el velo
-# sigue abierto y las filas viven; luego se suelta y se captura el orden.
+# EL ORDEN FINAL SE DUMPEA CON EL DEDO AÚN ABAJO: la fila flotante vive.
 adb shell uiautomator dump /sdcard/orden_despues.xml >/dev/null 2>&1
 adb pull /sdcard/orden_despues.xml screenshots/orden_despues.xml >/dev/null 2>&1 || true
-adb shell input motionevent UP 540 1900
+adb exec-out screencap -p > screenshots/05_home_drag_limitado.png
+adb shell input motionevent UP 540 2300
 sleep 1
-adb exec-out screencap -p > screenshots/05_home_drag_reordenado.png
-adb shell uiautomator dump /sdcard/05_home_drag_reordenado.xml >/dev/null 2>&1
-adb pull /sdcard/05_home_drag_reordenado.xml screenshots/05_home_drag_reordenado.xml >/dev/null 2>&1 || true
+adb shell uiautomator dump /sdcard/05_home_drag_limitado.xml >/dev/null 2>&1
+adb pull /sdcard/05_home_drag_limitado.xml screenshots/05_home_drag_limitado.xml >/dev/null 2>&1 || true
 # persistencia: force-stop + relanzo, el orden debe seguir vivo
 arrancar 20
 revelar
 adb shell uiautomator dump /sdcard/orden_reinicio.xml >/dev/null 2>&1
 adb pull /sdcard/orden_reinicio.xml screenshots/orden_reinicio.xml >/dev/null 2>&1 || true
 
-# ── 06 · CAJÓN CON SELLO PASE ──────────────────────────────────────
+# ── 06 · CAJÓN CON SELLOS PASE DE VERDAD (el defecto ④) ────────────────
 adb shell input touchscreen swipe 900 1200 150 1200 300
 sleep 3
 for t in 1 2 3 4 5; do
   adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
-  echo "$D" | grep -q "PASE" && ! echo "$D" | grep -q "isn.t responding" && break
+  echo "$D" | grep -q "Prueba Ajedrez" && ! echo "$D" | grep -q "isn.t responding" && break
   echo "$D" | grep -q "isn.t responding" && { adb shell input tap 540 1460; sleep 8; } || { adb shell input touchscreen swipe 900 1200 150 1200 300; }
   sleep 2
 done
 capturar 06_cajon_sello_pase
 
-# ── 07 · LA HOJA DE PASES ABierta (toca la fila PASE) ────────────
+# ── 07 · LA HOJA DE PASES NUEVA (el defecto ⑤: toca la fila del juego) ─
 adb shell uiautomator dump /sdcard/ui_tap.xml >/dev/null 2>&1 || true
 adb pull /sdcard/ui_tap.xml /tmp/ui_tap.xml >/dev/null 2>&1 || true
 TAP=$(python3 - <<'PY'
@@ -193,18 +209,20 @@ try:
     t = open('/tmp/ui_tap.xml', encoding='utf-8', errors='replace').read()
 except Exception:
     t = ''
-m = re.search(r'<node[^>]*text="PASE"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+m = re.search(r'<node[^>]*text="Prueba Ajedrez"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
 if m:
     x1, y1, x2, y2 = map(int, m.groups())
     print((x1 + x2) // 2, (y1 + y2) // 2)
 PY
 )
 if [ -n "$TAP" ]; then adb shell input tap $TAP; else adb shell input tap 540 500; fi
-sleep 22
+sleep 5
 curar_anr
 capturar 07_hoja_pases_abierta
 
-# ── 08 · CAJÓN + BUSCADOR + RIEL A-Z ─────────────────────────────
+# ── 08 · CAJÓN + BUSCADOR + RIEL A-Z ─────────────────────────────────
+adb shell input keyevent 4
+sleep 2
 adb shell input keyevent 4
 sleep 3
 adb shell input touchscreen swipe 900 1200 150 1200 300
@@ -236,3 +254,6 @@ timeout 180 adb shell monkey -p com.fuego.launcher -c android.intent.category.LA
 adb logcat -d -s AndroidRuntime:E > screenshots/crashes_logcat.txt || true
 sh -c 'if grep -q "Process: com.fuego.launcher" screenshots/crashes_logcat.txt; then echo "CRASH DE LA CASA DETECTADO:"; grep -B3 "Process: com.fuego.launcher" screenshots/crashes_logcat.txt; fi' || true
 [ -s screenshots/crashes_logcat.txt ] || echo "(logcat sin entradas AndroidRuntime — guardian limpio)" > screenshots/crashes_logcat.txt
+
+# ── 11 · LA CERTIFICACIÓN DE LOS 8 (Python: geometría y sellos) ────────
+python3 "$GITHUB_WORKSPACE/tools/ci/certificar_8.py" screenshots
