@@ -75,14 +75,16 @@ echo "== SEMILLA =="; adb shell run-as com.fuego.launcher cat shared_prefs/Flutt
 # de Quickstep vive donde vive y el tap al aire deja el velo encendido).
 toca_wait() {
   local D="$1"
-  local BOX
+  local BOX NUMS
   BOX=$(echo "$D" | tr '<' '\n' | grep 'aerr_wait' \
-    | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | tr -dc '0-9,')
+    | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
   if [ -n "$BOX" ]; then
-    local X1 Y1 X2 Y2
-    X1=$(echo "$BOX" | cut -d, -f1); Y1=$(echo "$BOX" | cut -d, -f2)
-    X2=$(echo "$BOX" | cut -d, -f3); Y2=$(echo "$BOX" | cut -d, -f4)
-    adb shell input tap $(( (X1 + X2) / 2 )) $(( (Y1 + Y2) / 2 ))
+    # v17.9.12-r21 · EL PARSEO SANO: sólo sed sobre los dígitos (el tr -dc
+    # fundía «1314][1005» en «13141005» y el tap iba a una coordenada de
+    # mentira — el velo del ANR ajeno seguía encendido).
+    NUMS=$(echo "$BOX" | sed 's/[^0-9]/ /g')
+    set -- $NUMS
+    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
   else
     adb shell input tap 540 1460
   fi
@@ -221,19 +223,17 @@ adb pull /sdcard/orden_reinicio.xml screenshots/orden_reinicio.xml >/dev/null 2>
 # ── 06 · CAJÓN CON SELLOS PASE DE VERDAD (el defecto ④) ────────────────
 adb shell input touchscreen swipe 900 1200 150 1200 300
 sleep 3
-# v17.9.12-r20 · EL CLÚSTER «PRUEBA» VIVE BAJO EL PLEGUE DEL CATÁLOGO
-# (después de los apps del sistema: Phone/Photos/Play Store…): el dedo
-# baja el riel para que las cinco filas de verdad respiren ENTERAS y el
-# sello PASE se lea en el dump.
-adb shell input touchscreen swipe 540 1900 540 500 300
-sleep 1
-adb shell input touchscreen swipe 540 1900 540 500 300
+# v17.9.12-r21 · UN SOLO RIEL CHICO: el clúster «Prueba» vive justo bajo
+# el plegue (Ajedrez asomaba a 696dp con la fila cortada); 233dp de riel
+# lo centra entero con su sello. El sondeo reienta CHICO (jamás el salto
+# de r20 que dejó el clúster tres pantallas arriba).
+adb shell input touchscreen swipe 540 1900 540 1200 300
 sleep 2
 for t in 1 2 3 4 5; do
   adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
   echo "$D" | grep -q "Prueba Ajedrez" && ! echo "$D" | grep -q "isn.t responding" && break
-  echo "$D" | grep -q "isn.t responding" && { toca_wait "$D"; sleep 8; } || { adb shell input touchscreen swipe 540 1900 540 900 300; }
+  echo "$D" | grep -q "isn.t responding" && { toca_wait "$D"; sleep 8; } || { adb shell input touchscreen swipe 540 1900 540 1200 300; }
   sleep 2
 done
 capturar 06_cajon_sello_pase
