@@ -43,8 +43,6 @@ import androidx.compose.ui.unit.sp
 import android.view.HapticFeedbackConstants
 import com.fuego.launcher.ui.theme.FuegoColor
 import com.fuego.launcher.ui.theme.FuegoType
-import com.fuego.launcher.ui.theme.JetBrainsMono
-import com.fuego.launcher.ui.theme.Sora
 import com.fuego.launcher.ui.theme.design
 import com.fuego.launcher.ui.theme.designScale
 import com.fuego.launcher.ui.theme.fuegoInsets
@@ -231,7 +229,7 @@ fun HojaPases(
             Spacer(Modifier.width((9f * s).dp))
             Text(
                 text = "›",
-                style = TextStyle(fontFamily = Sora, fontWeight = FontWeight.W300, fontSize = 16.sp).design(s),
+                style = TextStyle(fontFamily = FuegoType.Sora, fontWeight = FontWeight.W300, fontSize = 16.sp).design(s),
                 color = Gold.copy(alpha = 0.75f),
             )
         }
@@ -415,7 +413,7 @@ private fun drawOroMedalla(scope: DrawScope) {
 // ── Los estilos de la hoja (px CSS del web85, .design(s) los viste) ──────
 /** .pa-head .t: Sora 600 · 11px · ls 2. */
 private val TxPaKicker = TextStyle(
-    fontFamily = Sora,
+    fontFamily = FuegoType.Sora,
     fontWeight = FontWeight.SemiBold,
     fontSize = 11.sp,
     letterSpacing = 2.sp,
@@ -423,14 +421,14 @@ private val TxPaKicker = TextStyle(
 
 /** .pa-head .pa-rule base: JBM 400 (la talla la viste la llamada). */
 private val TxPaMono = TextStyle(
-    fontFamily = JetBrainsMono,
+    fontFamily = FuegoType.JetBrainsMono,
     fontWeight = FontWeight.W400,
     fontSize = 10.5.sp,
 )
 
 /** .pa-app: Sora 400 · 11 · ls 2. */
 private val TxPaApp = TextStyle(
-    fontFamily = Sora,
+    fontFamily = FuegoType.Sora,
     fontWeight = FontWeight.W400,
     fontSize = 11.sp,
     letterSpacing = 2.sp,
@@ -438,7 +436,7 @@ private val TxPaApp = TextStyle(
 
 /** .pass-opt .mins: Sora 400 · 16 · ls −0,1. */
 private val TxMins = TextStyle(
-    fontFamily = Sora,
+    fontFamily = FuegoType.Sora,
     fontWeight = FontWeight.W400,
     fontSize = 16.sp,
     letterSpacing = (-0.1f).sp,
@@ -446,14 +444,14 @@ private val TxMins = TextStyle(
 
 /** .pass-opt .cur span: JBM 400 · 11. */
 private val TxCost = TextStyle(
-    fontFamily = JetBrainsMono,
+    fontFamily = FuegoType.JetBrainsMono,
     fontWeight = FontWeight.W400,
     fontSize = 11.sp,
 )
 
 /** .r103-oro-tx .t: Sora 600 · 11,5 · ls 1,6. */
 private val TxOroTitle = TextStyle(
-    fontFamily = Sora,
+    fontFamily = FuegoType.Sora,
     fontWeight = FontWeight.SemiBold,
     fontSize = 11.5.sp,
     letterSpacing = 1.6.sp,
@@ -461,7 +459,7 @@ private val TxOroTitle = TextStyle(
 
 /** .r103-oro-tx .s: JBM 400 · 7 · ls 0,8. */
 private val TxOroSub = TextStyle(
-    fontFamily = JetBrainsMono,
+    fontFamily = FuegoType.JetBrainsMono,
     fontWeight = FontWeight.W400,
     fontSize = 7.sp,
     letterSpacing = 0.8.sp,
@@ -469,7 +467,7 @@ private val TxOroSub = TextStyle(
 
 /** .r103-oro-pill: JBM 400 · 6,5 · ls 1,1. */
 private val TxPill = TextStyle(
-    fontFamily = JetBrainsMono,
+    fontFamily = FuegoType.JetBrainsMono,
     fontWeight = FontWeight.W400,
     fontSize = 6.5.sp,
     letterSpacing = 1.1.sp,
@@ -477,7 +475,7 @@ private val TxPill = TextStyle(
 
 /** .passes-mirror: Sora 400 · 12 · italic. */
 private val TxMirror = TextStyle(
-    fontFamily = Sora,
+    fontFamily = FuegoType.Sora,
     fontWeight = FontWeight.W400,
     fontSize = 12.sp,
     fontStyle = FontStyle.Italic,
@@ -485,7 +483,7 @@ private val TxMirror = TextStyle(
 
 /** .passes-cancel: Sora 400 · 11 · ls 2. */
 private val TxCancel = TextStyle(
-    fontFamily = Sora,
+    fontFamily = FuegoType.Sora,
     fontWeight = FontWeight.W400,
     fontSize = 11.sp,
     letterSpacing = 2.sp,

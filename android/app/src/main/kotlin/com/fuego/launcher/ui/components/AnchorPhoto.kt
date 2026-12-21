@@ -64,6 +64,7 @@ import com.fuego.launcher.ui.theme.FuegoColor
 import com.fuego.launcher.ui.theme.FuegoMotion
 import com.fuego.launcher.ui.theme.FuegoType
 import com.fuego.launcher.ui.theme.design
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -130,6 +131,14 @@ fun AnchorPhoto(
     val escala = remember { Animatable(1f) }
     val traX = remember { Animatable(0f) }
     val traY = remember { Animatable(0f) }
+    // EL CANAL DEL GESTO VIVO: el scope de eventos (AwaitPointerEventScope)
+    // está RESTRINGIDO — jamás llama a suspend ajenos (snapTo/stop del
+    // Animatable). El gesto envía su verdad por el canal y la corrutina
+    // pintora (scope normal de la composición) la aterriza en los
+    // Animatables en el MISMO frame — la ley 120 FPS queda intacta: sólo
+    // invalidación de dibujo, cero recomposición. CONFLATED: si el pintor
+    // se retrasa, sólo el último frame del gesto importa.
+    val canalPinta = remember { Channel<ZoomMsg>(Channel.CONFLATED) }
     var cajaPx by remember { mutableStateOf(IntSize.Zero) }
     // El zoom REPORTADO (semántica/E2E): se actualiza al TERMINAR el gesto
     // o la animación, jamás por frame.
@@ -181,12 +190,30 @@ fun AnchorPhoto(
     /** El pinch + pan del gesto vivo (awaitEachGesture propio: en 1,0× el
      *  gesto NO se consume y la casa respira: toque, long-press, swipe). */
     val gestoZoom = Modifier.pointerInput(Unit) {
+        // LA CORRUTINA PINTORA (scope de la composición): consume la verdad
+        // del gesto y ejecuta el stop/snapTo de los Animatables — la única
+        // casa donde los suspend ajenos son legales. Muere con la composición.
+        scope.launch {
+            for (msg in canalPinta) {
+                when (msg) {
+                    ZoomMsg.Detener -> {
+                        runCatching { escala.stop() }
+                        runCatching { traX.stop() }
+                        runCatching { traY.stop() }
+                    }
+                    is ZoomMsg.Pinta -> {
+                        escala.snapTo(msg.k)
+                        traX.snapTo(msg.x)
+                        traY.snapTo(msg.y)
+                    }
+                }
+            }
+        }
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false)
-            // Una animación de doble toque en curso muere con el nuevo dedo.
-            runCatching { escala.stop() }
-            runCatching { traX.stop() }
-            runCatching { traY.stop() }
+            // Una animación de doble toque en curso muere con el nuevo dedo
+            // (el STOP viaja por el canal: aquí NADA de suspend).
+            canalPinta.trySend(ZoomMsg.Detener)
             var vivo = false            // el zoom ya tomó el gesto
             var k = escala.value
             var tx = traX.value
@@ -212,9 +239,7 @@ fun AnchorPhoto(
                         k = kNuevo
                         val suj = sujeta(tx, ty, k)
                         tx = suj.x; ty = suj.y
-                        escala.snapTo(k)
-                        traX.snapTo(tx)
-                        traY.snapTo(ty)
+                        canalPinta.trySend(ZoomMsg.Pinta(k, tx, ty))
                         // El zoom vivo consume: la casa (pager, filas) no
                         // muerde el gesto mientras la foto está abierta.
                         event.changes.forEach { if (it.pressed) it.consume() }
@@ -227,9 +252,7 @@ fun AnchorPhoto(
                         tx += pan.x; ty += pan.y
                         val suj = sujeta(tx, ty, k)
                         tx = suj.x; ty = suj.y
-                        escala.snapTo(k)
-                        traX.snapTo(tx)
-                        traY.snapTo(ty)
+                        canalPinta.trySend(ZoomMsg.Pinta(k, tx, ty))
                         event.changes.forEach { if (it.pressed) it.consume() }
                     }
                 }
@@ -443,3 +466,13 @@ private val SPRING_ZOOM = spring<Float>(
     dampingRatio = 0.78f,
     stiffness = Spring.StiffnessMediumLow,
 )
+
+/** El mensaje del gesto vivo al pintor (el scope de eventos está
+ *  RESTRINGIDO: sin suspend ajenos, la verdad viaja por el canal). */
+private sealed interface ZoomMsg {
+    /** El frame exacto del gesto: escala y traslación ya sujetas a la caja. */
+    data class Pinta(val k: Float, val x: Float, val y: Float) : ZoomMsg
+
+    /** Un dedo nuevo aterrizó: la animación del doble toque muere. */
+    data object Detener : ZoomMsg
+}
