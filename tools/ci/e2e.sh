@@ -70,12 +70,29 @@ XML
 sembrar_casa "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN"
 echo "== SEMILLA =="; adb shell run-as com.fuego.launcher cat shared_prefs/FlutterSharedPreferences.xml || true
 
+# v17.9.12-r20 · EL BOTÓN «WAIT» POR SUS BOUNDS: el centro del aerr_wait
+# medido del dump del anuncio (jamás coordenadas a ciegas — el ANR ajeno
+# de Quickstep vive donde vive y el tap al aire deja el velo encendido).
+toca_wait() {
+  local D="$1"
+  local BOX
+  BOX=$(echo "$D" | tr '<' '\n' | grep 'aerr_wait' \
+    | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | tr -dc '0-9,')
+  if [ -n "$BOX" ]; then
+    local X1 Y1 X2 Y2
+    X1=$(echo "$BOX" | cut -d, -f1); Y1=$(echo "$BOX" | cut -d, -f2)
+    X2=$(echo "$BOX" | cut -d, -f3); Y2=$(echo "$BOX" | cut -d, -f4)
+    adb shell input tap $(( (X1 + X2) / 2 )) $(( (Y1 + Y2) / 2 ))
+  else
+    adb shell input tap 540 1460
+  fi
+}
 curar_anr() {
   for i in 1 2 3 4 5 6; do
     adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
     PROBE=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
     if echo "$PROBE" | grep -q "isn.t responding"; then
-      adb shell input tap 540 1460; sleep 10; continue
+      toca_wait "$PROBE"; sleep 10; continue
     fi
     return 0
   done
@@ -85,7 +102,7 @@ esperar_home() {
   for t in 1 2 3 4 5 6 7 8; do
     adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
     D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
-    echo "$D" | grep -q "isn.t responding" && { adb shell input tap 540 1460; sleep 8; continue; }
+    echo "$D" | grep -q "isn.t responding" && { toca_wait "$D"; sleep 8; continue; }
     echo "$D" | grep -q 'resource-id="anchor-photo"' && return 0
     adb shell am start -n com.fuego.launcher/.ui.HomeActivity >/dev/null 2>&1
     sleep 4
@@ -204,11 +221,19 @@ adb pull /sdcard/orden_reinicio.xml screenshots/orden_reinicio.xml >/dev/null 2>
 # ── 06 · CAJÓN CON SELLOS PASE DE VERDAD (el defecto ④) ────────────────
 adb shell input touchscreen swipe 900 1200 150 1200 300
 sleep 3
+# v17.9.12-r20 · EL CLÚSTER «PRUEBA» VIVE BAJO EL PLEGUE DEL CATÁLOGO
+# (después de los apps del sistema: Phone/Photos/Play Store…): el dedo
+# baja el riel para que las cinco filas de verdad respiren ENTERAS y el
+# sello PASE se lea en el dump.
+adb shell input touchscreen swipe 540 1900 540 500 300
+sleep 1
+adb shell input touchscreen swipe 540 1900 540 500 300
+sleep 2
 for t in 1 2 3 4 5; do
   adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
   echo "$D" | grep -q "Prueba Ajedrez" && ! echo "$D" | grep -q "isn.t responding" && break
-  echo "$D" | grep -q "isn.t responding" && { adb shell input tap 540 1460; sleep 8; } || { adb shell input touchscreen swipe 900 1200 150 1200 300; }
+  echo "$D" | grep -q "isn.t responding" && { toca_wait "$D"; sleep 8; } || { adb shell input touchscreen swipe 540 1900 540 900 300; }
   sleep 2
 done
 capturar 06_cajon_sello_pase
