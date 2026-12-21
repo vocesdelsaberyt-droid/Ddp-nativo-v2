@@ -70,31 +70,30 @@ XML
 sembrar_casa "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN"
 echo "== SEMILLA =="; adb shell run-as com.fuego.launcher cat shared_prefs/FlutterSharedPreferences.xml || true
 
-# v17.9.12-r20 · EL BOTÓN «WAIT» POR SUS BOUNDS: el centro del aerr_wait
-# medido del dump del anuncio (jamás coordenadas a ciegas — el ANR ajeno
-# de Quickstep vive donde vive y el tap al aire deja el velo encendido).
-toca_wait() {
-  local D="$1"
-  local BOX NUMS
-  BOX=$(echo "$D" | tr '<' '\n' | grep 'aerr_wait' \
+# v17.9.12-r22 · EL BOTÓN «CLOSE APP» POR SUS BOUNDS: el ANR ajeno de
+# Quickstep (el launcher del sistema que la casa sustituye) reviene cada
+# 5 s si se le da «Wait» — la cura es MATARLO (aerr_close) y seguir con la
+# casa. Sin Quickstep no hay ANR que vuelva.
+toca_anr() {
+  local D="$1" BOX NUMS
+  BOX=$(echo "$D" | tr '<' '\n' | grep 'aerr_close' \
+    | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+  [ -n "$BOX" ] || BOX=$(echo "$D" | tr '<' '\n' | grep 'aerr_wait' \
     | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
   if [ -n "$BOX" ]; then
-    # v17.9.12-r21 · EL PARSEO SANO: sólo sed sobre los dígitos (el tr -dc
-    # fundía «1314][1005» en «13141005» y el tap iba a una coordenada de
-    # mentira — el velo del ANR ajeno seguía encendido).
     NUMS=$(echo "$BOX" | sed 's/[^0-9]/ /g')
     set -- $NUMS
     adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
   else
-    adb shell input tap 540 1460
+    adb shell input tap 540 1386
   fi
 }
 curar_anr() {
-  for i in 1 2 3 4 5 6; do
+  for i in 1 2 3 4; do
     adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
     PROBE=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
     if echo "$PROBE" | grep -q "isn.t responding"; then
-      toca_wait "$PROBE"; sleep 10; continue
+      toca_anr "$PROBE"; sleep 4; continue
     fi
     return 0
   done
@@ -104,7 +103,7 @@ esperar_home() {
   for t in 1 2 3 4 5 6 7 8; do
     adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
     D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
-    echo "$D" | grep -q "isn.t responding" && { toca_wait "$D"; sleep 8; continue; }
+    echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; continue; }
     echo "$D" | grep -q 'resource-id="anchor-photo"' && return 0
     adb shell am start -n com.fuego.launcher/.ui.HomeActivity >/dev/null 2>&1
     sleep 4
@@ -233,7 +232,7 @@ for t in 1 2 3 4 5; do
   adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
   echo "$D" | grep -q "Prueba Ajedrez" && ! echo "$D" | grep -q "isn.t responding" && break
-  echo "$D" | grep -q "isn.t responding" && { toca_wait "$D"; sleep 8; } || { adb shell input touchscreen swipe 540 1900 540 1200 300; }
+  echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 8; } || { adb shell input touchscreen swipe 540 1900 540 1200 300; }
   sleep 2
 done
 capturar 06_cajon_sello_pase
