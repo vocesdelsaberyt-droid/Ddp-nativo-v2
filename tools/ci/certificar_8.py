@@ -62,9 +62,12 @@ def nodos_con_texto(t, text):
     return out
 
 def overlap(a, b):
-    """¿Las dos cajas comparten aire vertical y horizontal?"""
+    """¿Las dos cajas comparten aire vertical y horizontal?
+    v17.9.12-r23 · CONTIGUOS CUENTAN: el sello PASE nace DONDE TERMINA el
+    label de la fila (right=label.right=941 y left=sello.left=941) — el
+    margen −1 rechazaba cajas que se tocan y vetaba sellos verdaderos."""
     return a["top"] < b["bottom"] - 1 and b["top"] < a["bottom"] - 1 and \
-        a["left"] < b["right"] - 1 and b["left"] < a["right"] - 1
+        a["left"] <= b["right"] and b["left"] <= a["right"]
 
 
 def main():
@@ -92,7 +95,10 @@ def main():
         fecha = {"top": y1 / PXDP, "bottom": y2 / PXDP,
                  "left": x1 / PXDP, "right": x2 / PXDP}
         break
-    num = nodo(t, text="45")
+    num = nodo(t, rid="home-fire-number")
+    # v17.9.12-r23 · EL 45 SE MIDE POR SU CAJA (home-fire-number): el nodo
+    # de texto "45" es el párrafo interior y SANGRA la caja (447px en el
+    # Redmi del CI) — el nodo con testTag mide la caja exacta del DOM.
     exige("01 · divisoria existe", div is not None, div)
     exige("01 · fecha existe", fecha is not None)
     exige("01 · 45/100 existe", num is not None)

@@ -155,10 +155,9 @@ for t in 1 2 3 4; do
   adb shell uiautomator dump /sdcard/zoom.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/zoom.xml 2>/dev/null)
   if echo "$D" | grep -q "Zoom 2,5x"; then ZOOM_OK=1; break; fi
-  # v17.9.12-r19 · LA CURA DEL INTENTO PERDIDO: si el gesto abrió algo
-  # ajeno (long-press de la casa), ATRÁS lo cierra antes del siguiente.
-  adb shell input keyevent 4 >/dev/null 2>&1 || true
-  sleep 2
+  # v17.9.12-r23 · SIN BACK: el keyevent 4 FINÍA la casa (el launcher
+  # raíz se despide y Quickstep ocupaba el cristal) — el reintento toca
+  # sobre la misma casa en reposo, jamás se cura con ATRÁS.
 done
 capturar 03_home_foto_zoom
 if [ "$ZOOM_OK" = "1" ]; then
@@ -180,14 +179,17 @@ sleep 1
 capturar 02_home_revelada
 
 # ── 04 · MENÚ CONTEXTUAL CON TEMPORIZADOR («DESINSTALAR» entero) ───────
-adb shell input swipe 540 1687 540 1687 900
-sleep 1
+# v17.9.12-r23 · LA BARRA VIVE 6 s AL SOLTAR: la retención (1,1 s) VA
+# PRIMERO y el dump la caza dentro de su ventana (el bucle viejo dumpeaba
+# ANTES de retener y la barra moría entre intento e intento).
 for t in 1 2 3 4 5; do
+  adb shell input swipe 540 1687 540 1687 1100
+  sleep 1
   adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
   echo "$D" | grep -q "DESINSTALAR" && ! echo "$D" | grep -q "isn.t responding" && break
-  echo "$D" | grep -q "isn.t responding" && { adb shell input tap 540 1460; sleep 8; } || { adb shell input swipe 540 1687 540 1687 900; }
-  sleep 2
+  echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; }
+  sleep 1
 done
 capturar 04_home_menu_temporizador
 
