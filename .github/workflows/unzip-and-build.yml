@@ -86,7 +86,8 @@ jobs:
 
       - name: 5b. Compose Compiler Reports (0 unstable UI · 0 backwards · 100% filas skippable)
         run: |
-          cd "$APP_DIR"
+          # v17.9.12-r15 · SIN cd: APP_DIR es relativo a GITHUB_WORKSPACE y el
+          # find debe partir de la RAÍZ (en modo ZIP, cd $APP_DIR rompía el find).
           REPORTS=$(find "$APP_DIR" -type d -name compose_reports | head -n 1)
           [ -n "$REPORTS" ] || { echo "FALLO: composeCompiler no generó informes"; find "$APP_DIR" -type d -name "*compose*" | head; exit 1; }
           echo "Informes Compose en: $REPORTS"
