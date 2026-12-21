@@ -134,10 +134,19 @@ capturar() {
   adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
   curar_anr
 }
-doble_toque() {  # v17.9.12-r19 · DOS input tap EN UN SOLO SHELL: cada tap
-  # nace y muere en UN spawn (DOWN+UP instantáneos, jamás long-press) y el
-  # hueco entre taps = UN spawn (~150 ms < 300 ms del detector).
-  adb shell "input tap $1 $2; input tap $1 $2"
+doble_toque() {  # v17.9.12-r24 · LOS DOS TOQUES EN PARALELO DESDE EL HOST:
+  # el arranque de cada `input` en el emulador cuesta ~300 ms — dos `input
+  # tap` seguidos distaban MÁS del doble-toque (300 ms) del detector y la
+  # foto leía dos toques sueltos. Los cuatro motionevents parten del host
+  # (roundtrips locales ~30 ms) con huecos de 80/180 ms — dentro del aire.
+  adb shell input motionevent DOWN $1 $2 &
+  sleep 0.08
+  adb shell input motionevent UP $1 $2
+  sleep 0.18
+  adb shell input motionevent DOWN $1 $2 &
+  sleep 0.08
+  adb shell input motionevent UP $1 $2
+  wait
 }
 
 # ── 01 · HOME EN REPOSO (foto + dock; la divisoria respira) ────────────
@@ -155,9 +164,9 @@ for t in 1 2 3 4; do
   adb shell uiautomator dump /sdcard/zoom.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/zoom.xml 2>/dev/null)
   if echo "$D" | grep -q "Zoom 2,5x"; then ZOOM_OK=1; break; fi
-  # v17.9.12-r23 · SIN BACK: el keyevent 4 FINÍA la casa (el launcher
-  # raíz se despide y Quickstep ocupaba el cristal) — el reintento toca
-  # sobre la misma casa en reposo, jamás se cura con ATRÁS.
+  # v17.9.12-r24 · EL PULSO DEL INTENTO en el log (la verdad del desc para
+  # el siguiente ciclo, sin sakar la casa del cristal: jamás ATRÁS aquí).
+  echo "ZOOM intento $t: $(echo "$D" | grep -o 'Zoom [0-9,]*x' | head -1)"
 done
 capturar 03_home_foto_zoom
 if [ "$ZOOM_OK" = "1" ]; then
@@ -179,11 +188,14 @@ sleep 1
 capturar 02_home_revelada
 
 # ── 04 · MENÚ CONTEXTUAL CON TEMPORIZADOR («DESINSTALAR» entero) ───────
-# v17.9.12-r23 · LA BARRA VIVE 6 s AL SOLTAR: la retención (1,1 s) VA
-# PRIMERO y el dump la caza dentro de su ventana (el bucle viejo dumpeaba
-# ANTES de retener y la barra moría entre intento e intento).
+# v17.9.12-r24 · LA RETENCIÓN REAL (motionevent DOWN + 1 s + UP, el gesto
+# que ya abrió el velo en la captura 02 — el `input swipe` de distancia
+# cero es un TAP instantáneo y jamás llegó a los 500 ms del menú).
+# Retención 1 = el velo (la zona); retención 2 = la fila viva → EL MENÚ.
 for t in 1 2 3 4 5; do
-  adb shell input swipe 540 1687 540 1687 1100
+  adb shell input motionevent DOWN 540 1687
+  sleep 1
+  adb shell input motionevent UP 540 1687
   sleep 1
   adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
