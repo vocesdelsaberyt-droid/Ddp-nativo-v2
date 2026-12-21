@@ -188,17 +188,24 @@ sleep 1
 capturar 02_home_revelada
 
 # ── 04 · MENÚ CONTEXTUAL CON TEMPORIZADOR («DESINSTALAR» entero) ───────
-# v17.9.12-r24 · LA RETENCIÓN REAL (motionevent DOWN + 1 s + UP, el gesto
-# que ya abrió el velo en la captura 02 — el `input swipe` de distancia
-# cero es un TAP instantáneo y jamás llegó a los 500 ms del menú).
-# Retención 1 = el velo (la zona); retención 2 = la fila viva → EL MENÚ.
-for t in 1 2 3 4 5; do
-  adb shell input motionevent DOWN 540 1687
-  sleep 1
-  adb shell input motionevent UP 540 1687
+# v17.9.12-r25 · DOS ESCUELAS DE RETENCIÓN EN EL MISMO SONDEO: intentos
+# 1-3 = motionevent DOWN+1s+UP (el gesto del velo); 4-6 = input swipe de
+# UN píxel (un solo proceso: ids y downTime consistentes de punta a punta).
+# El pulso por intento queda en el log para el siguiente ciclo.
+for t in 1 2 3 4 5 6; do
+  if [ $t -le 3 ]; then
+    adb shell input motionevent DOWN 540 1687
+    sleep 1
+    adb shell input motionevent UP 540 1687
+  else
+    adb shell input swipe 540 1687 541 1687 1100
+  fi
   sleep 1
   adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
+  FILAS=$(echo "$D" | grep -c 'home-app-row')
+  SELLO=$(echo "$D" | grep -c 'DESINSTALAR')
+  echo "MENU intento $t: filas=$FILAS desinstalar=$SELLO"
   echo "$D" | grep -q "DESINSTALAR" && ! echo "$D" | grep -q "isn.t responding" && break
   echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; }
   sleep 1
