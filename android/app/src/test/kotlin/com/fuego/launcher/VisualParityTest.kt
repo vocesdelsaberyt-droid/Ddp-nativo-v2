@@ -634,8 +634,13 @@ class VisualParityTest {
         }
         val photo = rule.onNodeWithTag(FuegoTestTags.HOME_ANCHOR_PHOTO, useUnmergedTree = true)
         fun zoomDe(): String {
-            val node = photo.fetchSemanticsNode(useUnmergedTree = true)
-            val desc = node.config.getOrNull(SemanticsProperties.ContentDescription)
+            val node = photo.fetchSemanticsNode()
+            // La configuración Semantics no trae getOrNull: contains + get.
+            val desc = if (node.config.contains(SemanticsProperties.ContentDescription)) {
+                node.config[SemanticsProperties.ContentDescription]
+            } else {
+                null
+            }
             return desc?.joinToString(" ").orEmpty()
         }
         org.junit.Assert.assertTrue(
