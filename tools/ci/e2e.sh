@@ -203,8 +203,10 @@ for t in 1 2 3 4 5 6; do
   sleep 1
   adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
-  FILAS=$(echo "$D" | grep -c 'home-app-row')
-  SELLO=$(echo "$D" | grep -c 'DESINSTALAR')
+  # v17.9.12-r26 · EL GUARDIÁN DEL set -e: grep -c SIN COINCIDENCIAS sale 1
+  # y mataba la corrida entera en la primera iteración del sondeo.
+  FILAS=$(echo "$D" | grep -c 'home-app-row' || true)
+  SELLO=$(echo "$D" | grep -c 'DESINSTALAR' || true)
   echo "MENU intento $t: filas=$FILAS desinstalar=$SELLO"
   echo "$D" | grep -q "DESINSTALAR" && ! echo "$D" | grep -q "isn.t responding" && break
   echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; }
