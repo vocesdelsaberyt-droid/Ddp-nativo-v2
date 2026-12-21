@@ -169,7 +169,10 @@ jobs:
           flutter build apk --debug --target-platform android-x64 \
             -Pfuego.abi=x86_64 -Pfuego.liberarDisco=1 \
             --android-skip-build-dependency-validation
-          APK_PATH="$APP_DIR/build/app/outputs/flutter-apk/app-debug.apk"
+          # v17.9.12-r16 · EL APK_PATH ABSOLUTO: el cwd ya vive en $APP_DIR —
+          # la ruta relativa $APP_DIR/build/… se buscaba dentro de sí misma
+          # (en modo ZIP, APP_DIR = src/DOPAMINE-DETOX-PHONE-v17.9.12).
+          APK_PATH="$GITHUB_WORKSPACE/$APP_DIR/build/app/outputs/flutter-apk/app-debug.apk"
           test -f "$APK_PATH" || { echo "No existe $APK_PATH"; exit 1; }
           echo "APK_PATH=$APK_PATH" >> $GITHUB_ENV
           echo "E2E_VARIANT=debug" >> $GITHUB_ENV
