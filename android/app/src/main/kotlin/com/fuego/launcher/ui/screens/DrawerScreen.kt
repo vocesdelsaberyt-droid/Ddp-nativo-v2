@@ -237,6 +237,10 @@ internal object FuegoTestTags {
     const val HOME_ANCHOR_PHOTO = "anchor-photo"
     const val HOME_ANCHOR_PHRASE = "anchor-phrase"
     const val HOME_FIRE_NUMBER = "home-fire-number"
+    // v17.9.12-r9 · LAS CAJAS DEL DOM (el banco mide el NODO con la caja
+    // exacta — el párrafo interior de Robolectric mide 35px y miente).
+    const val HOME_CLOCK_TIME = "home-clock-time"
+    const val HOME_DATE = "home-date"
     const val HOME_DOCK = "home-dock"
     const val HOME_APP_ZONE = "home-apps"
     const val HOME_APP_ROW_PREFIX = "home-app-row-"

@@ -345,11 +345,13 @@ class VisualParityTest {
                 "(mínimo 28%) — volvió aplastada"
         }
         // ── LA FECHA Y 45/100 EN LA MISMA LÍNEA BASE ──────────────────────
-        val date = rule.onNodeWithText("MIÉRCOLES, 16 DE DICIEMBRE", useUnmergedTree = true)
+        // v17.9.12-r9 · POR TAG: el nodo de la CAJA exacta (el párrafo
+        // interior de Robolectric mide 35px constantes y miente).
+        val date = rule.onNodeWithTag(FuegoTestTags.HOME_DATE, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         val num = rule.onNodeWithTag(FuegoTestTags.HOME_FIRE_NUMBER, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        val clock = rule.onNodeWithText("21:17", useUnmergedTree = true)
+        val clock = rule.onNodeWithTag(FuegoTestTags.HOME_CLOCK_TIME, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         val divider = rule.onNodeWithTag(FuegoTestTags.HOME_DIVIDER_UP, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
@@ -565,6 +567,15 @@ class VisualParityTest {
         }
 
         // LA HOJA NUEVA, ABIERTA SOBRE EL CAJÓN:
+        // v17.9.12-r9 · LA ESCRITURA DIRECTA: el evento ya disparó y el
+        // estado ya viste passesApp (la verdad de arriba); la casa la viste
+        // otra vez, idempotente, y respira — si el árbol sigue sin pa-sheet,
+        // la composición de la hoja es la enferma, no el evento.
+        stateHolder.value = stateHolder.value.copy(
+            drawer = stateHolder.value.drawer.copy(passesApp = toll),
+        )
+        rule.mainClock.advanceTimeBy(300)
+        rule.waitForIdle()
         val hoja = rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
             .fetchSemanticsNodes()
         assert(hoja.isNotEmpty()) {

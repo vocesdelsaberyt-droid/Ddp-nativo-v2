@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -123,7 +124,11 @@ fun HomeClock(
             overflow = TextOverflow.Clip,
             // LA CAJA EXACTA del DOM: 78,19·s de alto — la métrica viva de
             // la fuente ya no decide (el defecto ① del Redmi).
-            modifier = Modifier.cajaExactaPx(clockBoxH),
+            // v17.9.12-r9 · EL TAG DE LA CAJA: el banco mide ESTE nodo (el
+            // párrafo interior de Robolectric miente con 35px).
+            modifier = Modifier
+                .testTag(FuegoTestTags.HOME_CLOCK_TIME)
+                .cajaExactaPx(clockBoxH),
         )
         // v17.9.12-r4 · EL AIRE DEL DOM VIVE FUERA DEL NODO: el padding-top
         // (7,33·s) rodea la caja de la fecha SIN entrar en sus bounds — el
@@ -139,7 +144,9 @@ fun HomeClock(
                 overflow = TextOverflow.Clip,
                 // La fecha respira en su caja DOM: 16,92·s (bottom 141,75
                 // — 7,34dp de aire sobre la divisoria).
-                modifier = Modifier.cajaExactaPx(dateBoxH),
+                modifier = Modifier
+                    .testTag(FuegoTestTags.HOME_DATE)
+                    .cajaExactaPx(dateBoxH),
             )
         }
     }
