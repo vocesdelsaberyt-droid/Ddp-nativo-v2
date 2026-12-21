@@ -571,19 +571,21 @@ class VisualParityTest {
         }
 
         // LA HOJA NUEVA, ABIERTA SOBRE EL CAJÓN:
-        // v17.9.12-r12 · waitUntil AVANZA EL RELOJ PAUSADO mientras sondea:
-        // la recomposición de la casa respira sin importar el frame vivo.
+        // v17.9.12-r14 · EL SONDEO DEL RELOJ PAUSADO: write → frame → mira,
+        // con advanceTimeBy (la API que la casa ya usa en el mount).
         stateHolder.value = stateHolder.value.copy(
             drawer = stateHolder.value.drawer.copy(passesApp = toll),
         )
-        rule.waitForIdle()
-        rule.waitUntil(timeoutMillis = 3_000) {
-            rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
+        var abierta = false
+        var esperado = 0L
+        while (!abierta && esperado < 3_000) {
+            rule.mainClock.advanceTimeBy(60)
+            esperado += 60
+            rule.waitForIdle()
+            abierta = rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        val hoja = rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
-            .fetchSemanticsNodes()
-        assert(hoja.isNotEmpty()) {
+        assert(abierta) {
             val pila = ArrayDeque(listOf(rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()))
             val tags = mutableListOf<String>()
             while (pila.isNotEmpty()) {
@@ -593,7 +595,7 @@ class VisualParityTest {
                 }
                 pila.addAll(n.children)
             }
-            "la hoja no respiró · passesApp=${stateHolder.value.drawer.passesApp?.label} · " +
+            "la hoja no respiró en 3s · passesApp=${stateHolder.value.drawer.passesApp?.label} · " +
                 "eventos=${events.map { it::class.simpleName }} · tags=$tags"
         }
         rule.onNodeWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true).assertExists()
@@ -630,11 +632,16 @@ class VisualParityTest {
         stateHolder.value = stateHolder.value.copy(
             drawer = stateHolder.value.drawer.copy(passesApp = null),
         )
-        rule.waitForIdle()
-        rule.waitUntil(timeoutMillis = 3_000) {
-            rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
+        var cerrada = false
+        esperado = 0L
+        while (!cerrada && esperado < 3_000) {
+            rule.mainClock.advanceTimeBy(60)
+            esperado += 60
+            rule.waitForIdle()
+            cerrada = rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty()
         }
+        assert(cerrada) { "CANCELAR no cerró la hoja en 3s de reloj" }
     }
 
     /**
