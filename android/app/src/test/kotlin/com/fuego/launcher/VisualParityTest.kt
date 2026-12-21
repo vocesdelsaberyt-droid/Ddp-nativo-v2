@@ -568,16 +568,17 @@ class VisualParityTest {
         val hoja = rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
             .fetchSemanticsNodes()
         assert(hoja.isNotEmpty()) {
-            "la hoja no respiró · passesApp=${stateHolder.value.drawer.passesApp?.label} · " +
-                "eventos=${events.map { it::class.simpleName }} · " +
-                "tags=" + rule.onRoot(useUnmergedTree = true).fetchSemanticsNodes()
-                .mapNotNull { n ->
-                    if (n.config.contains(SemanticsProperties.TestTag)) {
-                        n.config[SemanticsProperties.TestTag]
-                    } else {
-                        null
-                    }
+            val pila = ArrayDeque(listOf(rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()))
+            val tags = mutableListOf<String>()
+            while (pila.isNotEmpty()) {
+                val n = pila.removeFirst()
+                if (n.config.contains(SemanticsProperties.TestTag)) {
+                    tags.add(n.config[SemanticsProperties.TestTag])
                 }
+                pila.addAll(n.children)
+            }
+            "la hoja no respiró · passesApp=${stateHolder.value.drawer.passesApp?.label} · " +
+                "eventos=${events.map { it::class.simpleName }} · tags=$tags"
         }
         rule.onNodeWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true).assertExists()
         rule.onNodeWithText("PASES").assertExists()
