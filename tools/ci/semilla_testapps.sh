@@ -47,6 +47,9 @@ XML
 javac -source 8 -target 8 -bootclasspath "$ANDROID_JAR" \
   -d "$WORK/classes" "$WORK/java/com/fuego/test/seed/Boot.java" 2>/dev/null \
   || javac -bootclasspath "$ANDROID_JAR" -d "$WORK/classes" "$WORK/java/com/fuego/test/seed/Boot.java"
+# v17.9.12-r17 · EL CUARTO DEL DEX: d8 exige que el directorio de salida
+# EXISTA (sin él: «Error: Invalid output: …/dex» y la siembra muere).
+mkdir -p "$WORK/dex"
 "$D8" --min-api 24 --output "$WORK/dex" $(find "$WORK/classes" -name "*.class")
 
 manifest() {  # $1 pkg · $2 label · $3 appCategory ("" = ninguna)
