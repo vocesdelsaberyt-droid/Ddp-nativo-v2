@@ -361,7 +361,10 @@ class VisualParityTest {
         )
         assert(abs(num.bottom - date.bottom) <= tol(1.5f)) {
             "P(${widthDp}x${heightDp}): el número termina en ${num.bottom}px y la fecha " +
-                "en ${date.bottom}px — volvieron a líneas base distintas"
+                "en ${date.bottom}px — volvieron a líneas base distintas · GEO s=$s " +
+                "d=${rule.density.density} fs=${rule.density.fontScale} " +
+                "clock[${clock.top}..${clock.bottom}] date[${date.top}..${date.bottom}] " +
+                "num[${num.top}..${num.bottom}] div[${divider.top}]"
         }
 
         // ── v17.9.12 · EL DEFECTO ① DEL REDMI: LA DIVISORIA RESPIRA ──────
@@ -562,11 +565,20 @@ class VisualParityTest {
         }
 
         // LA HOJA NUEVA, ABIERTA SOBRE EL CAJÓN:
-        // DIAGNÓSTICO (v17.9.12-r6): la verdad del estado y del árbol.
-        println(
-            "FUEGO-HOJA passesApp=${stateHolder.value.drawer.passesApp?.label} · " +
-                "eventos=${events.map { it::class.simpleName }}",
-        )
+        val hoja = rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assert(hoja.isNotEmpty()) {
+            "la hoja no respiró · passesApp=${stateHolder.value.drawer.passesApp?.label} · " +
+                "eventos=${events.map { it::class.simpleName }} · " +
+                "tags=" + rule.onRoot(useUnmergedTree = true).fetchSemanticsNodes()
+                .mapNotNull { n ->
+                    if (n.config.contains(SemanticsProperties.TestTag)) {
+                        n.config[SemanticsProperties.TestTag]
+                    } else {
+                        null
+                    }
+                }
+        }
         rule.onNodeWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true).assertExists()
         rule.onNodeWithText("PASES").assertExists()
         rule.onNodeWithText("· 5 AL DÍA").assertExists()
