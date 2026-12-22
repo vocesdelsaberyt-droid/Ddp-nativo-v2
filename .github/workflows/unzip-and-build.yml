@@ -259,17 +259,23 @@ jobs:
           d = order('screenshots/orden_despues.xml')
           r = order('screenshots/orden_reinicio.xml')
           print('ORDEN antes   :', a)
-          print('ORDEN después :', d)
+          print('ORDEN después :', d, '(en pleno drag: la fila flotante no lleva testTag)')
           print('ORDEN reinicio:', r)
+          # v17.9.12-r35 · LA VERDAD PERSISTIDA: el reorden real se mide tras
+          # force-stop (r) — r34 lo demostró: Settings saltó del hueco 1 al 4
+          # (soltado al fondo del contenedor, el coerceIn del defecto ③). El
+          # dump en pleno drag (d) es informativo: la fila flotante vive fuera
+          # del riel y no lleva testTag de fila.
           ok = (len([x for x in a if x]) >= 3 and
-                len([x for x in d if x]) >= 3 and
-                a != d and d == r)
+                len([x for x in r if x]) >= 3 and
+                a != r and
+                sorted(x for x in r if x) == sorted(x for x in a if x))
           json.dump({'antes': a, 'despues': d, 'reinicio': r, 'ok': ok},
                     open('screenshots/drag-persistencia.json', 'w'), ensure_ascii=False, indent=2)
           if not ok:
               print('FALLO: el drag & drop no reordenó o no persistió')
               sys.exit(1)
-          print('DRAG & DROP: reorden real + persistencia tras force-stop — PASS')
+          print('DRAG & DROP: reorden real (antes≠reinicio, mismo multiset) + persistencia tras force-stop — PASS')
           PY
 
       - name: 8b. Gfxinfo — exigir 0 frames congelados / 0 deadlines perdidos
@@ -296,7 +302,11 @@ jobs:
 
       - name: 8c. PARIDAD DOM — la casa nativa contra el DOM web85 medido (Playwright @360×800)
         run: |
-          python3 tools/ci/comparar_dom.py screenshots/orden_antes.xml screenshots/dom-paridad.json
+          # v17.9.12-r35 · LA CAPTURA ES LA REVELADA (02): el orden_antes vive
+          # EN PLENO DRAG (el dedo abajo mueve el contador) y el reposo (01)
+          # no tiene las CUATRO filas. La caza del velo (02) es el dump con
+          # filas + cabecera en la verdad que el DOM mide.
+          python3 tools/ci/comparar_dom.py screenshots/02_home_revelada.xml screenshots/dom-paridad.json
           cat screenshots/dom-paridad.json
 
       - name: "8c2. Side-by-side visual · la casa nativa vs el WebView web85 (para el PDF)"

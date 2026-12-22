@@ -74,7 +74,11 @@ def main():
     divider = bounds(path, "home-divider-up")
     rows = [bounds(path, f"home-app-row-{i}") for i in range(4)]
     date = date_bounds(path)
-    num = text_bounds(path, "45")
+    # v17.9.12-r35 · EL 45 SE MIDE POR SU CAJA (home-fire-number): el nodo
+    # de texto «45» es el párrafo interior y SANGRA hasta la divisoria — la
+    # misma cura que certificar_8.py aplicó en r23. La caja testTag mide lo
+    # que el DOM mide; el texto queda de respaldo si el testTag faltara.
+    num = bounds(path, "home-fire-number") or text_bounds(path, "45")
 
     check("foto_existe", photo is not None, photo)
     check("frase_existe", phrase is not None, phrase)
