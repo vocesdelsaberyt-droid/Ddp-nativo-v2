@@ -209,35 +209,31 @@ sleep 1
 capturar 02_home_revelada
 
 # ── 04 · MENÚ CONTEXTUAL CON TEMPORIZADOR («DESINSTALAR» entero) ───────
-# v17.9.12-r25 · DOS ESCUELAS DE RETENCIÓN EN EL MISMO SONDEO: intentos
-# 1-3 = motionevent DOWN+1s+UP (el gesto del velo); 4-6 = input swipe de
-# UN píxel (un solo proceso: ids y downTime consistentes de punta a punta).
-# El pulso por intento queda en el log para el siguiente ciclo.
-for t in 1 2 3 4 5 6; do
-  if [ $t -le 3 ]; then
-    timeout 12 adb shell input motionevent DOWN 540 1687
-    sleep 1
-    timeout 12 adb shell input motionevent UP 540 1687
-  else
-    timeout 12 adb shell input swipe 540 1687 541 1687 1100
-  fi
-  sleep 1
-  # v17.9.12-r28 · TRES DUMPS POR RETENCIÓN: los dumps parciales bajo la
-  # casa viva vetaban menús que SÍ respiraban — la tercera verdad manda.
-  for d in 1 2 3; do
+# v17.9.12-r29 · LA VENTANA MANDA: el velo re-duerme a los 5 s de cada
+# revelación — los sondeos lentos (12 s) retaban al velo ya dormido y el
+# menú jamás abría. La secuencia VIVE EN LA VENTANA: toque 1 revela la
+# zona, toque 2 (a 1,3 s, la fila ya despierta) retiene 1,2 s y AL SOLTAR
+# nace la barra; los dumps la cazan dentro de sus 6 s de vida.
+for t in 1 2 3; do
+  timeout 12 adb shell input motionevent DOWN 540 1687
+  sleep 0.8
+  timeout 12 adb shell input motionevent UP 540 1687
+  sleep 0.5
+  timeout 12 adb shell input motionevent DOWN 540 1687
+  sleep 1.2
+  timeout 12 adb shell input motionevent UP 540 1687
+  for d in 1 2 3 4; do
     timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
     D=$(timeout 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
     echo "$D" | grep -q "DESINSTALAR" && break
     sleep 1
   done
-  # v17.9.12-r26 · EL GUARDIÁN DEL set -e: grep -c SIN COINCIDENCIAS sale 1
-  # y mataba la corrida entera en la primera iteración del sondeo.
   FILAS=$(echo "$D" | grep -c 'home-app-row' || true)
   SELLO=$(echo "$D" | grep -c 'DESINSTALAR' || true)
   echo "MENU intento $t: filas=$FILAS desinstalar=$SELLO"
   echo "$D" | grep -q "DESINSTALAR" && ! echo "$D" | grep -q "isn.t responding" && break
   echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; }
-  sleep 1
+  sleep 2
 done
 capturar 04_home_menu_temporizador
 
