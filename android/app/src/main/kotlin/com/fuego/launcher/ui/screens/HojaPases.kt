@@ -40,20 +40,20 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.PathParser
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -74,6 +74,7 @@ import com.fuego.launcher.ui.state.FireCounterState
 import com.fuego.launcher.ui.state.HomeUiEvent
 import com.fuego.launcher.ui.theme.FuegoColor
 import com.fuego.launcher.ui.theme.FuegoType
+import com.fuego.launcher.ui.theme.Roboto
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -135,7 +136,7 @@ fun HojaPases(
             .background(PasesBg)
             .testTag(FuegoTestTags.HOJA_PASES),
     ) {
-        val s = (maxWidth / 360f).coerceAtLeast(0.5f)
+        val s = (maxWidth / 360.dp).coerceAtLeast(0.5f)
         val side = (27.5f * s).dp
         // El aire del original: 31,1 (su barra de estado) + 27,5 (el pad del
         // .passes-inner) — la MISMA geometría del DOM, sin depender del inset
@@ -651,7 +652,7 @@ private fun OroRow(s: Float, alpha: Animatable<Float, *>, sube: Animatable<Float
 
 /** .pa-head .t «PASES»: Roboto 600 · 11px · ls 2. */
 private fun TxPaKicker(s: Float) = TextStyle(
-    fontFamily = FuegoType.Roboto,
+    fontFamily = Roboto,
     fontWeight = FontWeight.W600,
     fontSize = (11f * s).sp,
     lineHeight = (15.1f * s).sp,
@@ -669,7 +670,7 @@ private fun TxPaRule(s: Float) = TextStyle(
 
 /** .pa-app «EL PASE»: Roboto 400 · 12,5 · ls 3,5. */
 private fun TxPaApp(s: Float) = TextStyle(
-    fontFamily = FuegoType.Roboto,
+    fontFamily = Roboto,
     fontWeight = FontWeight.W400,
     fontSize = (12.5f * s).sp,
     lineHeight = (17.2f * s).sp,
@@ -678,7 +679,7 @@ private fun TxPaApp(s: Float) = TextStyle(
 
 /** .pass-opt .mins: Roboto 400 · 16 · ls −0,1. */
 private fun TxMins(s: Float) = TextStyle(
-    fontFamily = FuegoType.Roboto,
+    fontFamily = Roboto,
     fontWeight = FontWeight.W400,
     fontSize = (16f * s).sp,
     lineHeight = (22f * s).sp,
@@ -722,7 +723,7 @@ private fun TxPill(s: Float) = TextStyle(
 
 /** .r103-oro-go «›»: Roboto 300 · 16. */
 private fun TxOroGo(s: Float) = TextStyle(
-    fontFamily = FuegoType.Roboto,
+    fontFamily = Roboto,
     fontWeight = FontWeight.W300,
     fontSize = (16f * s).sp,
     lineHeight = (14.7f * s).sp,
@@ -730,7 +731,7 @@ private fun TxOroGo(s: Float) = TextStyle(
 
 /** .passes-mirror: Roboto 400 · 12 · italic. */
 private fun TxMirror(s: Float) = TextStyle(
-    fontFamily = FuegoType.Roboto,
+    fontFamily = Roboto,
     fontWeight = FontWeight.W400,
     fontSize = (12f * s).sp,
     lineHeight = (17.6f * s).sp,
@@ -739,7 +740,7 @@ private fun TxMirror(s: Float) = TextStyle(
 
 /** .passes-cancel: Roboto 400 · 11 · ls 2. */
 private fun TxCancel(s: Float) = TextStyle(
-    fontFamily = FuegoType.Roboto,
+    fontFamily = Roboto,
     fontWeight = FontWeight.W400,
     fontSize = (11f * s).sp,
     lineHeight = (13.1f * s).sp,
