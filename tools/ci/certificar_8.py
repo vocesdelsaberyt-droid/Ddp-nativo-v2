@@ -245,7 +245,16 @@ def main():
     cerca("«2 MIN»", nodo(t, text="2 MIN"), 171.2)
     cerca("«15 MIN»", nodo(t, text="15 MIN"), 385.9)
     cerca("la fila del oro", nodo(t, rid="pa-oro"), 438.2)
-    cerca("«CANCELAR»", nodo(t, rid="pa-cancelar"), 533.1)
+    # El CANCELAR es un botón de 37,1dp: el cajón táctil lo expande a 48
+    # (el minimum touch target de la casa) — la verdad es su CENTRO, el del
+    # DOM (533,1 + 37,1/2 = 551,65).
+    cancelar = nodo(t, rid="pa-cancelar")
+    if cancelar:
+        centro = (cancelar["top"] + cancelar["bottom"]) / 2.0
+        exige("07 · «CANCELAR» en su caja del DOM", abs(centro - 551.65) <= 3.0,
+              f"centro={centro:.1f}dp (DOM 551,65)")
+    else:
+        exige("07 · «CANCELAR» en su caja del DOM", False, "ausente")
     # y el fondo del original: #050505 (más oscuro que la casa).
     exige("07 · la hoja es la del web85 (fondo #050505)",
           nodo(t, rid="pa-sheet") is not None)

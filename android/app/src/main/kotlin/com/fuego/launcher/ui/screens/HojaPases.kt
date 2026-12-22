@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -355,6 +356,10 @@ private fun DosisPase(
         FuegoFlame(
             evolution = evolution.coerceIn(0f, 1f),
             seed = 7,
+            // v17.9.13 · ESTÁTICA: cuatro latidos de 120 fps sobre SwiftShader
+            // mataban el GPU del emulador del CI. La forma y el color del canon
+            // viven en un frame fijo; el latido queda para la llama de la home.
+            animated = false,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = (-31.3f * s).dp, y = (5.5f * s).dp)
@@ -656,6 +661,7 @@ private fun TxPaKicker(s: Float) = TextStyle(
     fontWeight = FontWeight.W600,
     fontSize = (11f * s).sp,
     lineHeight = (15.1f * s).sp,
+    lineHeightStyle = CajaLinea,
     letterSpacing = (2f * s).sp,
 )
 
@@ -665,6 +671,7 @@ private fun TxPaRule(s: Float) = TextStyle(
     fontWeight = FontWeight.W400,
     fontSize = (10.5f * s).sp,
     lineHeight = (14.4f * s).sp,
+    lineHeightStyle = CajaLinea,
     letterSpacing = (1.5f * s).sp,
 )
 
@@ -674,6 +681,7 @@ private fun TxPaApp(s: Float) = TextStyle(
     fontWeight = FontWeight.W400,
     fontSize = (12.5f * s).sp,
     lineHeight = (17.2f * s).sp,
+    lineHeightStyle = CajaLinea,
     letterSpacing = (3.5f * s).sp,
 )
 
@@ -683,6 +691,7 @@ private fun TxMins(s: Float) = TextStyle(
     fontWeight = FontWeight.W400,
     fontSize = (16f * s).sp,
     lineHeight = (22f * s).sp,
+    lineHeightStyle = CajaLinea,
     letterSpacing = (-0.1f * s).sp,
 )
 
@@ -692,6 +701,7 @@ private fun TxCost(s: Float) = TextStyle(
     fontWeight = FontWeight.W400,
     fontSize = (11f * s).sp,
     lineHeight = (15.1f * s).sp,
+    lineHeightStyle = CajaLinea,
 )
 
 /** .r103-oro-tx .t «TU MEDIDA»: Sora 600 · 11,5 · ls 1,6. */
@@ -700,6 +710,7 @@ private fun TxOroTitle(s: Float) = TextStyle(
     fontWeight = FontWeight.SemiBold,
     fontSize = (11.5f * s).sp,
     lineHeight = (15.8f * s).sp,
+    lineHeightStyle = CajaLinea,
     letterSpacing = (1.6f * s).sp,
 )
 
@@ -709,6 +720,7 @@ private fun TxOroSub(s: Float) = TextStyle(
     fontWeight = FontWeight.W400,
     fontSize = (7f * s).sp,
     lineHeight = (9.6f * s).sp,
+    lineHeightStyle = CajaLinea,
     letterSpacing = (0.8f * s).sp,
 )
 
@@ -718,6 +730,7 @@ private fun TxPill(s: Float) = TextStyle(
     fontWeight = FontWeight.W400,
     fontSize = (6.5f * s).sp,
     lineHeight = (10.3f * s).sp,
+    lineHeightStyle = CajaLinea,
     letterSpacing = (1.1f * s).sp,
 )
 
@@ -727,6 +740,7 @@ private fun TxOroGo(s: Float) = TextStyle(
     fontWeight = FontWeight.W300,
     fontSize = (16f * s).sp,
     lineHeight = (14.7f * s).sp,
+    lineHeightStyle = CajaLinea,
 )
 
 /** .passes-mirror: Roboto 400 · 12 · italic. */
@@ -735,6 +749,7 @@ private fun TxMirror(s: Float) = TextStyle(
     fontWeight = FontWeight.W400,
     fontSize = (12f * s).sp,
     lineHeight = (17.6f * s).sp,
+    lineHeightStyle = CajaLinea,
     fontStyle = FontStyle.Italic,
 )
 
@@ -744,7 +759,17 @@ private fun TxCancel(s: Float) = TextStyle(
     fontWeight = FontWeight.W400,
     fontSize = (11f * s).sp,
     lineHeight = (13.1f * s).sp,
+    lineHeightStyle = CajaLinea,
     letterSpacing = (2f * s).sp,
+)
+
+// ── LA CAJA DE LÍNEA DEL CSS ────────────────────────────────────────────────
+/** v17.9.13 · la mitad de leading del Chromium: la caja de cada línea mide
+ *  el line-height del DOM (sin recorte) — la hoja fluye en las coordenadas
+ *  exactas del web85 (el CANCELAR a 533,1, no 3,5dp arriba). */
+private val CajaLinea = LineHeightStyle(
+    alignment = LineHeightStyle.Alignment.Center,
+    trim = LineHeightStyle.Trim.None,
 )
 
 // ── Los colores propios de la hoja (r103.css / r85.css verbatim) ─────────────

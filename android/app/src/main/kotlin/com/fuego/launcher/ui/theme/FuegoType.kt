@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -26,6 +27,11 @@ val Roboto = FontFamily(
     Font(R.font.roboto_light, FontWeight.W300),
     Font(R.font.roboto_regular, FontWeight.W400),
     Font(R.font.roboto_medium, FontWeight.W500),
+    // v17.9.13 · LA CURSIVA REAL: la frase espejo de la hoja de pases viste
+    // italic; sin la cursiva clásica, Compose resolvía a la Regular y la frase
+    // (324,56px a 12px) NO cabía en los 305,1 del DOM → se partía en 2 líneas.
+    // La Italic clásica mide 304,28px: UNA línea, como el web85.
+    Font(R.font.roboto_italic, FontWeight.W400, FontStyle.Italic),
 )
 
 private val Sistema = Roboto

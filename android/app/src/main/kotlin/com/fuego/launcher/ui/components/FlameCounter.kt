@@ -277,7 +277,20 @@ internal fun FuegoFlame(
     evolution: Float,
     seed: Int,
     modifier: Modifier = Modifier,
+    // v17.9.13 · La hoja de pases pinta CUATRO llamas pequeñas: cuatro latidos
+    // de 120 fps sobre SwiftShader (el CI) ahogaban el GPU del emulador y el
+    // cristal moría tras la captura 07. La hoja viste la llama ESTÁTICA (el
+    // mismo motor, un frame fijo): la forma y el color son los del canon; el
+    // latido de 120 fps queda para la llama de la home.
+    animated: Boolean = true,
 ) {
+    if (!animated) {
+        val motor = remember(seed) { FlamaEngine(seed) }
+        Canvas(modifier = modifier) {
+            drawFlame(motor, 1050f, evolution)
+        }
+        return
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     var running by remember { mutableStateOf(true) }
     DisposableEffect(lifecycleOwner) {
