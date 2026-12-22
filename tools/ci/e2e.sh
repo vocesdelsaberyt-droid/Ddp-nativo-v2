@@ -231,21 +231,35 @@ if [ "$ZOOM_OK" = "1" ]; then
 fi
 
 # ── 03 · HOME REVELADA (arranque limpio + revelado: frase 2 líneas) ────
+# v17.9.12-r32 · LA CACERÍA DEL VELO: r31 lo midió — la revelación despierta
+# ~a la mitad de las veces bajo SwiftShader (la sección 05 la vio viva, la
+# 02 la durmió dos veces seguidas). Nada de capturar a ciegas: cada intento
+# revela, SONDEA y si las CUATRO + la frase larga respiran en el probe, el
+# probe MISMO es la captura (la ventana de 5 s del velo no perdona al
+# capturar completo). Cuatro intentos y la verdad manda.
 arrancar 20
-revelar
-sleep 1
-capturar 02_home_revelada
-# v17.9.12-r30 · SI LA REVELACIÓN SE DURMIÓ EN EL DUMP (las CUATRO
-# ausentes), la segunda revelación es la buena — la verdad manda.
-# v17.9.12-r31 · EL CONTEO SANO (awk, una sola línea — el idiom «grep -c
-# || echo 0» devolvía 0\n0 y el [ ] moría sin revelar la segunda vez).
-FILAS_02=$(awk '/home-app-row/{n++} END{print n+0}' screenshots/02_home_revelada.xml 2>/dev/null)
-if [ "${FILAS_02:-0}" -lt 3 ]; then
-  echo "02 sin las CUATRO en el dump ($FILAS_02 filas): la segunda revelación manda"
-  arrancar 15
+REVELA_OK=0
+for t in 1 2 3 4; do
   revelar
+  timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
+  D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
+  FILAS=$(awk '/home-app-row/{n++} END{print n+0}' <<< "$D")
+  echo "REVELA intento $t: filas=$FILAS frase_larga=$(echo "$D" | grep -c 'NO APAGARÉ' | head -1)"
+  echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; arrancar 12; continue; }
+  if [ "$FILAS" -ge 3 ] && echo "$D" | grep -q "NO APAGARÉ"; then
+    # LA CAZA INMEDIATA: el probe YA ES el XML revelado; el PNG nace ahora
+    timeout -k 5 30 adb pull /sdcard/probe.xml screenshots/02_home_revelada.xml >/dev/null 2>&1 || true
+    timeout 25 adb exec-out screencap -p > screenshots/02_home_revelada.png || true
+    REVELA_OK=1
+    break
+  fi
+  sleep 1
+done
+if [ "$REVELA_OK" != "1" ]; then
+  echo "REVELA: los cuatro intentos la durmieron — captura residual y verdad manda"
   capturar 02_home_revelada
 fi
+curar_anr
 
 # ── 04 · MENÚ CONTEXTUAL CON TEMPORIZADOR («DESINSTALAR» entero) ───────
 # v17.9.12-r29 · LA VENTANA MANDA: el velo re-duerme a los 5 s de cada
