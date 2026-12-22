@@ -143,8 +143,16 @@ capturar() {
   # vez (los hipo de adb bajo SwiftShader no matan la certificación).
   adb get-state >/dev/null 2>&1 || { adb start-server >/dev/null 2>&1 || true; sleep 5; }
   timeout 25 adb exec-out screencap -p > "screenshots/$1.png" || { sleep 3; timeout 25 adb exec-out screencap -p > "screenshots/$1.png"; }
+  # v17.9.12-r28 · EL DUMP COMPLETO: bajo la casa viva los dumps salen
+  # PARCIALES (la llama invalida nodos) — si el árbol respira raquítico,
+  # se dumpea OTRA vez y la última verdad manda.
   timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
   adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
+  if [ "$(grep -c '<node' "screenshots/$1.xml" 2>/dev/null || echo 0)" -lt 12 ]; then
+    sleep 2
+    timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
+    adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
+  fi
   curar_anr
 }
 doble_toque() {  # v17.9.12-r24 · LOS DOS TOQUES EN PARALELO DESDE EL HOST:
@@ -214,8 +222,14 @@ for t in 1 2 3 4 5 6; do
     timeout 12 adb shell input swipe 540 1687 541 1687 1100
   fi
   sleep 1
-  timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-  D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
+  # v17.9.12-r28 · TRES DUMPS POR RETENCIÓN: los dumps parciales bajo la
+  # casa viva vetaban menús que SÍ respiraban — la tercera verdad manda.
+  for d in 1 2 3; do
+    timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
+    D=$(timeout 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
+    echo "$D" | grep -q "DESINSTALAR" && break
+    sleep 1
+  done
   # v17.9.12-r26 · EL GUARDIÁN DEL set -e: grep -c SIN COINCIDENCIAS sale 1
   # y mataba la corrida entera en la primera iteración del sondeo.
   FILAS=$(echo "$D" | grep -c 'home-app-row' || true)
