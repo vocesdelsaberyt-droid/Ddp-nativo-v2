@@ -82,7 +82,7 @@ publish_to: "none"
 # MISMO número que el original de tienda — HyperOS lo interpreta como
 # downgrade/update incompatible contra el paquete que recuerda y aborta
 # con «conflicto en un paquete». La casa ahora crece: 17.9.7+1709007.
-version: 17.9.12+1709012
+version: 17.9.13+1709013
 # v15.8.0 «LA PIEDRA ANGULAR»: el fuego nunca se mueve (torre 152 +
 # línea 48 fija + suelo 258), vuelos al dígito exacto, bordes
 # negros del Navegante curados (margin), perf (llama duerme,

@@ -79,12 +79,22 @@ def main():
     # misma cura que certificar_8.py aplicó en r23. La caja testTag mide lo
     # que el DOM mide; el texto queda de respaldo si el testTag faltara.
     num = bounds(path, "home-fire-number") or text_bounds(path, "45")
+    # v17.9.13 · EL RELOJ Y LA FECHA (defecto ① del Redmi): la caja del reloj
+    # termina al menos 4dp ANTES de que nazca la fecha — jamás la pisa.
+    clock = bounds(path, "home-clock-time")
+    date_tag = bounds(path, "home-date")
+    # v17.9.13 · LA FRASE LARGA, COMPLETA EN 2 LÍNEAS (defecto ④): la caja
+    # del Text de la frase mide ~50dp (2 líneas de 25,06) — nunca 1 línea.
+    frase_txt = text_bounds(path, "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN")
 
     check("foto_existe", photo is not None, photo)
     check("frase_existe", phrase is not None, phrase)
     check("dock_existe", dock is not None, dock)
     check("divisoria_existe", divider is not None, divider)
     check("cuatro_filas_existen", all(r is not None for r in rows), [r is not None for r in rows])
+    check("reloj_existe", clock is not None, clock)
+    check("fecha_tag_existe", date_tag is not None, date_tag)
+    check("frase_larga_existe", frase_txt is not None, frase_txt)
 
     if photo and phrase:
         check(
@@ -146,6 +156,24 @@ def main():
             "aire_numero_dom_6_42",
             abs(aire_n - 6.42) <= 2.0,
             f"aire 45/100={aire_n:.1f}dp (el DOM mide 6.42)",
+        )
+
+    # v17.9.13 · EL RELOJ JAMÁS PISA LA FECHA (defecto ① del Redmi): el
+    # mandato del Director — clockBounds.bottom <= dateBounds.top − 4dp.
+    if clock and date_tag:
+        aire_reloj = date_tag["y"] - clock["bottom"]
+        check(
+            "reloj_4dp_sobre_la_fecha",
+            aire_reloj >= 4.0,
+            f"aire reloj→fecha={aire_reloj:.1f}dp (mínimo 4)",
+        )
+    # v17.9.13 · LA FRASE LARGA VIVE EN 2 LÍNEAS (defecto ④): su caja de
+    # texto mide ~50dp; con el «…» de una línea mediría 25dp.
+    if frase_txt:
+        check(
+            "frase_larga_dos_lineas",
+            frase_txt["h"] >= 45.0,
+            f"caja de la frase={frase_txt['h']:.1f}dp (2 líneas ≈ 50,12)",
         )
 
     ok = all(c["ok"] for c in checks)

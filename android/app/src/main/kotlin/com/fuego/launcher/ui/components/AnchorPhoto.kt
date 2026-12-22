@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,14 +50,22 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.fuego.launcher.R
 import com.fuego.launcher.ui.screens.FuegoTestTags
 import com.fuego.launcher.ui.screens.HomeMetrics
@@ -118,9 +128,10 @@ fun AnchorPhoto(
         ),
         label = "anchor-reveal",
     )
-    val phraseStyle = FuegoType.AnchorPhrase.design(HomeMetrics.homeTextScale(s))
     val radius = (HomeMetrics.PHOTO_RADIUS * s).dp
     val shape = RoundedCornerShape(radius)
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
 
     // ── v17.9.12 · EL ZOOM EN GPU (el defecto ② del Redmi) ──────────────
     // Escala y traslación viven en FloatState y SOLO se leen dentro del
@@ -277,7 +288,17 @@ fun AnchorPhoto(
         }
     }
 
-    Column(
+    // ── v17.9.13 · LA FRASE COMPLETA EN 2 LÍNEAS (el defecto ④ del Redmi)
+    // El hueco de la frase mide 68,41·s (el DOM) y su aire superior 18,33·s:
+    // quedan 50,08dp para dos líneas de 25,06 = 50,12 — 0,04dp de sobra que
+    // el Chromium del original deja sangrar (invisible). Compose, en cambio,
+    // veía 2 líneas que NO cabían y las cortaba a UNA con «…». La casa mide la
+    // frase con TextMeasurer a la talla DOM y, si no cabe entera en 2 líneas,
+    // baja la talla (0,5sp por paso, piso 9sp) hasta que las DOS líneas
+    // respiran completas — jamás puntos suspensivos. Frase corta: 1 línea
+    // centrada. La caja de la frase sigue midiendo 68,41·s (la geometría del
+    // DOM intacta); el Text mide sin tope (wrapContentHeight unbounded).
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .then(
@@ -289,6 +310,38 @@ fun AnchorPhoto(
                     Modifier
                 },
             ),
+    ) {
+        val frase = anchor.phrase.uppercase()
+        // v17.9.13 · la verdad del layout de la frase (el banco lee las
+        // DOS líneas y su ausencia de «…» por la acción GetTextLayoutResult).
+        var layoutFrase by remember { mutableStateOf<TextLayoutResult?>(null) }
+        val anchoFrasePx = with(density) {
+            (maxWidth - (HomeMetrics.PHRASE_PAD_SIDE * s).dp * 2f)
+                .coerceAtLeast(1.dp).toPx()
+        }.roundToInt()
+        val estiloBase = FuegoType.AnchorPhrase.copy(
+            fontSize = (HomeMetrics.PHRASE_FONT * s).sp,
+            lineHeight = (HomeMetrics.PHRASE_LH / HomeMetrics.PHRASE_FONT).em,
+        )
+        val estiloFrase = remember(frase, anchoFrasePx, s) {
+            var talla = HomeMetrics.PHRASE_FONT * s
+            val piso = 9f * s
+            var estilo = estiloBase.copy(fontSize = talla.sp)
+            while (talla > piso) {
+                val r = measurer.measure(
+                    AnnotatedString(frase),
+                    estilo,
+                    constraints = Constraints(maxWidth = anchoFrasePx),
+                    maxLines = 2,
+                )
+                if (r.lineCount <= 2 && !r.hasVisualOverflow) break
+                talla -= 0.5f * s
+                estilo = estiloBase.copy(fontSize = talla.sp)
+            }
+            estilo
+        }
+    Column(
+        modifier = Modifier.fillMaxSize(),
     ) {
         // ── El marco de la foto: alto elástico menos el hueco de la frase ──
         Box(
@@ -416,18 +469,32 @@ fun AnchorPhoto(
                     ),
             ) {
                 Text(
-                    text = anchor.phrase.uppercase(),
-                    style = phraseStyle,
+                    text = frase,
+                    style = estiloFrase,
                     color = FuegoColor.Pearl,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { layoutFrase = it },
+                    // v17.9.13 · el Text mide SIN tope: las dos líneas
+                    // respiran completas (50,12dp sobre los 50,08 del hueco —
+                    // el sangrado de 0,04dp del Chromium original). Sin este
+                    // unbounded, Compose recortaba a una línea con «…».
                     modifier = Modifier
                         .fillMaxWidth()
+                        .wrapContentHeight(unbounded = true)
+                        .testTag(FuegoTestTags.HOME_PHRASE_TEXT)
+                        .semantics {
+                            getTextLayoutResult { lista ->
+                                layoutFrase?.let(lista::add)
+                                layoutFrase != null
+                            }
+                        }
                         .alpha(phraseAlpha),
                 )
             }
         }
+    }
     }
 }
 

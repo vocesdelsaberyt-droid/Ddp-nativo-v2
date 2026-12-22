@@ -14,6 +14,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.swipeLeft
@@ -30,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import com.fuego.launcher.ui.CasaRoot
+import com.fuego.launcher.ui.components.FuegoGlyphLaw
 import com.fuego.launcher.ui.screens.DrawerScreen
 import com.fuego.launcher.ui.screens.FuegoTestTags
 import com.fuego.launcher.ui.screens.HomeScreen
@@ -401,6 +405,13 @@ class VisualParityTest {
             "P(${widthDp}x${heightDp}): la fecha nace antes que el reloj cierra " +
                 "(date.top=${date.top} · clock.bottom=${clock.bottom})"
         }
+        // v17.9.13 · EL MANDATO DEL DIRECTOR (defecto ① del Redmi): el reloj
+        // JAMÁS toca la fecha — al menos 4dp de aire entre su caja y la fecha.
+        val aireRelojFecha = date.top - clock.bottom
+        assert(aireRelojFecha >= px(4f)) {
+            "P(${widthDp}x${heightDp}): el reloj deja ${aireRelojFecha}px de aire " +
+                "a la fecha (mínimo ${px(4f)}px) — la caja del reloj pisa la fecha"
+        }
 
         // ── LA LLAMA VIVE (45/100 con su insignia de verdad) ─────────────
         rule.onNodeWithContentDescription("La llama. El fuego de hoy: 45 de 100")
@@ -736,5 +747,107 @@ class VisualParityTest {
         vm.onEvent(HomeUiEvent.SavePhrase("NUEVA FRASE"))
         val anchor = FireStateBridge.anchor(context)
         org.junit.Assert.assertEquals("NUEVA FRASE", anchor.phrase)
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // v17.9.13 · LAS CUATRO CURAS NUEVAS DEL REDMI — EL BANCO LAS MIDE
+    // ═════════════════════════════════════════════════════════════════════════
+
+    /**
+     * v17.9.13 · LA FRASE LARGA, COMPLETA EN 2 LÍNEAS (defecto ④ del Redmi).
+     * El TextLayoutResult de la casa certifica lineCount == 2 y
+     * hasVisualOverflow == false — jamás el «…» de una línea.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-hdpi")
+    fun frase_larga_dos_lineas_sin_elipsis() {
+        val frase = "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN"
+        val stateHolder = mutableStateOf(
+            homeState().copy(anchor = AnchorState(phrase = frase, showPhrase = true)),
+        )
+        rule.mount(360f, 10, 0, 1f) {
+            HomeScreen(state = stateHolder.value, onEvent = {}, onOpenDrawer = {})
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithTag(FuegoTestTags.HOME_PHRASE_TEXT, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assert(layouts.isNotEmpty()) { "la frase no publicó su TextLayoutResult" }
+        val r = layouts.first()
+        assert(r.lineCount == 2) { "la frase larga mide ${r.lineCount} líneas (queremos 2)" }
+        assert(!r.hasVisualOverflow) { "la frase larga se cortó con «…» (hasVisualOverflow)" }
+        assert(r.layoutInput.text.text == frase) { "la frase no vive entera en el layout" }
+        val caja = rule.onNodeWithTag(FuegoTestTags.HOME_PHRASE_TEXT, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assert(caja.height >= 40.dp) {
+            "la caja de la frase mide ${caja.height}px (queremos 2 líneas)"
+        }
+    }
+
+    /** La frase corta respira en UNA línea centrada (la ley del original). */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-hdpi")
+    fun frase_corta_una_linea() {
+        val frase = "MI FUEGO"
+        val stateHolder = mutableStateOf(
+            homeState().copy(anchor = AnchorState(phrase = frase, showPhrase = true)),
+        )
+        rule.mount(360f, 10, 0, 1f) {
+            HomeScreen(state = stateHolder.value, onEvent = {}, onOpenDrawer = {})
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithTag(FuegoTestTags.HOME_PHRASE_TEXT, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assert(layouts.isNotEmpty()) { "la frase corta no publicó su TextLayoutResult" }
+        val r = layouts.first()
+        assert(r.lineCount == 1) { "la frase corta mide ${r.lineCount} líneas (queremos 1)" }
+        assert(!r.hasVisualOverflow) { "la frase corta se cortó con «…»" }
+        val caja = rule.onNodeWithTag(FuegoTestTags.HOME_PHRASE_TEXT, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assert(caja.height <= 30.dp) { "la frase corta mide ${caja.height}px (debe ser 1 línea)" }
+    }
+
+    /**
+     * v17.9.13 · EL ICONO DE LA HOME ES EL r80 DEL CAJÓN (defecto ② del Redmi).
+     * La casa viste la MISMA ley (FuegoGlyphLaw.catFor) que DrawerRow: la
+     * semántica del icono de la casa declara su mundo y el banco lo compara.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-hdpi")
+    fun icono_de_la_home_es_el_r80_del_cajon() {
+        val stateHolder = mutableStateOf(homeState())
+        rule.mount(360f, 10, 0, 1f) {
+            HomeScreen(state = stateHolder.value, onEvent = {}, onOpenDrawer = {})
+        }
+        val mundo = FuegoGlyphLaw.catFor("WhatsApp", "com.whatsapp")
+        org.junit.Assert.assertEquals("chat", mundo)
+        val desc = rule.onNodeWithTag(
+            FuegoTestTags.homeAppIcon("com.whatsapp"),
+            useUnmergedTree = true,
+        ).fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
+        assert(desc.any { it == "glifo-r80:$mundo" }) {
+            "el icono de WhatsApp declara $desc (queremos glifo-r80:$mundo)"
+        }
+    }
+
+    /** El icono del cajón viste el MISMO mundo r80 (la misma ley que la home). */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-hdpi")
+    fun icono_del_cajon_es_el_mismo_r80() {
+        val stateHolder = mutableStateOf(
+            HomeUiState(
+                drawer = DrawerState(
+                    apps = listOf(
+                        DrawerApp("com.whatsapp", "WhatsApp", "WhatsApp"),
+                    ).toPersistentList(),
+                    loading = false,
+                ),
+            ),
+        )
+        rule.mount(360f, 10, 0, 1f) {
+            DrawerScreen(state = stateHolder.value, onEvent = {}, onGoHome = {})
+        }
+        val mundo = FuegoGlyphLaw.catFor("WhatsApp", "com.whatsapp")
+        rule.onNodeWithContentDescription("glifo-r80:$mundo", useUnmergedTree = true)
+            .assertExists()
     }
 }

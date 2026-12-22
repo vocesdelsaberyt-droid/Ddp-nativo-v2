@@ -1,17 +1,29 @@
 package com.fuego.launcher.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,65 +32,85 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.PathParser
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.view.HapticFeedbackConstants
-import com.fuego.launcher.ui.theme.FuegoColor
-import com.fuego.launcher.ui.theme.FuegoType
-import com.fuego.launcher.ui.theme.design
-import com.fuego.launcher.ui.theme.designScale
-import com.fuego.launcher.ui.theme.fuegoInsets
+import com.fuego.launcher.ui.components.FuegoFlame
 import com.fuego.launcher.ui.state.DrawerApp
 import com.fuego.launcher.ui.state.FireCounterState
 import com.fuego.launcher.ui.state.HomeUiEvent
+import com.fuego.launcher.ui.theme.FuegoColor
+import com.fuego.launcher.ui.theme.FuegoType
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
- * FUEGO · LA HOJA DE PASES NUEVA (v17.9.12 · el defecto ⑤ del Redmi).
+ * FUEGO · LA HOJA DE PASES DEL WEB85, PÍXEL A PÍXEL (v17.9.13 · el defecto ⑤
+ * del Redmi, segunda cura: la de la v17.9.12 no era la hoja del original).
  *
- * El defecto: tocar una fila con sello PASE en el cajón REAL abría la hoja
- * VIEJA del motor (la PassSelectionScreen del Dart) o una pantalla vacía.
+ * LA VERDAD: Playwright/Chromium @360×800 DPR3 abrió LA hoja real del web85
+ * (r103 «EL PRECIO DE VERDAD» + r128 «EL CIERRE DEL PASE») y midió cada nodo:
+ * work-analysis/hoja_pases/passes_boxes.json + 51d033…r85.css + r103.css.
+ * Cada caja de esta hoja es ese getBoundingClientRect() (los valores de 360;
+ * la hoja escala por s = ancho/360):
  *
- * LA VERDAD: el web85 actual (r103 «EL PRECIO DE VERDAD» + r128 «EL CIERRE
- * DEL PASE», v17.7.2) abre SU hoja — aquí reconstruida NATIVA 1:1 sobre el
- * DOM medido con Playwright/Chromium @360×800 DPR3
- * (work-analysis/hoja_pases/passes_boxes.json + 51d033…r85.css + r103.css):
+ *   .passes-inner    pad 27,5/23,8 (30·0,916) · x=27,5 · w=305,1
+ *   .pa-head         y=58,6 · h=41,3 · borde #EDEDED33 1px al pie
+ *     PASES          Roboto 600 11 · ls 2 · y=63,9 (5,3 del head)
+ *     · 5 AL DÍA     JBM 400 10,5 · ls 1,5 · x=74
+ *     5 tokens       25,6 · gap 10,1 · right-aligned · y=58,6
+ *   .pa-app          y=120,0 · Roboto 400 12,5 · ls 3,5 · #FFB53D · x=29,3
+ *   .pass-opt ×4     y=151,9/223,4/295,0/366,6 · h=60,6 · radius 14
+ *                    bg #161616 · borde #1F1F1F 1px · pad 17/20
+ *       .mins        Roboto 400 16 · ls −0,1 · y=+19,3
+ *       .cur          llama 27,5×38,5 a y=+5,5 · coste JBM 11 a y=+22,7
+ *   .r103-oro        y=438,2 · h=51,7 · radius 13 · oro 5% · borde oro 36%
+ *                    medalla 16,5 · TU MEDIDA Sora 600 11,5 · sub JBM 7
+ *                    píldora JBM 6,5 · chevron Roboto 300 16
+ *   .passes-mirror   y=504,5 · Roboto 400 12 italic · #8A8A8A · centrado
+ *   .passes-cancel   y=533,1 · h=37,1 · Roboto 400 11 · ls 2 · #4A4A4A
  *
- *   .pa-head ....... «PASES» Sora 600 · 11px · ls 2 + «· 5 AL DÍA» JBM
- *                    10,5 ink2 + LOS 5 TOKENS CIRCULARES (28px, gap 11)
- *                    a la derecha: vivos radiales de oro con su brillo,
- *                    gastados brasas apagadas con borde #ffb53d29
- *   .pa-app ........ «EL PASE» Sora 400 · 11 · ls 2 · ember · mt 16
- *   .pass-opt ×4 ... superficie · borde hairline · radius 14 · padding
- *                    17/20 · mt 12: «2 MIN» Sora 16 ink + la llama que se
- *                    paga (22×30) + «−2» JBM 11 ink2 (−5 · −12 · −20)
- *   .r103-oro ...... LA FILA DEL ORO «TU MEDIDA» · «de 1 a 30 min · al
- *                    precio justo de tu fuego» · PÍLDORA «PRÓXIMAMENTE»
- *                    JBM 6,5 · borde oro .36 · bg oro .05 · radius 13
- *   .passes-mirror . la frase de la casa · Sora 12 · italic · ink2 · mt 28
- *   .passes-cancel . «CANCELAR» Sora 11 · ls 2 · ink3 · mt 8 · pad 12
+ * EL MOTOR DE LA LLAMA: la llama de cada dosis es EL MISMO flama.js de la home
+ * (FuegoFlame, puerto verbatim), al nivel exacto que le quedaría al usuario
+ * tras pagar: (fuego − coste)/100 — la dosis grande se ve cara porque su llama
+ * se ve pequeña (la ley r103).
  *
- * LAS DOSIS VIVEN DE VERDAD: cada opción llama a la concesión TRANQUILA
- * del nativo (ConcesionTranquila.conceder — el bolsillo honesto, las
- * alarmas y la contabilidad diferida de la carta v6.9.13); la hoja muere
- * y la app nace. Nada de la lógica vieja r85: la casa es la v17.7.2.
+ * LAS DOSIS VIVEN: 2/5/10/15 min disparan la concesión TRANQUILA (el bolsillo
+ * honesto, las alarmas y la contabilidad diferida), la hoja muere y la app
+ * enemiga nace. CANCELAR cierra. TU MEDIDA es la promesa «PRÓXIMAMENTE».
  */
 @Composable
 fun HojaPases(
@@ -88,410 +120,683 @@ fun HojaPases(
     onEvent: (HomeUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val s = designScale()
-    val insets = fuegoInsets()
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
-
-    // EL BOLSILLO DE VERDAD: 5 pases al día (passesTotal del canon), los
-    // vivos = passesAvailable. Los gastados respiran apagados.
     val total = 5
     val vivos = fire.passesAvailable.coerceIn(0, total)
+    val fireLevel = fire.value.coerceIn(0, fire.cap.coerceAtLeast(1)) / 100f
 
-    // LA HOJA ENTERA: página opaca a sangre (el .passes del original), con
-    // su aire interior del CSS: max(safe,10) + 24 arriba, 30 a los lados.
-    Column(
+    // v17.9.13 · LA ESCALA DE LA HOJA: el lienzo del web85 es 360 de ancho
+    // (los valores medidos), y escala por el ancho del cristal — jamás un dp
+    // suelto. La fuente del sistema no la deforma (como la casa).
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(FuegoColor.Bg)
-            .testTag(FuegoTestTags.HOJA_PASES)
-            .verticalScroll(rememberScrollState())
-            .padding(
-                top = maxOf(insets.top, (10f * s).dp) + (24f * s).dp,
-                start = (30f * s).dp,
-                end = (30f * s).dp,
-                bottom = (8f * s).dp,
-            ),
+            .background(PasesBg)
+            .testTag(FuegoTestTags.HOJA_PASES),
     ) {
-        // ── .pa-head ────────────────────────────────────────────────────
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                text = "PASES",
-                style = TxPaKicker.design(s),
-                color = FuegoColor.Ink,
-            )
-            Spacer(Modifier.width((8f * s).dp))
-            Text(
-                text = "· 5 AL DÍA",
-                style = TxPaMono.copy(fontSize = 10.5.sp, letterSpacing = 1.5.sp).design(s),
-                color = FuegoColor.Ink2,
-            )
-            Spacer(Modifier.weight(1f))
-            repeat(total) { i ->
-                val vivo = i < vivos
-                if (i > 0) Spacer(Modifier.width((11f * s).dp))
-                TokenPase(vivo = vivo, s = s)
+        val s = (maxWidth / 360f).coerceAtLeast(0.5f)
+        val side = (27.5f * s).dp
+        // El aire del original: 31,1 (su barra de estado) + 27,5 (el pad del
+        // .passes-inner) — la MISMA geometría del DOM, sin depender del inset
+        // del fabricante. La barra real del Redmi (~32dp) vive por debajo de
+        // los 63,9 a los que esta hoja nace: el contenido jamás se solapa.
+        val topPad = 31.1.dp + (27.5f * s).dp
+
+        // La entrada de las filas (.pass-opt animation pa-row-in: 0,48 s,
+        // cubic-bezier(.215,.61,.355,1), translateY 10→0 + opacity 0→1).
+        val alphaFila = remember { Animatable(0f) }
+        val subeFila = remember { Animatable(10f) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            kotlinx.coroutines.coroutineScope {
+                launch {
+                    alphaFila.animateTo(
+                        1f,
+                        tween(480, easing = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)),
+                    )
+                }
+                launch {
+                    subeFila.animateTo(
+                        0f,
+                        tween(480, easing = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)),
+                    )
+                }
             }
         }
-        // El borde inferior del head (.pa-head border-bottom .5px #ededed33)
-        // con su aire (padding-bottom 14px del CSS).
-        Spacer(Modifier.height((14f * s).dp))
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    top = topPad,
+                    start = side,
+                    end = side,
+                    bottom = (26f * s).dp,
+                ),
+        ) {
+            HojaHead(total = total, vivos = vivos, s = s)
+            Spacer(Modifier.height((20.1f * s).dp))
+
+            // ── .pa-app «EL PASE» ────────────────────────────────────────────
+            Text(
+                text = "EL PASE",
+                style = TxPaApp(s),
+                color = FuegoColor.Ember,
+                modifier = Modifier
+                    .padding(start = (1.8f * s).dp)
+                    .testTag(FuegoTestTags.HOJA_PASES_APP),
+            )
+            Spacer(Modifier.height((14.7f * s).dp))
+
+            // ── LAS CUATRO DOSIS (.pass-opt) ──────────────────────────────────
+            val dosis = listOf(2 to 2, 5 to 5, 10 to 12, 15 to 20)
+            dosis.forEachIndexed { i, (min, coste) ->
+                DosisPase(
+                    minutos = min,
+                    coste = coste,
+                    s = s,
+                    first = i == 0,
+                    evolution = fireLevel - coste / 100f,
+                    alpha = alphaFila,
+                    sube = subeFila,
+                ) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                    onEvent(HomeUiEvent.GrantPass(app, min))
+                }
+            }
+
+            Spacer(Modifier.height((11f * s).dp))
+            OroRow(s = s, alpha = alphaFila, sube = subeFila)
+
+            // ── .passes-mirror: LA FRASE DE LA CASA ───────────────────────────
+            Text(
+                text = phrase.ifBlank { "NO APAGARÉ MI FUEGO INTERIOR" },
+                style = TxMirror(s),
+                color = FuegoColor.Ink2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = (14.6f * s).dp)
+                    .testTag(FuegoTestTags.HOJA_PASES_MIRROR),
+            )
+            Spacer(Modifier.height((11f * s).dp))
+
+            // ── .passes-cancel ────────────────────────────────────────────────
+            Text(
+                text = "CANCELAR",
+                style = TxCancel(s),
+                color = FuegoColor.Ink3,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape((12f * s).dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        onEvent(HomeUiEvent.ClosePassesSheet)
+                    }
+                    .testTag(FuegoTestTags.HOJA_PASES_CANCELAR)
+                    .padding(vertical = (12f * s).dp),
+            )
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// .pa-head — PASES · 5 AL DÍA · LOS CINCO TOKENES
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** La cabecera: 41,3 de alto, los tokens arriba y el borde al pie. */
+@Composable
+private fun HojaHead(total: Int, vivos: Int, s: Float) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height((41.3f * s).dp),
+    ) {
+        Text(
+            text = "PASES",
+            style = TxPaKicker(s),
+            color = FuegoColor.Ink,
+            modifier = Modifier.offset(x = 0.dp, y = (5.3f * s).dp),
+        )
+        Text(
+            text = "· 5 AL DÍA",
+            style = TxPaRule(s),
+            color = FuegoColor.Ink2,
+            modifier = Modifier.offset(x = (46.5f * s).dp, y = (5.6f * s).dp),
+        )
+        // Los tokens viven a la derecha, en el aire del head: los GASTADOS a
+        // la izquierda (el original los pinta primero), los vivos al final.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.align(Alignment.TopEnd),
+        ) {
+            val gastados = total - vivos
+            repeat(total) { i ->
+                if (i > 0) Spacer(Modifier.width((10.1f * s).dp))
+                TokenPase(vivo = i >= gastados, s = s)
+            }
+        }
         Box(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(0.5.dp)
+                .height(1.dp)
                 .background(HairlinePases),
-        )
-
-        // ── .pa-app: «EL PASE» (r128: el nombre neutro honesto) ─────────
-        Text(
-            text = "EL PASE",
-            style = TxPaApp.design(s),
-            color = FuegoColor.Ember,
-            modifier = Modifier.padding(top = (16f * s).dp, start = (2f * s).dp),
-        )
-
-        // ── LAS CUATRO DOSIS (.pass-opt ×4) ─────────────────────────────
-        DosisPase(minutos = 2, coste = 2, s = s) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-            onEvent(HomeUiEvent.GrantPass(app, 2))
-        }
-        DosisPase(minutos = 5, coste = 5, s = s) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-            onEvent(HomeUiEvent.GrantPass(app, 5))
-        }
-        DosisPase(minutos = 10, coste = 12, s = s) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-            onEvent(HomeUiEvent.GrantPass(app, 10))
-        }
-        DosisPase(minutos = 15, coste = 20, s = s) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-            onEvent(HomeUiEvent.GrantPass(app, 15))
-        }
-
-        // ── .r103-oro: LA FILA DEL ORO — «TU MEDIDA» + «PRÓXIMAMENTE» ───
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = (12f * s).dp)
-                .clip(RoundedCornerShape((13f * s).dp))
-                .background(Gold.copy(alpha = 0.05f))
-                .border(0.5.dp, Gold.copy(alpha = 0.36f), RoundedCornerShape((13f * s).dp))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    // La medida propia aún no respira (la píldora lo dice):
-                    // la casa honesta no inventa una puerta que no existe.
-                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                }
-                .padding(horizontal = (13f * s).dp, vertical = (12f * s).dp),
-        ) {
-            Canvas(modifier = Modifier.size((16.5f * s).dp)) { drawOroMedalla(this) }
-            Spacer(Modifier.width((11f * s).dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = "TU MEDIDA",
-                    style = TxOroTitle.design(s),
-                    color = FuegoColor.Pearl,
-                )
-                Spacer(Modifier.height((2.5f * s).dp))
-                Text(
-                    text = "de 1 a 30 min · al precio justo de tu fuego",
-                    style = TxOroSub.design(s),
-                    color = FuegoColor.Ink2,
-                    maxLines = 1,
-                )
-            }
-            Spacer(Modifier.width((11f * s).dp))
-            // .r103-oro-pill: «PRÓXIMAMENTE» JBM 6,5 · borde oro .42
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(Gold.copy(alpha = 0.13f))
-                    .border(0.5.dp, Gold.copy(alpha = 0.42f), RoundedCornerShape(99.dp))
-                    .padding(horizontal = (7f * s).dp, vertical = (3.5f * s).dp),
-            ) {
-                Text(
-                    text = "PRÓXIMAMENTE",
-                    style = TxPill.design(s),
-                    color = Gold,
-                )
-            }
-            Spacer(Modifier.width((9f * s).dp))
-            Text(
-                text = "›",
-                style = TextStyle(fontFamily = FuegoType.Sora, fontWeight = FontWeight.W300, fontSize = 16.sp).design(s),
-                color = Gold.copy(alpha = 0.75f),
-            )
-        }
-
-        // ── .passes-mirror: LA FRASE DE LA CASA ─────────────────────────
-        Text(
-            text = phrase.ifBlank { "NO APAGARÉ MI FUEGO INTERIOR" },
-            style = TxMirror.design(s),
-            color = FuegoColor.Ink2,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = (28f * s).dp),
-        )
-
-        // ── .passes-cancel ──────────────────────────────────────────────
-        Text(
-            text = "CANCELAR",
-            style = TxCancel.design(s),
-            color = FuegoColor.Ink3,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = (8f * s).dp)
-                .clip(RoundedCornerShape((12f * s).dp))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                    onEvent(HomeUiEvent.ClosePassesSheet)
-                }
-                .padding(vertical = (12f * s).dp),
         )
     }
 }
 
-/** .pass-opt: UNA DOSIS — superficie, hairline, radius 14, padding 17/20. */
+// ═══════════════════════════════════════════════════════════════════════════
+// .pass-opt — UNA DOSIS: la caja exacta, la llama que se paga y su precio
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * La tarjeta: 60,6 de alto, superficie #161616, borde #1F1F1F 1px, radius 14.
+ * La caja interna mide 24,4 (60,6 − 34 de pad − 2 de borde): la etiqueta
+ * (22) queda a 19,3 del techo, la llama nace a 5,5 y el coste a 22,7 —
+ * las coordenadas medidas del DOM, sin un dp inventado.
+ */
 @Composable
 private fun DosisPase(
     minutos: Int,
     coste: Int,
     s: Float,
+    first: Boolean,
+    evolution: Float,
+    alpha: Animatable<Float, *>,
+    sube: Animatable<Float, *>,
     onDosis: () -> Unit,
 ) {
-    val view = LocalView.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val escala by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = tween(120),
+        label = "dosis-press",
+    )
+    val shape = RoundedCornerShape((14f * s).dp)
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = (12f * s).dp)
-            .clip(RoundedCornerShape((14f * s).dp))
+            .padding(top = if (first) 0.dp else (11f * s).dp)
+            .graphicsLayer {
+                this.alpha = alpha.value
+                translationY = sube.value * s
+                scaleX = escala
+                scaleY = escala
+            }
+            .height((60.6f * s).dp)
+            .clip(shape)
             .background(FuegoColor.Surface)
-            .border(0.5.dp, FuegoColor.Hairline, RoundedCornerShape((14f * s).dp))
+            .border(1.dp, FuegoColor.Hairline, shape)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
-            ) { onDosis() }
-            .padding(horizontal = (20f * s).dp, vertical = (17f * s).dp)
+                onClick = onDosis,
+            )
             .testTag(FuegoTestTags.HOJA_PASES_DOSIS),
     ) {
+        // .mins: Roboto 400 16 · ls −0,1 · a 19,3 del techo (y 46,8 del cajón).
         Text(
             text = "$minutos MIN",
-            style = TxMins.design(s),
+            style = TxMins(s),
             color = FuegoColor.Ink,
+            modifier = Modifier.offset(x = (19.3f * s).dp, y = (19.3f * s).dp),
         )
-        Spacer(Modifier.weight(1f))
-        // .cur: la llama que se paga (fl-vida 22×30) + el precio «−N» JBM 11.
-        Canvas(modifier = Modifier.size(width = (20f * s).dp, height = (27.5f * s).dp)) {
-            drawLlamaCoste(this)
-        }
-        Spacer(Modifier.width((5f * s).dp))
+        // La llama que se paga: el MISMO motor de la home (flama.js), 27,5×38,5,
+        // a 5,5 del techo y 31,3 del borde derecho (canvas del original).
+        FuegoFlame(
+            evolution = evolution.coerceIn(0f, 1f),
+            seed = 7,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = (-31.3f * s).dp, y = (5.5f * s).dp)
+                .size(width = (27.5f * s).dp, height = (38.5f * s).dp),
+        )
+        // El coste (JBM 11, #8A8A8A) a 22,7 del techo y 19,4 del borde.
         Text(
             text = "−$coste",
-            style = TxCost.design(s),
+            style = TxCost(s),
             color = FuegoColor.Ink2,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = (-19.4f * s).dp, y = (22.7f * s).dp),
         )
     }
 }
 
-/** .pa-token: 28px — el vivo (oro radial + brillo) y el gastado (brasa). */
+// ═══════════════════════════════════════════════════════════════════════════
+// .pa-token — LA MONEDA DE FUEGO (viva o gastada), con su resuello
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** 25,6: el vivo (radial de oro + brillo + sombras) y el gastado (brasa). */
 @Composable
 private fun TokenPase(vivo: Boolean, s: Float) {
+    val breath = rememberInfiniteTransition(label = "token-glow")
+    val glow by breath.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1700, easing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "token-glow-alpha",
+    )
     Box(
         modifier = Modifier
-            .size((28f * s).dp)
+            .size((25.6f * s).dp)
             .testTag(
                 if (vivo) FuegoTestTags.HOJA_PASES_TOKEN_VIVO
                 else FuegoTestTags.HOJA_PASES_TOKEN_GASTADO
             ),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val r = size.minDimension / 2f
             if (vivo) {
+                // .pa-token.live:before — el halo que respira (radial inset −7).
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0x61FFB53D).copy(alpha = 0.38f * glow),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.5f, size.height * 0.5f),
+                        radius = r * 1.55f,
+                    ),
+                    radius = r * 1.55f,
+                )
+                // el cuerpo: radial(circle at 38% 30%, #ffe0a3, #ffb53d 48%, #c97f16)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFFFFE0A3), Color(0xFFFFB53D), Color(0xFFC97F16)),
                         center = Offset(size.width * 0.38f, size.height * 0.30f),
-                        radius = size.width * 0.75f,
+                        radius = r * 1.35f,
                     ),
-                    radius = size.minDimension / 2f,
+                    radius = r,
                 )
-                // el brillo blanco (.pa-token.live:after) arriba-izquierda
-                drawCircle(
+                // inset 0 2px 4px #fff0d280 — el brillo superior
+                drawOval(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0xE6FFF8E6), Color(0x00FFF8E6)),
-                        center = Offset(size.width * 0.32f, size.height * 0.24f),
-                        radius = size.width * 0.24f,
+                        colors = listOf(Color(0x80FFF0D2), Color.Transparent),
+                        center = Offset(size.width * 0.42f, size.height * 0.22f),
+                        radius = r * 0.75f,
                     ),
-                    radius = size.width * 0.18f,
+                    topLeft = Offset(size.width * 0.16f, size.height * 0.04f),
+                    size = Size(size.width * 0.68f, size.height * 0.42f),
+                )
+                // inset 0 -5px 9px #60300073 — la sombra del pie
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0x73603000), Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 0.92f),
+                        radius = r * 0.95f,
+                    ),
+                    topLeft = Offset(size.width * 0.06f, size.height * 0.58f),
+                    size = Size(size.width * 0.88f, size.height * 0.42f),
+                )
+                // :after — la lágrima de luz 7×5, blur 1,5, rotate −18°
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xD9FFF8E6), Color.Transparent),
+                        center = Offset(size.width * 0.26f, size.height * 0.22f),
+                        radius = size.width * 0.18f,
+                    ),
+                    topLeft = Offset(size.width * 0.22f, size.height * 0.16f),
+                    size = Size(size.width * 0.28f, size.height * 0.22f),
                 )
             } else {
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(Color(0xFF4A3315), Color(0xFF2E1F0C), Color(0xFF191106)),
                         center = Offset(size.width * 0.40f, size.height * 0.32f),
-                        radius = size.width * 0.75f,
+                        radius = r * 1.35f,
                     ),
-                    radius = size.minDimension / 2f,
+                    radius = r,
                 )
+                // borde 1px #ffb53d29
                 drawCircle(
-                    color = Color(0xFFFFB53D29),
-                    radius = size.minDimension / 2f,
+                    color = Color(0x29FFB53D),
+                    radius = r - 0.5f,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                )
+                // inset 0 2px 6px #0000008c — el pie apagado
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0x8C000000), Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 0.96f),
+                        radius = r * 0.95f,
+                    ),
+                    topLeft = Offset(size.width * 0.05f, size.height * 0.55f),
+                    size = Size(size.width * 0.90f, size.height * 0.45f),
                 )
             }
         }
     }
 }
 
-/** La llama del coste (.fl-vida 22×30 de r103): el goteo de la casa. */
-private fun drawLlamaCoste(scope: DrawScope) {
-    val w = scope.size.width
-    val h = scope.size.height
-    // la lágrima de la llama (el óvalo embebido del canvas del original)
-    scope.drawOval(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0xFFFF8A1F), Color(0xFFC24E00)),
-            center = Offset(w * 0.5f, h * 0.38f),
-            radius = w * 0.55f,
+// ═══════════════════════════════════════════════════════════════════════════
+// .r103-oro — TU MEDIDA: la fila del oro con su medalla y su píldora
+// ═══════════════════════════════════════════════════════════════════════════
+
+@Composable
+private fun OroRow(s: Float, alpha: Animatable<Float, *>, sube: Animatable<Float, *>) {
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val escala by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = tween(120),
+        label = "oro-press",
+    )
+    val breath = rememberInfiniteTransition(label = "oro-breath")
+    val aliento by breath.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1700, easing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)),
+            repeatMode = RepeatMode.Reverse,
         ),
-        topLeft = Offset(w * 0.08f, h * 0.04f),
-        size = Size(w * 0.84f, h * 0.62f),
+        label = "oro-breath-alpha",
     )
-    // el núcleo claro
-    scope.drawOval(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0xFFFFE0A3), Color(0xFFFFB53D00)),
-            center = Offset(w * 0.5f, h * 0.40f),
-            radius = w * 0.30f,
+    // .r103-oro-pill:after — el brillo que barre (−60% → 120% entre 55% y 80%)
+    val brilloT = rememberInfiniteTransition(label = "oro-brillo")
+    val brillo by brilloT.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(3400, easing = androidx.compose.animation.core.LinearEasing),
         ),
-        topLeft = Offset(w * 0.28f, h * 0.22f),
-        size = Size(w * 0.44f, h * 0.34f),
+        label = "oro-brillo-t",
     )
-    // la vela bajo la llama (el foso de la casa)
-    scope.drawRoundRect(
-        color = Color(0xFF3A2A12),
-        topLeft = Offset(w * 0.30f, h * 0.86f),
-        size = Size(w * 0.40f, h * 0.10f),
-        cornerRadius = CornerRadius(w * 0.06f, w * 0.06f),
-    )
+    val shape = RoundedCornerShape((11.9f * s).dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                this.alpha = alpha.value
+                translationY = sube.value * s
+                scaleX = escala
+                scaleY = escala
+            }
+            .height((51.7f * s).dp)
+            .clip(shape)
+            .background(Gold.copy(alpha = 0.05f))
+            .border(1.dp, Gold.copy(alpha = 0.36f), shape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+            ) {
+                // La medida propia aún no respira: la píldora lo dice.
+                view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+            }
+            .drawWithContent {
+                drawContent()
+                // .r103-oro:after — el aliento radial de oro (75% 130% a 50% −30%)
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Gold.copy(alpha = 0.16f * aliento),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.5f, -size.height * 0.30f),
+                        radius = maxOf(size.width * 0.75f, size.height * 1.3f),
+                    ),
+                )
+            }
+            .testTag(FuegoTestTags.HOJA_PASES_ORO)
+            .padding(horizontal = (13f * s).dp, vertical = (12f * s).dp),
+    ) {
+        // .r103-oro-med: la medalla exacta del r103 (el SVG de la casa).
+        Box(
+            modifier = Modifier
+                .size((16.5f * s).dp)
+                .graphicsLayer { this.alpha = aliento }
+                .drawBehind {
+                    // filter: drop-shadow(0 0 6px rgba(255,209,102,.45))
+                    drawIntoCanvas { canvas ->
+                        val paint = android.graphics.Paint(
+                            android.graphics.Paint.ANTI_ALIAS_FLAG,
+                        ).apply {
+                            color = 0x73FFD166
+                            maskFilter = android.graphics.BlurMaskFilter(
+                                (6f * s).dp.toPx(),
+                                android.graphics.BlurMaskFilter.Blur.NORMAL,
+                            )
+                        }
+                        canvas.nativeCanvas.drawCircle(
+                            size.width / 2f, size.height / 2f,
+                            size.minDimension * 0.42f, paint,
+                        )
+                    }
+                },
+        ) {
+            Image(
+                imageVector = remember { medallaR103() },
+                contentDescription = "medalla de la medida",
+                colorFilter = ColorFilter.tint(Gold),
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Spacer(Modifier.width((10f * s).dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "TU MEDIDA",
+                style = TxOroTitle(s),
+                color = FuegoColor.Pearl,
+            )
+            Spacer(Modifier.height((2.5f * s).dp))
+            Text(
+                text = "de 1 a 30 min · al precio justo de tu fuego",
+                style = TxOroSub(s),
+                color = FuegoColor.Ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width((10f * s).dp))
+        // .r103-oro-pill: «PRÓXIMAMENTE» con su brillo que barre cada 3,4 s
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(99.dp))
+                .background(Gold.copy(alpha = 0.13f))
+                .border(1.dp, Gold.copy(alpha = 0.42f), RoundedCornerShape(99.dp))
+                .drawWithContent {
+                    drawContent()
+                    // el barrido: −60% → 120% entre el 55% y el 80% del ciclo
+                    val t = brillo
+                    val x = when {
+                        t < 0.55f -> -0.6f
+                        t < 0.80f -> -0.6f + (t - 0.55f) / 0.25f * 1.8f
+                        else -> 1.2f - (t - 0.80f) / 0.20f * 1.8f
+                    }
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color(0x59FFECB4),
+                                Color.Transparent,
+                            ),
+                            startX = size.width * (x - 0.45f),
+                            endX = size.width * (x + 0.45f),
+                        ),
+                    )
+                }
+                .padding(horizontal = (7f * s).dp, vertical = (3.5f * s).dp),
+        ) {
+            Text(
+                text = "PRÓXIMAMENTE",
+                style = TxPill(s),
+                color = Gold,
+            )
+        }
+        Spacer(Modifier.width((10f * s).dp))
+        Text(
+            text = "›",
+            style = TxOroGo(s),
+            color = Gold.copy(alpha = 0.75f),
+        )
+    }
 }
 
-/** La medalla de oro de TU MEDIDA (.r103-oro-med 16,5). */
-private fun drawOroMedalla(scope: DrawScope) {
-    val w = scope.size.width
-    val h = scope.size.height
-    scope.drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0xFFFFE9B8), Gold, Color(0xFFD9A62E)),
-            center = Offset(w * 0.5f, h * 0.42f),
-            radius = w * 0.6f,
-        ),
-        radius = w * 0.5f,
-    )
-    scope.drawCircle(
-        color = Color(0x66D9A62E),
-        radius = w * 0.28f,
-        center = Offset(w * 0.5f, h * 0.5f),
-    )
-}
+// ═══════════════════════════════════════════════════════════════════════════
+// LOS ESTILOS (px CSS del web85, escalados por s)
+// ═══════════════════════════════════════════════════════════════════════════
 
-// ── Los estilos de la hoja (px CSS del web85, .design(s) los viste) ──────
-/** .pa-head .t: Sora 600 · 11px · ls 2. */
-private val TxPaKicker = TextStyle(
-    fontFamily = FuegoType.Sora,
-    fontWeight = FontWeight.SemiBold,
-    fontSize = 11.sp,
-    letterSpacing = 2.sp,
+/** .pa-head .t «PASES»: Roboto 600 · 11px · ls 2. */
+private fun TxPaKicker(s: Float) = TextStyle(
+    fontFamily = FuegoType.Roboto,
+    fontWeight = FontWeight.W600,
+    fontSize = (11f * s).sp,
+    lineHeight = (15.1f * s).sp,
+    letterSpacing = (2f * s).sp,
 )
 
-/** .pa-head .pa-rule base: JBM 400 (la talla la viste la llamada). */
-private val TxPaMono = TextStyle(
+/** .pa-rule «· 5 AL DÍA»: JBM 400 · 10,5 · ls 1,5. */
+private fun TxPaRule(s: Float) = TextStyle(
     fontFamily = FuegoType.JetBrainsMono,
     fontWeight = FontWeight.W400,
-    fontSize = 10.5.sp,
+    fontSize = (10.5f * s).sp,
+    lineHeight = (14.4f * s).sp,
+    letterSpacing = (1.5f * s).sp,
 )
 
-/** .pa-app: Sora 400 · 11 · ls 2. */
-private val TxPaApp = TextStyle(
-    fontFamily = FuegoType.Sora,
+/** .pa-app «EL PASE»: Roboto 400 · 12,5 · ls 3,5. */
+private fun TxPaApp(s: Float) = TextStyle(
+    fontFamily = FuegoType.Roboto,
     fontWeight = FontWeight.W400,
-    fontSize = 11.sp,
-    letterSpacing = 2.sp,
+    fontSize = (12.5f * s).sp,
+    lineHeight = (17.2f * s).sp,
+    letterSpacing = (3.5f * s).sp,
 )
 
-/** .pass-opt .mins: Sora 400 · 16 · ls −0,1. */
-private val TxMins = TextStyle(
-    fontFamily = FuegoType.Sora,
+/** .pass-opt .mins: Roboto 400 · 16 · ls −0,1. */
+private fun TxMins(s: Float) = TextStyle(
+    fontFamily = FuegoType.Roboto,
     fontWeight = FontWeight.W400,
-    fontSize = 16.sp,
-    letterSpacing = (-0.1f).sp,
+    fontSize = (16f * s).sp,
+    lineHeight = (22f * s).sp,
+    letterSpacing = (-0.1f * s).sp,
 )
 
 /** .pass-opt .cur span: JBM 400 · 11. */
-private val TxCost = TextStyle(
+private fun TxCost(s: Float) = TextStyle(
     fontFamily = FuegoType.JetBrainsMono,
     fontWeight = FontWeight.W400,
-    fontSize = 11.sp,
+    fontSize = (11f * s).sp,
+    lineHeight = (15.1f * s).sp,
 )
 
-/** .r103-oro-tx .t: Sora 600 · 11,5 · ls 1,6. */
-private val TxOroTitle = TextStyle(
+/** .r103-oro-tx .t «TU MEDIDA»: Sora 600 · 11,5 · ls 1,6. */
+private fun TxOroTitle(s: Float) = TextStyle(
     fontFamily = FuegoType.Sora,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 11.5.sp,
-    letterSpacing = 1.6.sp,
+    fontSize = (11.5f * s).sp,
+    lineHeight = (15.8f * s).sp,
+    letterSpacing = (1.6f * s).sp,
 )
 
 /** .r103-oro-tx .s: JBM 400 · 7 · ls 0,8. */
-private val TxOroSub = TextStyle(
+private fun TxOroSub(s: Float) = TextStyle(
     fontFamily = FuegoType.JetBrainsMono,
     fontWeight = FontWeight.W400,
-    fontSize = 7.sp,
-    letterSpacing = 0.8.sp,
+    fontSize = (7f * s).sp,
+    lineHeight = (9.6f * s).sp,
+    letterSpacing = (0.8f * s).sp,
 )
 
 /** .r103-oro-pill: JBM 400 · 6,5 · ls 1,1. */
-private val TxPill = TextStyle(
+private fun TxPill(s: Float) = TextStyle(
     fontFamily = FuegoType.JetBrainsMono,
     fontWeight = FontWeight.W400,
-    fontSize = 6.5.sp,
-    letterSpacing = 1.1.sp,
+    fontSize = (6.5f * s).sp,
+    lineHeight = (10.3f * s).sp,
+    letterSpacing = (1.1f * s).sp,
 )
 
-/** .passes-mirror: Sora 400 · 12 · italic. */
-private val TxMirror = TextStyle(
-    fontFamily = FuegoType.Sora,
+/** .r103-oro-go «›»: Roboto 300 · 16. */
+private fun TxOroGo(s: Float) = TextStyle(
+    fontFamily = FuegoType.Roboto,
+    fontWeight = FontWeight.W300,
+    fontSize = (16f * s).sp,
+    lineHeight = (14.7f * s).sp,
+)
+
+/** .passes-mirror: Roboto 400 · 12 · italic. */
+private fun TxMirror(s: Float) = TextStyle(
+    fontFamily = FuegoType.Roboto,
     fontWeight = FontWeight.W400,
-    fontSize = 12.sp,
+    fontSize = (12f * s).sp,
+    lineHeight = (17.6f * s).sp,
     fontStyle = FontStyle.Italic,
 )
 
-/** .passes-cancel: Sora 400 · 11 · ls 2. */
-private val TxCancel = TextStyle(
-    fontFamily = FuegoType.Sora,
+/** .passes-cancel: Roboto 400 · 11 · ls 2. */
+private fun TxCancel(s: Float) = TextStyle(
+    fontFamily = FuegoType.Roboto,
     fontWeight = FontWeight.W400,
-    fontSize = 11.sp,
-    letterSpacing = 2.sp,
+    fontSize = (11f * s).sp,
+    lineHeight = (13.1f * s).sp,
+    letterSpacing = (2f * s).sp,
 )
 
-// ── Los colores propios de la hoja (r103.css / r85.css verbatim) ─────────
+// ── Los colores propios de la hoja (r103.css / r85.css verbatim) ─────────────
+/** .passes sobre el f-screen del original: #050505. */
+private val PasesBg = Color(0xFF050505)
+
 /** var(--gold) del canon: el oro del precio de verdad. */
 private val Gold = Color(0xFFFFD166)
 
 /** .pa-head border-bottom: #ededed33. */
-private val HairlinePases = Color(0x1FEDEDED)
+private val HairlinePases = Color(0x33EDEDED)
+
+// ── LA MEDALLA r103: los paths EXACTOS de svgMedalla() ──────────────────────
+private fun medallaR103(): ImageVector =
+    ImageVector.Builder(
+        name = "r103.medalla",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        addPath(
+            pathData = PathParser().parsePathString(
+                "M6.9 9.4 a5.1 5.1 0 1 0 10.2 0 a5.1 5.1 0 1 0 -10.2 0",
+            ).toNodes(),
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 1.3f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+        addPath(
+            pathData = PathParser().parsePathString(
+                "M12 6.6 L12.9 8.3 L14.8 8.6 L13.4 9.9 L13.7 11.8 L12 10.9 " +
+                    "L10.3 11.8 L10.6 9.9 L9.2 8.6 L11.1 8.3 Z",
+            ).toNodes(),
+            fill = SolidColor(Color.White),
+        )
+        addPath(
+            pathData = PathParser().parsePathString(
+                "M8.4 13.6 L6.4 20 L9.5 18.2 L11.3 21 L12.6 14.2",
+            ).toNodes(),
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 1.2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+        addPath(
+            pathData = PathParser().parsePathString(
+                "M15.6 13.6 L17.6 20 L14.5 18.2 L12.7 21 L12.1 16.9",
+            ).toNodes(),
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 1.2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }.build()

@@ -72,6 +72,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -244,6 +246,10 @@ internal object FuegoTestTags {
     const val HOME_DOCK = "home-dock"
     const val HOME_APP_ZONE = "home-apps"
     const val HOME_APP_ROW_PREFIX = "home-app-row-"
+    // v17.9.13 · el glifo r80 de cada fila (el banco lo compara con el cajón)
+    const val HOME_APP_ICON_PREFIX = "home-app-icon-"
+    // v17.9.13 · la frase ancla (su TextLayoutResult: 2 líneas, sin «…»)
+    const val HOME_PHRASE_TEXT = "home-anchor-phrase-text"
     const val HOME_ACTION_BAR = "home-action-bar"
     const val HOME_ACTION_PROGRESS = "home-action-progress"
     const val HOME_DIVIDER_UP = "home-divider-up"
@@ -254,9 +260,16 @@ internal object FuegoTestTags {
     const val HOJA_PASES_DOSIS = "pa-dosis"
     const val HOJA_PASES_TOKEN_VIVO = "pa-token-vivo"
     const val HOJA_PASES_TOKEN_GASTADO = "pa-token-gastado"
+    const val HOJA_PASES_APP = "pa-app"
+    const val HOJA_PASES_ORO = "pa-oro"
+    const val HOJA_PASES_MIRROR = "pa-mirror"
+    const val HOJA_PASES_CANCELAR = "pa-cancelar"
 
     /** La fila i de la casa (la CI y el banco leen su resource-id). */
     fun homeAppRow(index: Int) = "$HOME_APP_ROW_PREFIX$index"
+
+    /** El icono r80 de la fila de la casa (el mismo glifo que el cajón). */
+    fun homeAppIcon(packageName: String) = "$HOME_APP_ICON_PREFIX$packageName"
 }
 
 // ═════════════════════════════════════════════════════════════════════════
@@ -634,7 +647,14 @@ private fun DrawerRow(
                 imageVector = glyph,
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(tint),
-                modifier = Modifier.size((19f * s).dp),
+                modifier = Modifier
+                    .size((19f * s).dp)
+                    // v17.9.13 · el mundo r80 del icono (la home viste EL MISMO
+                    // glifo; el banco compara ambas semánticas).
+                    .semantics {
+                        contentDescription =
+                            "glifo-r80:" + FuegoGlyphLaw.catFor(app.label, app.packageName)
+                    },
             )
         }
         Spacer(Modifier.width((12f * s).dp))

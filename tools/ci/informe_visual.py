@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Genera el informe PDF visual de la v17.9.12 (capturas a página completa).
+"""Genera el informe PDF visual de la v17.9.13 (capturas a página completa).
 
 Uso: informe_visual.py <dir_capturas> <salida.pdf> <resumen.json>
 
-v17.9.12: portada con el veredicto de LOS CINCO DEFECTOS del Redmi
+v17.9.13: portada con el veredicto de LOS CINCO DEFECTOS del Redmi
 (certificacion-8.json), una página por captura real con su pie (qué defecto
 certifica) y las comparaciones side-by-side. Cero imágenes falsas.
 """
@@ -24,13 +24,13 @@ GREEN = (88 / 255, 200 / 255, 120 / 255)
 RED = (224 / 255, 66 / 255, 27 / 255)
 
 PIES = {
-    "01_home_reposo.png": "DEFECTO ① CURADO — fecha y 45/100 respiran sobre la divisoria (aire DOM 7,34 / 6,42 dp)",
-    "02_home_revelada.png": "REVELADO — la frase larga de 2 líneas bajo la foto + las CUATRO sobre el dock",
-    "03_home_foto_zoom.png": "DEFECTO ② CURADO — doble toque, spring al 2,5× en GPU (semántica «Zoom 2,5x»)",
-    "04_home_menu_temporizador.png": "DEFECTO ③ CURADO — «DESINSTALAR» completo + la barra ámbar de 6 s",
-    "05_home_drag_limitado.png": "DEFECTO ③ CURADO — dedo al infinito: la fila jamás sale del contenedor [1..4]",
-    "06_cajon_sello_pase.png": "DEFECTO ④ CURADO — juego/social/tienda con PASE · telegram/música SIN él",
-    "07_hoja_pases_abierta.png": "DEFECTO ⑤ CURADO — LA HOJA DE PASES NUEVA: tokens + 4 dosis + TU MEDIDA + CANCELAR",
+    "01_home_reposo.png": "DEFECTO ① CURADO — reloj arriba con el Roboto del DOM: ≥4dp sobre la fecha · divisoria respirando (7,34 / 6,42dp)",
+    "02_home_revelada.png": "DEFECTO ④ CURADO — la frase LARGA completa en 2 líneas (sin «…») + las CUATRO sobre el dock",
+    "03_home_foto_zoom.png": "DEFECTO ② (v17.9.12) — zoom GPU 1:1: doble toque spring 2,5× (semántica «Zoom 2,5x»)",
+    "04_home_menu_temporizador.png": "DEFECTO ③ CURADO — el menú nace CON EL DEDO APOYADO + la barra ámbar de 6s",
+    "05_home_drag_limitado.png": "DEFECTO ③ CURADO — al arrastrar el menú muere y la fila no sale del contenedor [1..4]",
+    "06_cajon_sello_pase.png": "DEFECTO ④ (v17.9.12) — juego/social/tienda con PASE · telegram/música SIN él",
+    "07_hoja_pases_abierta.png": "DEFECTO ⑤ CURADO — la Hoja de Pases PÍXEL A PÍXEL del web85: llama real, medalla, píldora",
     "08_cajon_buscador_riel.png": "EL CAJÓN — cápsula del buscador encendida + riel A-Z pegado al borde derecho",
 }
 
@@ -60,10 +60,10 @@ def main():
     c.rect(0, 0, PW, PH, fill=1, stroke=0)
     y = PH - 40
     c.setFont(f, 16); c.setFillColorRGB(*EMBER)
-    c.drawString(30, y, "FUEGO · Dopamine Detox Phone v17.9.12")
+    c.drawString(30, y, "FUEGO · Dopamine Detox Phone v17.9.13")
     y -= 20
     c.setFont(f, 10); c.setFillColorRGB(*INK2)
-    c.drawString(30, y, "Informe visual · los cinco defectos del Redmi curados · capturas reales a página completa")
+    c.drawString(30, y, "Informe visual · Ronda 2 del Redmi (v17.9.13) · capturas reales a página completa")
     y -= 26
     c.setFont(f, 9); c.setFillColorRGB(*INK)
     filas = [
@@ -83,7 +83,7 @@ def main():
         y -= 16
     y -= 14
     c.setFont(f, 12); c.setFillColorRGB(*EMBER)
-    c.drawString(30, y, "LA CERTIFICACIÓN DE LOS OCHO (defecto a defecto)")
+    c.drawString(30, y, "LA CERTIFICACIÓN DE LOS OCHO (ronda 2 del Redmi)")
     y -= 18
     c.setFont(f, 9)
     if cert:
@@ -92,7 +92,7 @@ def main():
         color = GREEN if not fallas else RED
         c.setFillColorRGB(*color)
         c.drawString(30, y, f"{total_ok} PASS · {len(fallas)} FAIL — " +
-                    ("LOS CINCO DEFECTOS CURADOS · VERDE" if not fallas else "DEFECTOS VIVOS"))
+                    ("RONDA 2 DEL REDMI · VERDE" if not fallas else "DEFECTOS VIVOS"))
         y -= 16
         c.setFillColorRGB(*INK)
         for p_ in cert.get("pasadas", []):

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# v17.9.12 · E2E real de la casa (360x800, DPR 480) — LA CERTIFICACIÓN DE
+# v17.9.13 · E2E real de la casa (360x800, DPR 480) — LA CERTIFICACIÓN DE
 # LOS 5 DEFECTOS DEL REDMI. El runner del emulador ejecuta su `script`
 # LÍNEA A LÍNEA con sh -c: esta_corrida vive en UN bash invocado por él.
 #
@@ -31,7 +31,7 @@ adb shell pm disable-user --user 0 com.google.android.as.oss >/dev/null 2>&1 || 
 sleep 2
 
 # ── 1 · SEMBRAR LA CASA: 4 favoritas + frase + bolsillo de 5 pases ─────
-# (sin PASE manual: el sello de la v17.9.12 nace de LA LEY AUTOMÁTICA —
+# (sin PASE manual: el sello de la v17.9.13 nace de LA LEY AUTOMÁTICA —
 #  PaseLaw — igual que en el Redmi).
 SEM_PKGS=""
 for p in com.android.settings com.android.camera2 com.android.calculator2 com.android.deskclock com.fuego.test.music; do
@@ -70,7 +70,7 @@ XML
 sembrar_casa "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN"
 echo "== SEMILLA =="; adb shell run-as com.fuego.launcher cat shared_prefs/FlutterSharedPreferences.xml || true
 
-# v17.9.12-r34 · LA CORONACIÓN DE LA VERDAD: tras la siembra (installs que
+# v17.9.13-r34 · LA CORONACIÓN DE LA VERDAD: tras la siembra (installs que
 # SÍ deben morir si fallan) el riel vivo pasa a set +e — r33 murió con exit
 # 124 en la sección 08 porque un `D=$(timeout … adb shell cat …)` hereda el
 # 124 del timeout bajo set -e y un hipo de adb mató la corrida entera a
@@ -79,7 +79,7 @@ echo "== SEMILLA =="; adb shell run-as com.fuego.launcher cat shared_prefs/Flutt
 # decide con la verdad medida, no con la salud del cristal.
 set +e
 
-# v17.9.12-r27 · EL MATADOR DEL ANR AJENO: la casa ya es la HOME del
+# v17.9.13-r27 · EL MATADOR DEL ANR AJENO: la casa ya es la HOME del
 # cristal — el launcher del sistema (Quickstep/Launcher3) sobra y es la
 # fuente del ANR que rebiene cada 5 s bajo SwiftShader (cada rebote cuelga
 # los dumps y la corrida entera). La casa manda: el ajeno, SIN VIDA.
@@ -92,7 +92,7 @@ if [ -n "$LANZ" ]; then
   echo "LANZADOR AJENO SIN VIDA: $LANZ"
 fi
 
-# v17.9.12-r22 · EL BOTÓN «CLOSE APP» POR SUS BOUNDS: el ANR ajeno de
+# v17.9.13-r22 · EL BOTÓN «CLOSE APP» POR SUS BOUNDS: el ANR ajeno de
 # Quickstep (el launcher del sistema que la casa sustituye) reviene cada
 # 5 s si se le da «Wait» — la cura es MATARLO (aerr_close) y seguir con la
 # casa. Sin Quickstep no hay ANR que vuelva.
@@ -110,7 +110,7 @@ toca_anr() {
     timeout 12 adb shell input tap 540 1386
   fi
 }
-revivir() {  # v17.9.12-r31 · EL GUARDIÁN DE LA CONEXIÓN: si el dispositivo
+revivir() {  # v17.9.13-r31 · EL GUARDIÁN DE LA CONEXIÓN: si el dispositivo
   # se fue (adb en «waiting for device» eterno mató r30 a las 6 h), se
   # revive ACOTADO: wait-for-device con tope · reinicio del server adb ·
   # reboot del emulador · espera de boot. Jamás un wait infinito.
@@ -168,19 +168,19 @@ revelar() {
   sleep 1
 }
 capturar() {
-  # v17.9.12-r19 · EL GUARDIÁN DEL SERVIDOR adb: si la conexión respira
+  # v17.9.13-r19 · EL GUARDIÁN DEL SERVIDOR adb: si la conexión respira
   # mal, el server renace antes de la captura; y el screencap reienta UNA
   # vez (los hipo de adb bajo SwiftShader no matan la certificación).
   adb get-state >/dev/null 2>&1 || { adb start-server >/dev/null 2>&1 || true; sleep 5; }
-  # v17.9.12-r30 · EL DUMP PRIMERO: la semántica manda y envejece (el velo
+  # v17.9.13-r30 · EL DUMP PRIMERO: la semántica manda y envejece (el velo
   # re-duerme, la barra vive 6 s) — el dump nace ANTES y el PNG después.
   revivir || true
   timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
   timeout -k 5 30 adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
-  # v17.9.12-r28 · EL DUMP COMPLETO: bajo la casa viva los dumps salen
+  # v17.9.13-r28 · EL DUMP COMPLETO: bajo la casa viva los dumps salen
   # PARCIALES (la llama invalida nodos) — si el árbol respira raquítico,
   # se dumpea OTRA vez y la última verdad manda.
-  # v17.9.12-r31 · EL CONTEO SANO: grep -c con 0 hallazgos sale con código
+  # v17.9.13-r31 · EL CONTEO SANO: grep -c con 0 hallazgos sale con código
   # 1 y «|| echo 0» devolvía DOS líneas (0\n0) — el [ ] moría con «integer
   # expected» y el salvavidas jamás corría. awk cuenta siempre UNA línea.
   NODOS=$(awk '{n+=gsub(/<node/,"")} END{print n+0}' "screenshots/$1.xml" 2>/dev/null) || true
@@ -192,7 +192,7 @@ capturar() {
   timeout 25 adb exec-out screencap -p > "screenshots/$1.png" || { sleep 3; timeout 25 adb exec-out screencap -p > "screenshots/$1.png"; }
   curar_anr
 }
-doble_toque() {  # v17.9.12-r24 · LOS DOS TOQUES EN PARALELO DESDE EL HOST:
+doble_toque() {  # v17.9.13-r24 · LOS DOS TOQUES EN PARALELO DESDE EL HOST:
   # el arranque de cada `input` en el emulador cuesta ~300 ms — dos `input
   # tap` seguidos distaban MÁS del doble-toque (300 ms) del detector y la
   # foto leía dos toques sueltos. Los cuatro motionevents parten del host
@@ -222,7 +222,7 @@ for t in 1 2 3 4; do
   timeout 20 adb shell uiautomator dump /sdcard/zoom.xml >/dev/null 2>&1 || true
   D=$(timeout -k 5 10 adb shell cat /sdcard/zoom.xml 2>/dev/null) || true
   if echo "$D" | grep -q "Zoom 2,5x"; then ZOOM_OK=1; break; fi
-  # v17.9.12-r24 · EL PULSO DEL INTENTO en el log (la verdad del desc para
+  # v17.9.13-r24 · EL PULSO DEL INTENTO en el log (la verdad del desc para
   # el siguiente ciclo, sin sakar la casa del cristal: jamás ATRÁS aquí).
   echo "ZOOM intento $t: $(echo "$D" | grep -o 'Zoom [0-9,]*x' | head -1)"
 done
@@ -240,7 +240,7 @@ if [ "$ZOOM_OK" = "1" ]; then
 fi
 
 # ── 03 · HOME REVELADA (arranque limpio + revelado: frase 2 líneas) ────
-# v17.9.12-r32 · LA CACERÍA DEL VELO: r31 lo midió — la revelación despierta
+# v17.9.13-r32 · LA CACERÍA DEL VELO: r31 lo midió — la revelación despierta
 # ~a la mitad de las veces bajo SwiftShader (la sección 05 la vio viva, la
 # 02 la durmió dos veces seguidas). Nada de capturar a ciegas: cada intento
 # revela, SONDEA y si las CUATRO + la frase larga respiran en el probe, el
@@ -252,7 +252,7 @@ for t in 1 2 3 4; do
   revelar
   timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null) || true
-  # v17.9.12-r33 · EL CONTEO DE OCURRENCIAS: el XML del dump llega en UNA
+  # v17.9.13-r33 · EL CONTEO DE OCURRENCIAS: el XML del dump llega en UNA
   # sola línea — contar LÍNEAS (grep -c · awk /pat/{n++}) siempre decía 1
   # y vetaba cacerías verdaderas. gsub cuenta lo que de verdad hay.
   FILAS=$(awk '{n+=gsub(/home-app-row/,"")} END{print n+0}' <<< "$D") || true
@@ -274,40 +274,35 @@ fi
 curar_anr
 
 # ── 04 · MENÚ CONTEXTUAL CON TEMPORIZADOR («DESINSTALAR» entero) ───────
-# v17.9.12-r29 · LA VENTANA MANDA: el velo re-duerme a los 5 s de cada
-# revelación — los sondeos lentos (12 s) retaban al velo ya dormido y el
-# menú jamás abría. La secuencia VIVE EN LA VENTANA: toque 1 revela la
-# zona, toque 2 (a 1,3 s, la fila ya despierta) retiene 1,2 s y AL SOLTAR
-# nace la barra; los dumps la cazan dentro de sus 6 s de vida.
+# v17.9.13 · EL MENÚ NACE CON EL DEDO AÚN APOYADO (el defecto ③ del Redmi):
+# la casa abre la barra a los 500 ms, sin esperar a que el dedo suelte. El
+# dump y el PNG se toman CON EL DEDO ABAJO — la verdad del gesto real.
 MENU_OK=0
 for t in 1 2 3; do
+  curar_anr
+  # revelar la zona (toque corto) y esperar a que las filas respiren
   timeout 12 adb shell input motionevent DOWN 540 1687
   sleep 0.8
   timeout 12 adb shell input motionevent UP 540 1687
-  sleep 0.5
+  sleep 0.6
+  # EL DEDO SE QUEDA APOYADO: a los 500 ms nace la barra contextual.
   timeout 12 adb shell input motionevent DOWN 540 1687
-  sleep 1.2
+  sleep 1.4
+  # la captura vive MIENTRAS EL DEDO RESPIRA: dump primero, PNG después
+  rm -f screenshots/04_home_menu_temporizador.xml
+  timeout 20 adb shell uiautomator dump /sdcard/04_home_menu_temporizador.xml >/dev/null 2>&1 || true
+  adb pull /sdcard/04_home_menu_temporizador.xml screenshots/04_home_menu_temporizador.xml >/dev/null 2>&1 || true
+  if grep -q "DESINSTALAR" screenshots/04_home_menu_temporizador.xml 2>/dev/null; then
+    timeout 25 adb exec-out screencap -p > screenshots/04_home_menu_temporizador.png || true
+    MENU_OK=1
+  fi
   timeout 12 adb shell input motionevent UP 540 1687
-  for d in 1 2 3 4; do
-    timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-    D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null) || true
-    if echo "$D" | grep -q "DESINSTALAR"; then
-      # v17.9.12-r30 · LA CAZA INMEDIATA: el probe YA ES el XML del menú
-      # (la barra vive 6 s — el capturar llegaba tarde); el PNG nace AHORA.
-      adb pull /sdcard/probe.xml screenshots/04_home_menu_temporizador.xml >/dev/null 2>&1 || true
-      timeout 25 adb exec-out screencap -p > screenshots/04_home_menu_temporizador.png || true
-      MENU_OK=1
-      break 2
-    fi
-    sleep 1
-  done
-  FILAS=$(echo "$D" | grep -c 'home-app-row' || true)
-  SELLO=$(echo "$D" | grep -c 'DESINSTALAR' || true)
-  echo "MENU intento $t: filas=$FILAS desinstalar=$SELLO"
-  echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; }
+  if [ "$MENU_OK" = "1" ]; then break; fi
+  echo "MENU intento $t (dedo abajo): $(grep -c DESINSTALAR screenshots/04_home_menu_temporizador.xml 2>/dev/null || true)"
   sleep 2
 done
 if [ "${MENU_OK:-0}" = "0" ]; then
+  # respaldo: la barra sigue viva tras soltar (su temporizador de 6 s)
   capturar 04_home_menu_temporizador
 fi
 
@@ -342,7 +337,7 @@ adb pull /sdcard/orden_reinicio.xml screenshots/orden_reinicio.xml >/dev/null 2>
 # ── 06 · CAJÓN CON SELLOS PASE DE VERDAD (el defecto ④) ────────────────
 timeout 12 adb shell input touchscreen swipe 900 1200 150 1200 300
 sleep 3
-# v17.9.12-r21 · UN SOLO RIEL CHICO: el clúster «Prueba» vive justo bajo
+# v17.9.13-r21 · UN SOLO RIEL CHICO: el clúster «Prueba» vive justo bajo
 # el plegue (Ajedrez asomaba a 696dp con la fila cortada); 233dp de riel
 # lo centra entero con su sello. El sondeo reienta CHICO (jamás el salto
 # de r20 que dejó el clúster tres pantallas arriba).
@@ -407,7 +402,7 @@ sleep 2
 adb shell dumpsys gfxinfo com.fuego.launcher > screenshots/gfxinfo.txt
 
 # ── 10 · monkey 250 + guardián de crashes ───────────────────────
-# v17.9.12-r31 · EL MONKEY DOMADO: --ignore-* para que no aborte, sin
+# v17.9.13-r31 · EL MONKEY DOMADO: --ignore-* para que no aborte, sin
 # teclas de sistema (pct-syskeys 0 — la fuente del suicide del emulador
 # bajo SwiftShader) y CON timeout -k (el TERM que adb ignora en su espera
 # jamás mató el proceso y r30 colgó 5,5 h en «waiting for device»).
@@ -418,7 +413,7 @@ sh -c 'if grep -q "Process: com.fuego.launcher" screenshots/crashes_logcat.txt; 
 [ -s screenshots/crashes_logcat.txt ] || echo "(logcat sin entradas AndroidRuntime — guardian limpio)" > screenshots/crashes_logcat.txt
 
 # ── 11 · LA CERTIFICACIÓN DE LOS 8 (Python: geometría y sellos) ────────
-# v17.9.12-r34 · EL ÚNICO JUEZ: con el riel en set +e ningún hipo adb
+# v17.9.13-r34 · EL ÚNICO JUEZ: con el riel en set +e ningún hipo adb
 # decide el verde/rojo — la certificación manda y su exit es el exit del
 # riel entero (0 = los ocho verdes · 1 = la lista de defectos).
 python3 "$GITHUB_WORKSPACE/tools/ci/certificar_8.py" screenshots

@@ -14,6 +14,7 @@ REFS = {
     "02_home_revelada": ("02 · HOME · REVELADA", "web85 · revelado"),
     "04_home_menu_temporizador": ("04 · MENÚ · TEMPORIZADOR", "web85 · menú"),
     "06_cajon_sello_pase": ("06 · CAJÓN · SELLO PASE", "web85 · cajón"),
+    "07_hoja_pases_abierta": ("07 · HOJA DE PASES · NATIVA", "web85 · hoja de pases"),
     "08_cajon_buscador_riel": ("08 · CAJÓN · BUSCADOR + RIEL", "web85 · buscador"),
 }
 
@@ -39,6 +40,7 @@ def main(src, refs):
             "02_home_revelada": "revelado",
             "04_home_menu_temporizador": "menu",
             "06_cajon_sello_pase": "cajon",
+            "07_hoja_pases_abierta": "hoja_pases",
             "08_cajon_buscador_riel": "cajon_busqueda",
         }[name] + ".png")
         if not os.path.exists(native):

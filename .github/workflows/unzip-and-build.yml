@@ -1,4 +1,4 @@
-name: CI Industrial Android · v17.9.12 · Los cinco defectos curados + Emulador KVM
+name: CI Industrial Android · v17.9.13 · Ronda 2 del Redmi + Emulador KVM
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
 jobs:
   verify-and-build:
     runs-on: ubuntu-latest
-    # v17.9.12-r31 · EL MURO DE 60 MIN: r30 colgó 5,5 h en «waiting for
+    # v17.9.13-r31 · EL MURO DE 60 MIN: r30 colgó 5,5 h en «waiting for
     # device» (adb ignora el TERM de timeout) y el muro de GitHub (6 h)
     # cobró la corrida entera. Aquí el fallo llega rápido y con su log.
     timeout-minutes: 60
@@ -90,7 +90,7 @@ jobs:
 
       - name: 5b. Compose Compiler Reports (0 unstable UI · 0 backwards · 100% filas skippable)
         run: |
-          # v17.9.12-r15 · SIN cd: APP_DIR es relativo a GITHUB_WORKSPACE y el
+          # v17.9.13-r15 · SIN cd: APP_DIR es relativo a GITHUB_WORKSPACE y el
           # find debe partir de la RAÍZ (en modo ZIP, cd $APP_DIR rompía el find).
           REPORTS=$(find "$APP_DIR" -type d -name compose_reports | head -n 1)
           [ -n "$REPORTS" ] || { echo "FALLO: composeCompiler no generó informes"; find "$APP_DIR" -type d -name "*compose*" | head; exit 1; }
@@ -114,7 +114,7 @@ jobs:
           fi
           SRC_APK="build/app/outputs/flutter-apk/app-$VARIANT.apk"
           test -f "$SRC_APK" || { echo "No existe $SRC_APK"; exit 1; }
-          ARM_APK="$GITHUB_WORKSPACE/Dopamine-Detox-Phone-v17.9.12-arm64-$VARIANT.apk"
+          ARM_APK="$GITHUB_WORKSPACE/Dopamine-Detox-Phone-v17.9.13-arm64-$VARIANT.apk"
           cp "$SRC_APK" "$ARM_APK"
           echo "ARM_APK=$ARM_APK" >> $GITHUB_ENV
           echo "APK_VARIANT=$VARIANT" >> $GITHUB_ENV
@@ -136,7 +136,7 @@ jobs:
           [ "$PESO_MB" -le 120 ] || echo "AVISO: el entregable pesa ${PESO_MB} MB (revisar R8/strip)"
           echo "== BADGING =="
           "$AAPT2" dump badging "$APK" | tee "$GITHUB_WORKSPACE/informes-apk/aapt2-badging.txt" | grep -E '^package:|^sdkVersion:|^targetSdkVersion:|^native-code:'
-          grep -q "^package: name='com.fuego.launcher' versionCode='1709012' versionName='17.9.12'" "$GITHUB_WORKSPACE/informes-apk/aapt2-badging.txt" || { echo "FALLO: identidad inesperada (se esperaba 17.9.12/1709012)"; exit 1; }
+          grep -q "^package: name='com.fuego.launcher' versionCode='1709013' versionName='17.9.13'" "$GITHUB_WORKSPACE/informes-apk/aapt2-badging.txt" || { echo "FALLO: identidad inesperada (se esperaba 17.9.13/1709013)"; exit 1; }
           grep -q "^native-code: 'arm64-v8a'" "$GITHUB_WORKSPACE/informes-apk/aapt2-badging.txt" || { echo "FALLO: el entregable no es arm64-v8a exclusivo"; exit 1; }
           echo "== FIRMA (apksigner verify) =="
           "$APKSIGNER" verify --print-certs --verbose "$APK" | tee "$GITHUB_WORKSPACE/informes-apk/apksigner-verify.txt" | sed -n '1,14p'
@@ -155,8 +155,8 @@ jobs:
           DUPES=$(echo "$AUTHS" | tr ';' '\n' | sort | uniq -d)
           [ -z "$DUPES" ] || { echo "CONFLICTO REAL DETECTADO — authorities duplicadas: $DUPES"; exit 1; }
           cat > "$GITHUB_WORKSPACE/informes-apk/validacion-resumen.txt" <<RESUMEN
-          VALIDACIÓN FORENSE v17.9.12 — TODO PASS
-          - Identidad: com.fuego.launcher · versionName 17.9.12 · versionCode 1709012
+          VALIDACIÓN FORENSE v17.9.13 — TODO PASS
+          - Identidad: com.fuego.launcher · versionName 17.9.13 · versionCode 1709013
           - ABI exclusiva: arm64-v8a · variante: $APK_VARIANT · peso: ${PESO_MB} MB
           - Firma: esquema v2 verificado con la llave FIJA (keys/fuego-debug.keystore)
           - Baseline Profile: baseline.prof presente (ART precompila las rutas críticas)
@@ -173,9 +173,9 @@ jobs:
           flutter build apk --debug --target-platform android-x64 \
             -Pfuego.abi=x86_64 -Pfuego.liberarDisco=1 \
             --android-skip-build-dependency-validation
-          # v17.9.12-r16 · EL APK_PATH ABSOLUTO: el cwd ya vive en $APP_DIR —
+          # v17.9.13-r16 · EL APK_PATH ABSOLUTO: el cwd ya vive en $APP_DIR —
           # la ruta relativa $APP_DIR/build/… se buscaba dentro de sí misma
-          # (en modo ZIP, APP_DIR = src/DOPAMINE-DETOX-PHONE-v17.9.12).
+          # (en modo ZIP, APP_DIR = src/DOPAMINE-DETOX-PHONE-v17.9.13).
           APK_PATH="$GITHUB_WORKSPACE/$APP_DIR/build/app/outputs/flutter-apk/app-debug.apk"
           test -f "$APK_PATH" || { echo "No existe $APK_PATH"; exit 1; }
           echo "APK_PATH=$APK_PATH" >> $GITHUB_ENV
@@ -185,7 +185,7 @@ jobs:
       - name: 6d. Liberar disco para el emulador (los builds R8 llenan el runner)
         run: |
           set -e
-          E2E_APK="$GITHUB_WORKSPACE/Dopamine-Detox-Phone-v17.9.12-x86_64-e2e.apk"
+          E2E_APK="$GITHUB_WORKSPACE/Dopamine-Detox-Phone-v17.9.13-x86_64-e2e.apk"
           cp "$APK_PATH" "$E2E_APK"
           echo "APK_PATH=$E2E_APK" >> $GITHUB_ENV
           mkdir -p "$GITHUB_WORKSPACE/informes-apk/compose-reports"
@@ -261,7 +261,7 @@ jobs:
           print('ORDEN antes   :', a)
           print('ORDEN después :', d, '(en pleno drag: la fila flotante no lleva testTag)')
           print('ORDEN reinicio:', r)
-          # v17.9.12-r35 · LA VERDAD PERSISTIDA: el reorden real se mide tras
+          # v17.9.13-r35 · LA VERDAD PERSISTIDA: el reorden real se mide tras
           # force-stop (r) — r34 lo demostró: Settings saltó del hueco 1 al 4
           # (soltado al fondo del contenedor, el coerceIn del defecto ③). El
           # dump en pleno drag (d) es informativo: la fila flotante vive fuera
@@ -302,7 +302,7 @@ jobs:
 
       - name: 8c. PARIDAD DOM — la casa nativa contra el DOM web85 medido (Playwright @360×800)
         run: |
-          # v17.9.12-r35 · LA CAPTURA ES LA REVELADA (02): el orden_antes vive
+          # v17.9.13-r35 · LA CAPTURA ES LA REVELADA (02): el orden_antes vive
           # EN PLENO DRAG (el dedo abajo mueve el contador) y el reposo (01)
           # no tiene las CUATRO filas. La caza del velo (02) es el dump con
           # filas + cabecera en la verdad que el DOM mide.
@@ -334,13 +334,13 @@ jobs:
           json.dump(s, open('screenshots/resumen.json', 'w'), indent=2)
           PY
           python3 "$GITHUB_WORKSPACE/tools/ci/informe_visual.py" \
-            screenshots "$GITHUB_WORKSPACE/informe-visual-v17.9.12.pdf" screenshots/resumen.json
-          ls -la "$GITHUB_WORKSPACE/informe-visual-v17.9.12.pdf"
+            screenshots "$GITHUB_WORKSPACE/informe-visual-v17.9.13.pdf" screenshots/resumen.json
+          ls -la "$GITHUB_WORKSPACE/informe-visual-v17.9.13.pdf"
 
       - name: 8e. ZIP ligero de evidencia + ZIP del código fuente
         run: |
-          (cd screenshots && zip -q "$GITHUB_WORKSPACE/evidencia-visual-v17.9.12.zip" *.png *.xml *.txt *.json) || true
-          git -C "$GITHUB_WORKSPACE" archive --format=zip -o "$GITHUB_WORKSPACE/DOPAMINE-DETOX-PHONE-v17.9.12-src.zip" HEAD
+          (cd screenshots && zip -q "$GITHUB_WORKSPACE/evidencia-visual-v17.9.13.zip" *.png *.xml *.txt *.json) || true
+          git -C "$GITHUB_WORKSPACE" archive --format=zip -o "$GITHUB_WORKSPACE/DOPAMINE-DETOX-PHONE-v17.9.13-src.zip" HEAD
           ls -la "$GITHUB_WORKSPACE"/*.zip
 
       - name: "9. Publicar evidencia como Artifact (best-effort — la cuota manda)"
@@ -348,7 +348,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: evidencia-ci-android-v17.9.12
+          name: evidencia-ci-android-v17.9.13
           path: |
             ${{ env.ARM_APK }}
             screenshots/
@@ -356,55 +356,65 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-      - name: 9b. RELEASE v17.9.11 · APK arm64 + PDF + evidencia + fuente
+      - name: 9b. RELEASE v17.9.13 · APK arm64 + PDF + evidencia + fuente
         if: always()
         run: |
-          TAG="v17.9.12"
-          cat > /tmp/notas-v17.9.12.md <<'NOTAS'
-          ## FUEGO · Dopamine Detox Phone v17.9.12 — LOS CINCO DEFECTOS DEL REDMI, CURADOS
+          TAG="v17.9.13"
+          cat > /tmp/notas-v17.9.13.md <<'NOTAS'
+          ## FUEGO · Dopamine Detox Phone v17.9.13 — LOS CINCO DEFECTOS DEL REDMI, CURADOS (ronda 2)
 
-          **DEFECTO ① · La divisoria respira:** la fecha y el 45/100 viven en sus CAJAS EXACTAS del DOM
-          (fecha 124,83..141,75 · número 111,53..142,67) — aire de 7,34dp y 6,42dp sobre la línea de
-          149,09, medida con Playwright. La métrica viva de fuente (cajaExactaPx) jamás vuelve a
-          empujar la cabecera contra la divisoria.
+          **DEFECTO ① · EL RELOJ ARRIBA, SIN PISAR LA FECHA:** la casa viste el Roboto clásico de
+          Android (hhea 1900/−500, la MISMA caja del Chromium web85) en sus cuatro pesos — en un
+          Redmi, `SansSerif` resolvía a Mi Sans (caja 1,32em) y la tinta del reloj caía 9dp hasta
+          pisar la fecha. Además la caja de línea del CSS (Center + Trim.None) centra la fuente en
+          el line-height de 0,97em: la tinta nace 9dp arriba, exacta. Verificado en el banco y en el
+          CI: `clockBounds.bottom <= dateBounds.top − 4dp` (la casa da 7,33dp) y el aire del DOM
+          sobre la divisoria (7,34 / 6,42dp) intacto.
 
-          **DEFECTO ② · El zoom GPU de la foto ancla:** pinch continuo 1..4× con pan sujeto a la caja
-          (la imagen jamás sale del marco 1:1), doble toque con spring al 2,5× anclado al punto
-          tocado y vuelta al 1,0×. Todo en `graphicsLayer` — cero recomposición. A 1,0× el gesto no
-          se consume: el toque, el long-press y el swipe del cajón respiran intactos.
+          **DEFECTO ② · LOS ICONOS DE LA HOME SON LOS DEL CAJÓN:** `AppRow` viste la ley r80
+          VERBATIM — `FuegoGlyphLaw.catFor(etiqueta, paquete)` y el MISMO ImageVector que
+          `DrawerRow`. Antes la casa usaba una fundición propia por etiqueta y el Redmi veía
+          cuatro iconos distintos. La semántica de ambos iconos declara `glifo-r80:<mundo>` y el
+          banco los compara.
 
-          **DEFECTO ③ · Arrastre sujeto + DESINSTALAR entero:** `dragOffsetLimitado` pinza la caja
-          flotante al contenedor físico [fila 1..fila 4] con háptica TextHandleMove y persistencia;
-          el chip de 55dp ya no recorta «DESINSTALAR» (overflow visible, como el CSS del original).
+          **DEFECTO ③ · EL MENÚ NACE CON EL DEDO APOYADO Y MUERE AL ARRASTRAR:** el primer await
+          del gesto vive bajo `withTimeoutOrNull(500)` — un dedo quieto no genera motion events y
+          la barra contextual nace igual a los 500ms (sin esperar a soltar), con su temporizador
+          de 6s. Al arrastrar, la barra se oculta, la fila vuelve a su sitio y viaja bajo el dedo
+          con `coerceIn` [1..4], háptica TextHandleMove y persistencia. El E2E captura 04 CON EL
+          DEDO ABAJO y el 05 exige que la barra muera.
 
-          **DEFECTO ④ · La ley del sello PASE (PaseLaw):** juegos (CATEGORY_GAME + curada r80),
-          redes sociales, tiendas/compras, vídeo y navegadores (curados + el navegador por defecto)
-          llevan su PASE AUTOMÁTICO; música/audio (CATEGORY_AUDIO + mundo music), Telegram/Gmail
-          (protectedApps v15.9.1) y Reddit quedan SIN sello; lo manual de FireState manda.
-          CI: cinco APKs de prueba sembrados (game/social/tienda/telegram/music) y la captura 06
-          lo certifica fila a fila.
+          **DEFECTO ④ · LA FRASE ANCLA COMPLETA EN 2 LÍNEAS:** el hueco de 68,41dp deja 50,08 para
+          dos líneas de 25,06 = 50,12 — Compose veía que NO cabían y las cortaba a UNA con «…». La
+          casa mide la frase con `TextMeasurer` y, si no cabe entera en 2 líneas, baja la talla
+          (piso 9sp) hasta que las DOS respiran completas; el Text mide sin tope
+          (`wrapContentHeight(unbounded)`) y la caja del hueco sigue midiendo 68,41. Frase corta:
+          1 línea centrada. `lineCount == 2` y `hasVisualOverflow == false` verificados por
+          `TextLayoutResult` en el banco y en el dump del CI.
 
-          **DEFECTO ⑤ · LA HOJA DE PASES NUEVA NATIVA:** tocar una fila con sello abre la hoja del
-          web85 v17.7.2 reconstruida 1:1 en Compose (tokens circulares de oro + «EL PASE» + dosis
-          2/5/10/15 con su coste de fuego + TU MEDIDA con «PRÓXIMAMENTE» + frase + CANCELAR). Las
-          dosis conceden pase REAL (ConcesionTranquila: bolsillo honesto, alarmas, contabilidad
-          diferida). Jamás la hoja vieja del motor ni el peaje ni una pantalla vacía.
+          **DEFECTO ⑤ · LA HOJA DE PASES, PÍXEL A PÍXEL DEL WEB85:** reconstruida de nuevo sobre
+          el DOM medido con Playwright (passes_boxes.json + r85.css + r103.css): PASES Roboto 600 +
+          · 5 AL DÍA JBM + 5 tokens de 25,6 con su radial de oro, brillo y resuello; EL PASE
+          Roboto 400 12,5 ls 3,5; las 4 dosis de 60,6 con la llama REAL de flama.js al nivel
+          (fuego − coste)/100 y el coste JBM; la fila del oro TU MEDIDA con la medalla SVG exacta,
+          el aliento radial y la píldora PRÓXIMAMENTE con su brillo que barre; la frase espejo y
+          CANCELAR. Cada caja cae en el DOM (±3dp) y la certificación de los 8 lo exige.
 
           **CI:** la certificación de los 8 (`certificar_8.py`) exige la verdad captura a captura —
-          geometría del DOM, zoom en semántica, drag dentro del contenedor, sellos por fila y la
-          hoja nueva completa — antes de firmar el informe PDF.
+          reloj/fecha, frase de 2 líneas, iconos, menú con el dedo abajo, drag con la barra
+          muerta, sellos por fila y la hoja completa en su geometría — antes de firmar el PDF.
 
-          **Entrega:** APK arm64-v8a optimizado (firma fija `keys/fuego-debug.keystore`, versionCode 1709012), PDF visual con las capturas a página completa, evidencia ligera y ZIP del fuente.
+          **Entrega:** APK arm64-v8a optimizado (firma fija `keys/fuego-debug.keystore`, versionCode 1709013), PDF visual con las capturas a página completa y la comparación lado a lado (nativa vs WebView) de la Home, el Cajón y la Hoja de Pases, evidencia ligera y ZIP del fuente.
           NOTAS
-          echo '```' >> /tmp/notas-v17.9.12.md
-          cat informes-apk/validacion-resumen.txt >> /tmp/notas-v17.9.12.md 2>/dev/null || echo "(informes no generados)" >> /tmp/notas-v17.9.12.md
-          echo '```' >> /tmp/notas-v17.9.12.md
-          echo '```' >> /tmp/notas-v17.9.12.md
-          cat screenshots/dom-paridad.json >> /tmp/notas-v17.9.12.md 2>/dev/null || true
-          echo '```' >> /tmp/notas-v17.9.12.md
+          echo '```' >> /tmp/notas-v17.9.13.md
+          cat informes-apk/validacion-resumen.txt >> /tmp/notas-v17.9.13.md 2>/dev/null || echo "(informes no generados)" >> /tmp/notas-v17.9.13.md
+          echo '```' >> /tmp/notas-v17.9.13.md
+          echo '```' >> /tmp/notas-v17.9.13.md
+          cat screenshots/dom-paridad.json >> /tmp/notas-v17.9.13.md 2>/dev/null || true
+          echo '```' >> /tmp/notas-v17.9.13.md
           gh release create "$TAG" \
-            --title "FUEGO · v17.9.12 · Los cinco defectos curados + Hoja de Pases nueva" \
-            --notes-file /tmp/notas-v17.9.12.md \
+            --title "FUEGO · v17.9.13 · Ronda 2 del Redmi + Hoja de Pases 1:1" \
+            --notes-file /tmp/notas-v17.9.13.md \
             || gh release view "$TAG" || true
           # ── EL APK ES LA ENTREGA CRÍTICA: sube solo y se verifica ──
           if [ -n "$ARM_APK" ] && [ -f "$ARM_APK" ]; then
@@ -421,9 +431,9 @@ jobs:
             echo "FALLO: no hay APK arm64 para publicar (el build falló)"; exit 1
           fi
           # ── Evidencia (best-effort: el APK ya está a salvo) ──
-          for f in "$GITHUB_WORKSPACE/informe-visual-v17.9.12.pdf" \
-                   "$GITHUB_WORKSPACE/evidencia-visual-v17.9.12.zip" \
-                   "$GITHUB_WORKSPACE/DOPAMINE-DETOX-PHONE-v17.9.12-src.zip"; do
+          for f in "$GITHUB_WORKSPACE/informe-visual-v17.9.13.pdf" \
+                   "$GITHUB_WORKSPACE/evidencia-visual-v17.9.13.zip" \
+                   "$GITHUB_WORKSPACE/DOPAMINE-DETOX-PHONE-v17.9.13-src.zip"; do
             [ -f "$f" ] || { echo "Sin evidencia: $(basename "$f")"; continue; }
             for intento in 1 2 3; do
               gh release upload "$TAG" "$f" --clobber && break

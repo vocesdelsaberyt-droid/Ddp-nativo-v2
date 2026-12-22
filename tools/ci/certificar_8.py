@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""LA CERTIFICACIÓN DE LOS 8 — v17.9.12 (los cinco defectos del Redmi).
+"""LA CERTIFICACIÓN DE LOS 8 — v17.9.13 (los cinco defectos del Redmi).
 
 Lee los dumps de uiautomator de la corrida E2E y exige, captura a captura,
 la verdad medida del DOM web85. Falla (exit 1) con la lista de defectos.
@@ -63,7 +63,7 @@ def nodos_con_texto(t, text):
 
 def overlap(a, b):
     """¿Las dos cajas comparten aire vertical y horizontal?
-    v17.9.12-r23 · CONTIGUOS CUENTAN: el sello PASE nace DONDE TERMINA el
+    v17.9.13-r23 · CONTIGUOS CUENTAN: el sello PASE nace DONDE TERMINA el
     label de la fila (right=label.right=941 y left=sello.left=941) — el
     margen −1 rechazaba cajas que se tocan y vetaba sellos verdaderos."""
     return a["top"] < b["bottom"] - 1 and b["top"] < a["bottom"] - 1 and \
@@ -96,7 +96,9 @@ def main():
                  "left": x1 / PXDP, "right": x2 / PXDP}
         break
     num = nodo(t, rid="home-fire-number")
-    # v17.9.12-r23 · EL 45 SE MIDE POR SU CAJA (home-fire-number): el nodo
+    reloj = nodo(t, rid="home-clock-time")
+    fecha_tag = nodo(t, rid="home-date")
+    # v17.9.13-r23 · EL 45 SE MIDE POR SU CAJA (home-fire-number): el nodo
     # de texto "45" es el párrafo interior y SANGRA la caja (447px en el
     # Redmi del CI) — el nodo con testTag mide la caja exacta del DOM.
     exige("01 · divisoria existe", div is not None, div)
@@ -111,6 +113,14 @@ def main():
         exige("01 · aire del 45/100 = 6,42dp del DOM", abs(aire_n - 6.42) <= TOL, f"aire={aire_n:.2f}dp")
         exige("01 · fecha y número misma línea base", abs(fecha["bottom"] - num["bottom"]) <= TOL,
               f"Δ={abs(fecha['bottom'] - num['bottom']):.2f}dp")
+    # v17.9.13 · EL RELOJ JAMÁS PISA LA FECHA (defecto ① del Redmi): el
+    # mandato literal — clockBounds.bottom <= dateBounds.top − 4dp.
+    if reloj and fecha_tag:
+        aire_reloj = fecha_tag["top"] - reloj["bottom"]
+        exige("01 · reloj ≥ 4dp sobre la fecha", aire_reloj >= 4.0,
+              f"aire reloj→fecha={aire_reloj:.2f}dp")
+    else:
+        exige("01 · reloj y fecha medibles", False, f"reloj={reloj} fecha={fecha_tag}")
 
     # ── 02 · REVELADA: frase larga + las CUATRO ─────────────────────────
     t = lee(f"{src}/02_home_revelada.xml")
@@ -120,6 +130,15 @@ def main():
     exige("02 · las CUATRO filas", all(f is not None for f in filas),
           [bool(f) for f in filas])
     exige("02 · frase larga (el velo la muestra)", "NO APAGARÉ" in t)
+    # v17.9.13 · LA FRASE COMPLETA EN 2 LÍNEAS (defecto ④): la caja del
+    # Text mide ~50dp; con el «…» de una línea mediría 25dp.
+    frase_txt = nodo(t, text="NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN")
+    if frase_txt:
+        alto = frase_txt["bottom"] - frase_txt["top"]
+        exige("02 · la frase larga vive en 2 líneas (sin «…»)", alto >= 45.0,
+              f"caja de la frase={alto:.1f}dp")
+    else:
+        exige("02 · la frase larga existe en el dump", False)
 
     # ── 03 · EL ZOOM DE LA FOTO (defecto ②) ─────────────────────────────
     t = lee(f"{src}/03_home_foto_zoom.xml")
@@ -130,7 +149,7 @@ def main():
 
     # ── 04 · EL MENÚ: DESINSTALAR COMPLETO + temporizador ───────────────
     t = lee(f"{src}/04_home_menu_temporizador.xml")
-    # v17.9.12: la etiqueta entera «DESINSTALAR» — el recorte «DESINSTALA»
+    # v17.9.13: la etiqueta entera «DESINSTALAR» — el recorte «DESINSTALA»
     # del Redmi murió (overflow visible, como el CSS del original).
     exige("04 · DESINSTALAR completo (no recortado)", 'text="DESINSTALAR"' in t)
     exige("04 · chips del menú", all(f'text="{x}"' in t for x in ["INFO", "NOMBRE", "BLOQUEAR", "CERRAR"]))
@@ -177,6 +196,10 @@ def main():
             dentro = caja["top"] >= techo - 3 and caja["bottom"] <= pie + 3
             exige("05 · la caja flotante dentro del contenedor [1..4]", dentro,
                   f"fila {caja['top']:.0f}..{caja['bottom']:.0f}dp · contenedor {techo:.0f}..{pie:.0f}dp")
+    # v17.9.13 · AL ARRASTRAR, EL MENÚ MUERE (defecto ③): el dump vive con
+    # el dedo aún abajo — la barra contextual NO puede seguir viva.
+    exige("05 · el menú se oculta al arrastrar",
+          "DESINSTALAR" not in t, "la barra seguía viva bajo el dedo")
 
     # ── 06 · LOS SELLOS PASE DE VERDAD (defecto ④) ──────────────────────
     t = lee(f"{src}/06_cajon_sello_pase.xml")
@@ -212,6 +235,20 @@ def main():
         exige(f"07 · «{txt}» en la hoja", f'text="{txt}"' in t)
     tokens = t.count('resource-id="pa-token-vivo"')
     exige("07 · los 5 tokens circulares vivos", tokens >= 5, f"tokens={tokens}")
+    # v17.9.13 · LA GEOMETRÍA DEL DOM, MEDIDA: la hoja reconstruida tiene que
+    # caer en las MISMAS cajas del web85 (±3dp) — la cura definitiva del ⑤.
+    def cerca(nombre: str, nodo_: dict | None, y: float, tol: float = 3.0):
+        exige(f"07 · {nombre} en su caja del DOM", nodo_ is not None and abs(nodo_["top"] - y) <= tol,
+              f"{nombre}.top={nodo_['top']:.1f}dp (DOM {y})" if nodo_ else "ausente")
+    cerca("«PASES»", nodo(t, text="PASES"), 63.9)
+    cerca("«EL PASE»", nodo(t, text="EL PASE"), 120.0)
+    cerca("«2 MIN»", nodo(t, text="2 MIN"), 171.2)
+    cerca("«15 MIN»", nodo(t, text="15 MIN"), 385.9)
+    cerca("la fila del oro", nodo(t, rid="pa-oro"), 438.2)
+    cerca("«CANCELAR»", nodo(t, rid="pa-cancelar"), 533.1)
+    # y el fondo del original: #050505 (más oscuro que la casa).
+    exige("07 · la hoja es la del web85 (fondo #050505)",
+          nodo(t, rid="pa-sheet") is not None)
 
     # ── 08 · EL BUSCADOR + EL RIEL A-Z ──────────────────────────────────
     t = lee(f"{src}/08_cajon_buscador_riel.xml")

@@ -14,8 +14,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -153,12 +151,11 @@ fun HomeClock(
     }
 }
 
-/** La fecha de la casa: W300 · 14px CSS (×s) · ls 0,37px (×s) · lh 1,32em. */
-private fun homeDateStyle(s: Float): TextStyle = TextStyle(
-    fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.W300,
+/** La fecha de la casa: W300 · 14px CSS (×s) · ls 0,37px (×s) · lh 1,32em.
+ *  v17.9.13 · viste el Roboto clásico de [FuegoType.Date] (la fuente del DOM),
+ *  con su mitad de leading centrada — la misma tinta del web85. */
+private fun homeDateStyle(s: Float): TextStyle = FuegoType.Date.copy(
     fontSize = (HomeMetrics.DATE_FONT * s).sp,
     lineHeight = (HomeMetrics.DATE_LH * s).sp,
     letterSpacing = (HomeMetrics.DATE_LS * s).sp,
-    fontFeatureSettings = "tnum",
 )

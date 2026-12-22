@@ -608,12 +608,45 @@ private fun AppZone(
                                 dragOffsetY = 0f
                                 var dragStarted = false
                                 var longPressed = false
+                                // v17.9.13 · EL MENÚ NACE CON EL DEDO AÚN APOYADO:
+                                // la casa abre la barra a los 500 ms (el long-press
+                                // del WebView original) y NO espera a que el dedo
+                                // suelte para mostrarla. Un dedo quieto NO genera
+                                // motion events: el primer await vive bajo
+                                // withTimeoutOrNull(500) — si el tiempo pasa sin
+                                // eventos, la barra nace igual. Si el dedo
+                                // arranca, la barra se oculta y la fila viaja sola.
+                                var menuAbierto = false
+                                var esperando = true
                                 var lastY = down.position.y
                                 val downTime = down.uptimeMillis
                                 val originIndex = index
 
                                 while (true) {
-                                    val event = awaitPointerEvent()
+                                    // EL RELOJ DEL LONG-PRESS: el primer await
+                                    // caduca a los 500 ms; después, el gesto
+                                    // respira sin reloj hasta que el dedo suelte.
+                                    val event = if (esperando) {
+                                        kotlinx.coroutines.withTimeoutOrNull(500L) {
+                                            awaitPointerEvent()
+                                        }
+                                    } else {
+                                        awaitPointerEvent()
+                                    }
+                                    if (event == null) {
+                                        // 500 ms sin un solo evento: la barra nace.
+                                        if (!app.ghost && !longPressed) {
+                                            longPressed = true
+                                            menuAbierto = true
+                                            view.performHapticFeedback(
+                                                HapticFeedbackConstants.LONG_PRESS,
+                                            )
+                                            onOpenMenu(app)
+                                        }
+                                        esperando = false
+                                        continue
+                                    }
+                                    esperando = false
                                     val change = event.changes.firstOrNull { it.id == down.id }
                                         ?: break
                                     if (change.changedToUp()) {
@@ -625,7 +658,10 @@ private fun AppZone(
                                             dragIndex = -1
                                             dragOffsetY = 0f
                                         } else if (longPressed || longAtUp) {
-                                            if (!app.ghost) {
+                                            // El menú ya nació a los 500 ms; si el
+                                            // reloj no llegó a ver la retención
+                                            // (un hipo de eventos), nace al soltar.
+                                            if (!menuAbierto && !app.ghost) {
                                                 view.performHapticFeedback(
                                                     HapticFeedbackConstants.LONG_PRESS,
                                                 )
@@ -644,6 +680,14 @@ private fun AppZone(
                                         view.performHapticFeedback(
                                             HapticFeedbackConstants.LONG_PRESS,
                                         )
+                                        // v17.9.13 · EL MENÚ VIVE MIENTRAS EL DEDO
+                                        // RESPIRA: la barra nace YA (con su
+                                        // temporizador de 6 s) y las filas bajan a
+                                        // su aire — el gesto sigue vivo.
+                                        if (!app.ghost && !menuAbierto) {
+                                            menuAbierto = true
+                                            onOpenMenu(app)
+                                        }
                                     }
                                     val dy = change.position.y - down.position.y
                                     if (!dragStarted && longPressed && !app.ghost &&
@@ -651,6 +695,15 @@ private fun AppZone(
                                     ) {
                                         dragStarted = true
                                         dragIndex = originIndex
+                                        // v17.9.13 · AL ARRASTRAR, EL MENÚ SE OCULTA
+                                        // (la ley del original: la fila viaja sola,
+                                        // la barra contextual muere). La fila vuelve
+                                        // a su sitio: el offset crudo del dedo la
+                                        // clava bajo el dedo en el mismo frame.
+                                        if (menuAbierto) {
+                                            menuAbierto = false
+                                            onCloseActions()
+                                        }
                                         // v17.9.12 · EL PRIMER PASO YA NACE SUJETO
                                         // a los límites del contenedor (defecto ③).
                                         dragOffsetY = dragOffsetLimitado(

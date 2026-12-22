@@ -12,12 +12,23 @@ import androidx.compose.ui.unit.sp
 import com.fuego.launcher.R
 
 /**
- * .home-wrap.font-sistema: la voz por defecto de la casa real —
- * Roboto, system-ui (la familia del DOM del canon web85). La escala del
- * home la viste nativa con FontFamily.SansSerif; Sora y Rajdhani siguen
- * cargadas para las pieles alternativas del Director (Ajustes · Visual).
+ * v17.9.13 · LA FUENTE DEL DOM, VERBATIM: la casa web85 viste
+ * `Roboto, system-ui, ...` — Roboto PRIMERO. En un Redmi, `SansSerif`
+ * resuelve a Mi Sans (caja 1,32em) y el reloj desbordaba su caja hasta
+ * pisar la fecha (el defecto ① del Redmi). Hoy la casa carga el Roboto
+ * clásico de Android (hhea 1900/−500, la MISMA caja del Chromium web85)
+ * en sus cuatro pesos: la tinta del reloj, la fecha y las etiquetas caen
+ * EXACTAS en cualquier teléfono, sin depender de la fuente del fabricante.
+ * Sora y Rajdhani siguen para las pieles alternativas del Director.
  */
-private val Sistema = FontFamily.SansSerif
+val Roboto = FontFamily(
+    Font(R.font.roboto_thin, FontWeight.W200),
+    Font(R.font.roboto_light, FontWeight.W300),
+    Font(R.font.roboto_regular, FontWeight.W400),
+    Font(R.font.roboto_medium, FontWeight.W500),
+)
+
+private val Sistema = Roboto
 
 /** font-variant-numeric: tabular-nums de .home-clock y .home-date. */
 private const val TABULAR = "tnum"
@@ -85,6 +96,16 @@ object FuegoType {
         lineHeight = 0.97f.em,
         letterSpacing = (-2.5f / 88f).em,
         fontFeatureSettings = TABULAR,
+        // v17.9.13 · LA CAJA DE LÍNEA DEL CSS (el defecto ① del Redmi): el
+        // Chromium web85 centra la caja de la fuente (1,17em) DENTRO del
+        // line-height de 0,97em — la tinta nace 9dp más arriba. Compose, con
+        // el recorte por defecto (Trim.Both), pegaba el baseline al ascent y
+        // el reloj caía 9dp: pisaba la fecha. Center + Trim.None es la
+        // mitad de leading del navegador, exacta.
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
     )
 
     /**
@@ -104,6 +125,12 @@ object FuegoType {
         // escala con el auto-encogido): 0,37px medidos a 15sp.
         letterSpacing = 0.37.sp,
         fontFeatureSettings = TABULAR,
+        // v17.9.13 · la misma mitad de leading del CSS (la fecha respira en
+        // su caja 1,32em centrada, como el Chromium del web85).
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
     )
 
     /**

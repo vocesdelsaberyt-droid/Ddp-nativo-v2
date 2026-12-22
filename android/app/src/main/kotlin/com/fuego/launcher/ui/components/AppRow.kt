@@ -22,9 +22,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.fuego.launcher.ui.screens.FuegoTestTags
 import com.fuego.launcher.ui.screens.HomeMetrics
 import com.fuego.launcher.ui.state.AppRowState
 import com.fuego.launcher.ui.theme.FuegoColor
@@ -90,6 +94,12 @@ fun AppRow(
     ) {
         // El glifo de la izquierda: la caja .r80-fav-ico mide 24·s y el svg
         // de 20·s vive centrado dentro.
+        // v17.9.13 · EL MISMO GLIFO QUE EL CAJÓN (el defecto ② del Redmi):
+        // la casa viste la ley r80 VERBATIM — catFor(etiqueta, paquete) y el
+        // ImageVector de FuegoGlyphLaw, el mismo que pinta DrawerRow. Antes la
+        // home usaba una fundición propia por etiqueta y el Redmi veía cuatro
+        // iconos distintos a los del cajón.
+        val mundo = if (app.ghost) "ghost" else FuegoGlyphLaw.catFor(app.label, app.packageName)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size((HomeMetrics.ROW_ICON_BOX * s).dp),
@@ -98,7 +108,10 @@ fun AppRow(
                 imageVector = rememberFavGlyph(app),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(if (grabbed) FuegoColor.Pearl else FuegoColor.Ink2),
-                modifier = Modifier.size((HomeMetrics.ROW_ICON * s).dp),
+                modifier = Modifier
+                    .size((HomeMetrics.ROW_ICON * s).dp)
+                    .testTag(FuegoTestTags.homeAppIcon(app.packageName))
+                    .semantics { contentDescription = "glifo-r80:$mundo" },
             )
         }
         Text(
@@ -127,13 +140,13 @@ fun AppRow(
 
 @Composable
 private fun rememberFavGlyph(app: AppRowState): ImageVector =
-    androidx.compose.runtime.remember(app.ghost, app.label) { favGlyph(app) }
+    androidx.compose.runtime.remember(app.ghost, app.label, app.packageName) { favGlyph(app) }
 
-/** El glifo que la fundición r89 viste para esta fila. */
+/** El glifo que la casa viste para esta fila: el r80 del CAJÓN (v17.9.13). */
 internal fun favGlyph(app: AppRowState): ImageVector = if (app.ghost) {
     buildGlyph("sigil_elegir", SIGILS[2])
 } else {
-    buildGlyph(app.label.take(24), glyphBody(app))
+    FuegoGlyphLaw.glyph(FuegoGlyphLaw.catFor(app.label, app.packageName))
 }
 
 /** El cuerpo SVG (paths 24x24 a trazo 1,6) del glifo de esta app. */
