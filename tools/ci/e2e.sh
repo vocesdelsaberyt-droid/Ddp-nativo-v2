@@ -70,6 +70,19 @@ XML
 sembrar_casa "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN"
 echo "== SEMILLA =="; adb shell run-as com.fuego.launcher cat shared_prefs/FlutterSharedPreferences.xml || true
 
+# v17.9.12-r27 · EL MATADOR DEL ANR AJENO: la casa ya es la HOME del
+# cristal — el launcher del sistema (Quickstep/Launcher3) sobra y es la
+# fuente del ANR que rebiene cada 5 s bajo SwiftShader (cada rebote cuelga
+# los dumps y la corrida entera). La casa manda: el ajeno, SIN VIDA.
+adb shell cmd package set-home-activity com.fuego.launcher/.ui.HomeActivity >/dev/null 2>&1 || true
+LANZ=$(timeout 10 adb shell cmd package resolve-activity --brief -c android.intent.category.HOME 2>/dev/null \
+  | tr -d '\r' | grep -v '^com.fuego.launcher' | grep -v '^$' | grep -oE '^[a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+' | head -1 | cut -d/ -f1)
+echo "LANZADOR AJENO DETECTADO: ${LANZ:-ninguno}"
+if [ -n "$LANZ" ]; then
+  timeout 12 adb shell pm disable-user --user 0 "$LANZ" >/dev/null 2>&1 || true
+  echo "LANZADOR AJENO SIN VIDA: $LANZ"
+fi
+
 # v17.9.12-r22 · EL BOTÓN «CLOSE APP» POR SUS BOUNDS: el ANR ajeno de
 # Quickstep (el launcher del sistema que la casa sustituye) reviene cada
 # 5 s si se le da «Wait» — la cura es MATARLO (aerr_close) y seguir con la
@@ -83,14 +96,14 @@ toca_anr() {
   if [ -n "$BOX" ]; then
     NUMS=$(echo "$BOX" | sed 's/[^0-9]/ /g')
     set -- $NUMS
-    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+    timeout 12 adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
   else
-    adb shell input tap 540 1386
+    timeout 12 adb shell input tap 540 1386
   fi
 }
 curar_anr() {
   for i in 1 2 3 4; do
-    adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
+    timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
     PROBE=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
     if echo "$PROBE" | grep -q "isn.t responding"; then
       toca_anr "$PROBE"; sleep 4; continue
@@ -101,7 +114,7 @@ curar_anr() {
 }
 esperar_home() {
   for t in 1 2 3 4 5 6 7 8; do
-    adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
+    timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
     D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
     echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; continue; }
     echo "$D" | grep -q 'resource-id="anchor-photo"' && return 0
@@ -119,9 +132,9 @@ arrancar() {
   esperar_home
 }
 revelar() {
-  adb shell input motionevent DOWN 540 1687
+  timeout 12 adb shell input motionevent DOWN 540 1687
   sleep 1
-  adb shell input motionevent UP 540 1687
+  timeout 12 adb shell input motionevent UP 540 1687
   sleep 1
 }
 capturar() {
@@ -129,8 +142,8 @@ capturar() {
   # mal, el server renace antes de la captura; y el screencap reienta UNA
   # vez (los hipo de adb bajo SwiftShader no matan la certificación).
   adb get-state >/dev/null 2>&1 || { adb start-server >/dev/null 2>&1 || true; sleep 5; }
-  adb exec-out screencap -p > "screenshots/$1.png" || { sleep 3; adb exec-out screencap -p > "screenshots/$1.png"; }
-  adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
+  timeout 25 adb exec-out screencap -p > "screenshots/$1.png" || { sleep 3; timeout 25 adb exec-out screencap -p > "screenshots/$1.png"; }
+  timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
   adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
   curar_anr
 }
@@ -139,13 +152,13 @@ doble_toque() {  # v17.9.12-r24 · LOS DOS TOQUES EN PARALELO DESDE EL HOST:
   # tap` seguidos distaban MÁS del doble-toque (300 ms) del detector y la
   # foto leía dos toques sueltos. Los cuatro motionevents parten del host
   # (roundtrips locales ~30 ms) con huecos de 80/180 ms — dentro del aire.
-  adb shell input motionevent DOWN $1 $2 &
+  timeout 12 adb shell input motionevent DOWN $1 $2 &
   sleep 0.08
-  adb shell input motionevent UP $1 $2
+  timeout 12 adb shell input motionevent UP $1 $2
   sleep 0.18
-  adb shell input motionevent DOWN $1 $2 &
+  timeout 12 adb shell input motionevent DOWN $1 $2 &
   sleep 0.08
-  adb shell input motionevent UP $1 $2
+  timeout 12 adb shell input motionevent UP $1 $2
   wait
 }
 
@@ -161,7 +174,7 @@ ZOOM_OK=0
 for t in 1 2 3 4; do
   doble_toque 540 1032
   sleep 4
-  adb shell uiautomator dump /sdcard/zoom.xml >/dev/null 2>&1 || true
+  timeout 20 adb shell uiautomator dump /sdcard/zoom.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/zoom.xml 2>/dev/null)
   if echo "$D" | grep -q "Zoom 2,5x"; then ZOOM_OK=1; break; fi
   # v17.9.12-r24 · EL PULSO DEL INTENTO en el log (la verdad del desc para
@@ -194,14 +207,14 @@ capturar 02_home_revelada
 # El pulso por intento queda en el log para el siguiente ciclo.
 for t in 1 2 3 4 5 6; do
   if [ $t -le 3 ]; then
-    adb shell input motionevent DOWN 540 1687
+    timeout 12 adb shell input motionevent DOWN 540 1687
     sleep 1
-    adb shell input motionevent UP 540 1687
+    timeout 12 adb shell input motionevent UP 540 1687
   else
-    adb shell input swipe 540 1687 541 1687 1100
+    timeout 12 adb shell input swipe 540 1687 541 1687 1100
   fi
   sleep 1
-  adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
+  timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
   # v17.9.12-r26 · EL GUARDIÁN DEL set -e: grep -c SIN COINCIDENCIAS sale 1
   # y mataba la corrida entera en la primera iteración del sondeo.
@@ -217,51 +230,51 @@ capturar 04_home_menu_temporizador
 # ── 05 · DRAG LIMITADO (el defecto ③: el dedo al infinito) ─────────────
 arrancar 20
 revelar
-adb shell uiautomator dump /sdcard/orden_antes.xml >/dev/null 2>&1
+timeout 20 adb shell uiautomator dump /sdcard/orden_antes.xml >/dev/null 2>&1
 adb pull /sdcard/orden_antes.xml screenshots/orden_antes.xml >/dev/null 2>&1 || true
 # Fila 1 abajo; el dedo baja HASTA EL FONDO DEL CRISTAL (y=2300, el pie de
 # la cuarta fila vive a ~2270): la caja de la fila JAMÁS cruza ese pie.
-adb shell input motionevent DOWN 540 1687
+timeout 12 adb shell input motionevent DOWN 540 1687
 sleep 1
-adb shell input motionevent MOVE 540 1900
-adb shell input motionevent MOVE 540 2100
-adb shell input motionevent MOVE 540 2300
-adb shell input motionevent MOVE 540 2300
+timeout 12 adb shell input motionevent MOVE 540 1900
+timeout 12 adb shell input motionevent MOVE 540 2100
+timeout 12 adb shell input motionevent MOVE 540 2300
+timeout 12 adb shell input motionevent MOVE 540 2300
 sleep 1
 # EL ORDEN FINAL SE DUMPEA CON EL DEDO AÚN ABAJO: la fila flotante vive.
-adb shell uiautomator dump /sdcard/orden_despues.xml >/dev/null 2>&1
+timeout 20 adb shell uiautomator dump /sdcard/orden_despues.xml >/dev/null 2>&1
 adb pull /sdcard/orden_despues.xml screenshots/orden_despues.xml >/dev/null 2>&1 || true
-adb exec-out screencap -p > screenshots/05_home_drag_limitado.png
-adb shell input motionevent UP 540 2300
+timeout 25 adb exec-out screencap -p > screenshots/05_home_drag_limitado.png
+timeout 12 adb shell input motionevent UP 540 2300
 sleep 1
-adb shell uiautomator dump /sdcard/05_home_drag_limitado.xml >/dev/null 2>&1
+timeout 20 adb shell uiautomator dump /sdcard/05_home_drag_limitado.xml >/dev/null 2>&1
 adb pull /sdcard/05_home_drag_limitado.xml screenshots/05_home_drag_limitado.xml >/dev/null 2>&1 || true
 # persistencia: force-stop + relanzo, el orden debe seguir vivo
 arrancar 20
 revelar
-adb shell uiautomator dump /sdcard/orden_reinicio.xml >/dev/null 2>&1
+timeout 20 adb shell uiautomator dump /sdcard/orden_reinicio.xml >/dev/null 2>&1
 adb pull /sdcard/orden_reinicio.xml screenshots/orden_reinicio.xml >/dev/null 2>&1 || true
 
 # ── 06 · CAJÓN CON SELLOS PASE DE VERDAD (el defecto ④) ────────────────
-adb shell input touchscreen swipe 900 1200 150 1200 300
+timeout 12 adb shell input touchscreen swipe 900 1200 150 1200 300
 sleep 3
 # v17.9.12-r21 · UN SOLO RIEL CHICO: el clúster «Prueba» vive justo bajo
 # el plegue (Ajedrez asomaba a 696dp con la fila cortada); 233dp de riel
 # lo centra entero con su sello. El sondeo reienta CHICO (jamás el salto
 # de r20 que dejó el clúster tres pantallas arriba).
-adb shell input touchscreen swipe 540 1900 540 1200 300
+timeout 12 adb shell input touchscreen swipe 540 1900 540 1200 300
 sleep 2
 for t in 1 2 3 4 5; do
-  adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
+  timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
   echo "$D" | grep -q "Prueba Ajedrez" && ! echo "$D" | grep -q "isn.t responding" && break
-  echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 8; } || { adb shell input touchscreen swipe 540 1900 540 1200 300; }
+  echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 8; } || { timeout 12 adb shell input touchscreen swipe 540 1900 540 1200 300; }
   sleep 2
 done
 capturar 06_cajon_sello_pase
 
 # ── 07 · LA HOJA DE PASES NUEVA (el defecto ⑤: toca la fila del juego) ─
-adb shell uiautomator dump /sdcard/ui_tap.xml >/dev/null 2>&1 || true
+timeout 20 adb shell uiautomator dump /sdcard/ui_tap.xml >/dev/null 2>&1 || true
 adb pull /sdcard/ui_tap.xml /tmp/ui_tap.xml >/dev/null 2>&1 || true
 TAP=$(python3 - <<'PY'
 import re
@@ -275,37 +288,37 @@ if m:
     print((x1 + x2) // 2, (y1 + y2) // 2)
 PY
 )
-if [ -n "$TAP" ]; then adb shell input tap $TAP; else adb shell input tap 540 500; fi
+if [ -n "$TAP" ]; then timeout 12 adb shell input tap $TAP; else timeout 12 adb shell input tap 540 500; fi
 sleep 5
 curar_anr
 capturar 07_hoja_pases_abierta
 
 # ── 08 · CAJÓN + BUSCADOR + RIEL A-Z ─────────────────────────────────
-adb shell input keyevent 4
+timeout 12 adb shell input keyevent 4
 sleep 2
-adb shell input keyevent 4
+timeout 12 adb shell input keyevent 4
 sleep 3
-adb shell input touchscreen swipe 900 1200 150 1200 300
+timeout 12 adb shell input touchscreen swipe 900 1200 150 1200 300
 sleep 3
-adb shell input tap 540 280
+timeout 12 adb shell input tap 540 280
 sleep 2
-adb shell input text "A"
+timeout 12 adb shell input text "A"
 sleep 2
 for t in 1 2 3; do
-  adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
+  timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
   echo "$D" | grep -q 'resource-id="dr-rail"' && break
-  adb shell input tap 540 280; sleep 2; adb shell input text "A"; sleep 2
+  timeout 12 adb shell input tap 540 280; sleep 2; timeout 12 adb shell input text "A"; sleep 2
 done
 capturar 08_cajon_buscador_riel
 
 # ── 09 · gfxinfo: scroll del cajón + medición de frames ─────────
 adb shell dumpsys gfxinfo com.fuego.launcher reset >/dev/null 2>&1
-adb shell input touchscreen swipe 540 1500 540 500 250
+timeout 12 adb shell input touchscreen swipe 540 1500 540 500 250
 sleep 1
-adb shell input touchscreen swipe 540 500 540 1500 250
+timeout 12 adb shell input touchscreen swipe 540 500 540 1500 250
 sleep 1
-adb shell input touchscreen swipe 540 1500 540 500 250
+timeout 12 adb shell input touchscreen swipe 540 1500 540 500 250
 sleep 2
 adb shell dumpsys gfxinfo com.fuego.launcher > screenshots/gfxinfo.txt
 
