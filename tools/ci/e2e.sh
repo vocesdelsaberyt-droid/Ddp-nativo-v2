@@ -142,17 +142,19 @@ capturar() {
   # mal, el server renace antes de la captura; y el screencap reienta UNA
   # vez (los hipo de adb bajo SwiftShader no matan la certificación).
   adb get-state >/dev/null 2>&1 || { adb start-server >/dev/null 2>&1 || true; sleep 5; }
-  timeout 25 adb exec-out screencap -p > "screenshots/$1.png" || { sleep 3; timeout 25 adb exec-out screencap -p > "screenshots/$1.png"; }
+  # v17.9.12-r30 · EL DUMP PRIMERO: la semántica manda y envejece (el velo
+  # re-duerme, la barra vive 6 s) — el dump nace ANTES y el PNG después.
+  timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
+  adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
   # v17.9.12-r28 · EL DUMP COMPLETO: bajo la casa viva los dumps salen
   # PARCIALES (la llama invalida nodos) — si el árbol respira raquítico,
   # se dumpea OTRA vez y la última verdad manda.
-  timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
-  adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
   if [ "$(grep -c '<node' "screenshots/$1.xml" 2>/dev/null || echo 0)" -lt 12 ]; then
     sleep 2
     timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
     adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
   fi
+  timeout 25 adb exec-out screencap -p > "screenshots/$1.png" || { sleep 3; timeout 25 adb exec-out screencap -p > "screenshots/$1.png"; }
   curar_anr
 }
 doble_toque() {  # v17.9.12-r24 · LOS DOS TOQUES EN PARALELO DESDE EL HOST:
@@ -207,6 +209,13 @@ arrancar 20
 revelar
 sleep 1
 capturar 02_home_revelada
+# v17.9.12-r30 · SI LA REVELACIÓN SE DURMIÓ EN EL DUMP (las CUATRO
+# ausentes), la segunda revelación es la buena — la verdad manda.
+if [ "$(grep -c 'home-app-row' screenshots/02_home_revelada.xml 2>/dev/null || echo 0)" -lt 3 ]; then
+  echo "02 sin las CUATRO en el dump: la segunda revelación manda"
+  revelar
+  capturar 02_home_revelada
+fi
 
 # ── 04 · MENÚ CONTEXTUAL CON TEMPORIZADOR («DESINSTALAR» entero) ───────
 # v17.9.12-r29 · LA VENTANA MANDA: el velo re-duerme a los 5 s de cada
@@ -214,6 +223,7 @@ capturar 02_home_revelada
 # menú jamás abría. La secuencia VIVE EN LA VENTANA: toque 1 revela la
 # zona, toque 2 (a 1,3 s, la fila ya despierta) retiene 1,2 s y AL SOLTAR
 # nace la barra; los dumps la cazan dentro de sus 6 s de vida.
+MENU_OK=0
 for t in 1 2 3; do
   timeout 12 adb shell input motionevent DOWN 540 1687
   sleep 0.8
@@ -225,17 +235,25 @@ for t in 1 2 3; do
   for d in 1 2 3 4; do
     timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
     D=$(timeout 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
-    echo "$D" | grep -q "DESINSTALAR" && break
+    if echo "$D" | grep -q "DESINSTALAR"; then
+      # v17.9.12-r30 · LA CAZA INMEDIATA: el probe YA ES el XML del menú
+      # (la barra vive 6 s — el capturar llegaba tarde); el PNG nace AHORA.
+      adb pull /sdcard/probe.xml screenshots/04_home_menu_temporizador.xml >/dev/null 2>&1 || true
+      timeout 25 adb exec-out screencap -p > screenshots/04_home_menu_temporizador.png || true
+      MENU_OK=1
+      break 2
+    fi
     sleep 1
   done
   FILAS=$(echo "$D" | grep -c 'home-app-row' || true)
   SELLO=$(echo "$D" | grep -c 'DESINSTALAR' || true)
   echo "MENU intento $t: filas=$FILAS desinstalar=$SELLO"
-  echo "$D" | grep -q "DESINSTALAR" && ! echo "$D" | grep -q "isn.t responding" && break
   echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; }
   sleep 2
 done
-capturar 04_home_menu_temporizador
+if [ "${MENU_OK:-0}" = "0" ]; then
+  capturar 04_home_menu_temporizador
+fi
 
 # ── 05 · DRAG LIMITADO (el defecto ③: el dedo al infinito) ─────────────
 arrancar 20
