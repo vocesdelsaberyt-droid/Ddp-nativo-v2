@@ -174,7 +174,7 @@ capturar() {
   # v17.9.12-r31 · EL CONTEO SANO: grep -c con 0 hallazgos sale con código
   # 1 y «|| echo 0» devolvía DOS líneas (0\n0) — el [ ] moría con «integer
   # expected» y el salvavidas jamás corría. awk cuenta siempre UNA línea.
-  NODOS=$(awk '/<node/{n++} END{print n+0}' "screenshots/$1.xml" 2>/dev/null)
+  NODOS=$(awk '{n+=gsub(/<node/,"")} END{print n+0}' "screenshots/$1.xml" 2>/dev/null)
   if [ "${NODOS:-0}" -lt 12 ]; then
     sleep 2
     timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
@@ -243,7 +243,10 @@ for t in 1 2 3 4; do
   revelar
   timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
   D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
-  FILAS=$(awk '/home-app-row/{n++} END{print n+0}' <<< "$D")
+  # v17.9.12-r33 · EL CONTEO DE OCURRENCIAS: el XML del dump llega en UNA
+  # sola línea — contar LÍNEAS (grep -c · awk /pat/{n++}) siempre decía 1
+  # y vetaba cacerías verdaderas. gsub cuenta lo que de verdad hay.
+  FILAS=$(awk '{n+=gsub(/home-app-row/,"")} END{print n+0}' <<< "$D")
   echo "REVELA intento $t: filas=$FILAS frase_larga=$(echo "$D" | grep -c 'NO APAGARÉ' | head -1)"
   echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; arrancar 12; continue; }
   if [ "$FILAS" -ge 3 ] && echo "$D" | grep -q "NO APAGARÉ"; then
