@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -125,9 +126,17 @@ fun HomeClock(
             // la fuente ya no decide (el defecto ① del Redmi).
             // v17.9.12-r9 · EL TAG DE LA CAJA: el banco mide ESTE nodo (el
             // párrafo interior de Robolectric miente con 35px).
+            // v17.9.13 · LA TINTA SUBE 9dp: Compose clama la caja de línea al
+            // ascent de la fuente cuando el line-height (0,97em) es menor que
+            // la caja de la fuente; el Chromium del web85 centra la caja en el
+            // line-height y la tinta nace 9dp arriba. Medido en el emulador:
+            // la tinta nativa caía en 114,67dp y la del web85 en 105,67dp. La
+            // caja exacta se queda (el banco la mide); la tinta viaja a su
+            // sitio del DOM.
             modifier = Modifier
                 .testTag(FuegoTestTags.HOME_CLOCK_TIME)
-                .cajaExactaPx(clockBoxH),
+                .cajaExactaPx(clockBoxH)
+                .graphicsLayer { translationY = -(CLOCK_INK_SHIFT * s).dp.toPx() },
         )
         // v17.9.12-r4 · EL AIRE DEL DOM VIVE FUERA DEL NODO: el padding-top
         // (7,33·s) rodea la caja de la fecha SIN entrar en sus bounds — el
@@ -145,11 +154,20 @@ fun HomeClock(
                 // — 7,34dp de aire sobre la divisoria).
                 modifier = Modifier
                     .testTag(FuegoTestTags.HOME_DATE)
-                    .cajaExactaPx(dateBoxH),
+                    .cajaExactaPx(dateBoxH)
+                    // la fecha respira 0,9dp más abajo (su mitad de leading
+                    // del CSS; la tinta del DOM nace en 129,33, no en 128,67)
+                    .graphicsLayer { translationY = (DATE_INK_SHIFT * s).dp.toPx() },
             )
         }
     }
 }
+
+/** La tinta del reloj sube 9dp sobre su caja (la ley del Chromium). */
+private const val CLOCK_INK_SHIFT = 9f
+
+/** La tinta de la fecha baja 0,9dp (su mitad de leading). */
+private const val DATE_INK_SHIFT = 0.9f
 
 /** La fecha de la casa: W300 · 14px CSS (×s) · ls 0,37px (×s) · lh 1,32em.
  *  v17.9.13 · viste el Roboto clásico de [FuegoType.Date] (la fuente del DOM),
