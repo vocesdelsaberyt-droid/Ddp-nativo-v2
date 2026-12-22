@@ -51,8 +51,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -312,18 +310,6 @@ internal fun dragOffsetLimitado(
 
 /** La frase canon de la casa (cuando la bóveda aún no tiene la suya). */
 private const val DEFAULT_PHRASE = "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN"
-
-/**
- * v17.9.13 · EL AWAIT BAJO TIMEOUT: una extensión del scope restringido de los
- * punteros. Un dedo quieto no genera motion events y el reloj del long-press
- * (los 500 ms del WebView) muere si solo se mira el uptime de los eventos.
- * `withTimeoutOrNull` no puede invocar el MIEMBRO `awaitPointerEvent` dentro de
- * su lambda de CoroutineScope (la ley del compilador para scopes restringidos);
- * la extensión sí, exactamente como `waitForUpOrCancellation` en
- * `detectTapGestures`.
- */
-private suspend fun AwaitPointerEventScope.esperaCambio(): PointerEvent =
-    awaitPointerEvent()
 
 // ═════════════════════════════════════════════════════════════════════════
 // LA VERTICAL DE LA CASA — un Layout propio, medida por medida.
@@ -641,14 +627,15 @@ private fun AppZone(
                                     // caduca a los 500 ms; después, el gesto
                                     // respira sin reloj hasta que el dedo suelte.
                                     val event = if (esperando) {
-                                        // El await vive bajo timeout: un dedo quieto
-                                        // no genera motion events y la barra nace
-                                        // igual. La llamada viaja por una EXTENSIÓN
-                                        // del scope restringido (la ley de
-                                        // detectTapGestures): el miembro directo no
-                                        // puede invocarse dentro del lambda de timeout.
-                                        kotlinx.coroutines.withTimeoutOrNull(500L) {
-                                            esperaCambio()
+                                        // El await vive bajo el withTimeoutOrNull
+                                        // DEL SCOPE DE PUNTEROS (miembro de
+                                        // AwaitPointerEventScope): su lambda respira
+                                        // en el scope restringido, así awaitPointerEvent
+                                        // es legal y el timeout se caza dentro. Un
+                                        // dedo quieto no genera motion events y la barra
+                                        // nace igual a los 500 ms.
+                                        withTimeoutOrNull(500L) {
+                                            awaitPointerEvent()
                                         }
                                     } else {
                                         awaitPointerEvent()
