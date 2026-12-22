@@ -778,7 +778,7 @@ class VisualParityTest {
         assert(r.layoutInput.text.text == frase) { "la frase no vive entera en el layout" }
         val caja = rule.onNodeWithTag(FuegoTestTags.HOME_PHRASE_TEXT, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        assert(caja.height.value >= 40f) {
+        assert(caja.height >= 40f) {
             "la caja de la frase mide ${caja.height}px (queremos 2 líneas)"
         }
     }
@@ -803,7 +803,7 @@ class VisualParityTest {
         assert(!r.hasVisualOverflow) { "la frase corta se cortó con «…»" }
         val caja = rule.onNodeWithTag(FuegoTestTags.HOME_PHRASE_TEXT, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        assert(caja.height.value <= 30f) { "la frase corta mide ${caja.height}px (debe ser 1 línea)" }
+        assert(caja.height <= 30f) { "la frase corta mide ${caja.height}px (debe ser 1 línea)" }
     }
 
     /**
