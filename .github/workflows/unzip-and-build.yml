@@ -8,6 +8,10 @@ on:
 jobs:
   verify-and-build:
     runs-on: ubuntu-latest
+    # v17.9.12-r31 · EL MURO DE 60 MIN: r30 colgó 5,5 h en «waiting for
+    # device» (adb ignora el TERM de timeout) y el muro de GitHub (6 h)
+    # cobró la corrida entera. Aquí el fallo llega rápido y con su log.
+    timeout-minutes: 60
     permissions:
       contents: write   # la evidencia vive en un RELEASE (sin cuota de artifacts)
       actions: write    # borrar artifacts viejos y liberar la cuota de storage

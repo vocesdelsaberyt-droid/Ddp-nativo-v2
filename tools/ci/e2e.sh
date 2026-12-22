@@ -101,10 +101,31 @@ toca_anr() {
     timeout 12 adb shell input tap 540 1386
   fi
 }
+revivir() {  # v17.9.12-r31 · EL GUARDIÁN DE LA CONEXIÓN: si el dispositivo
+  # se fue (adb en «waiting for device» eterno mató r30 a las 6 h), se
+  # revive ACOTADO: wait-for-device con tope · reinicio del server adb ·
+  # reboot del emulador · espera de boot. Jamás un wait infinito.
+  timeout -k 5 15 adb get-state >/dev/null 2>&1 && return 0
+  echo "revivir: dispositivo sordo — kill-server + start-server"
+  timeout -k 5 15 adb kill-server >/dev/null 2>&1 || true
+  timeout -k 5 20 adb start-server >/dev/null 2>&1 || true
+  sleep 5
+  timeout -k 5 30 adb wait-for-device 2>/dev/null || true
+  timeout -k 5 15 adb get-state >/dev/null 2>&1 && return 0
+  echo "revivir: sigue sordo — reboot del emulador"
+  timeout -k 5 15 adb reboot >/dev/null 2>&1 || true
+  for b in $(seq 1 30); do
+    B=$(timeout -k 5 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r\n ')
+    [ "$B" = "1" ] && { echo "revivir: boot completado en el intento $b"; return 0; }
+    sleep 6
+  done
+  echo "revivir: emulador sin vida tras reboot (la corrida sigue, la verdad manda)"
+  return 1
+}
 curar_anr() {
   for i in 1 2 3 4; do
     timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-    PROBE=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
+    PROBE=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
     if echo "$PROBE" | grep -q "isn.t responding"; then
       toca_anr "$PROBE"; sleep 4; continue
     fi
@@ -115,7 +136,7 @@ curar_anr() {
 esperar_home() {
   for t in 1 2 3 4 5 6 7 8; do
     timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-    D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
+    D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
     echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; continue; }
     echo "$D" | grep -q 'resource-id="anchor-photo"' && return 0
     adb shell am start -n com.fuego.launcher/.ui.HomeActivity >/dev/null 2>&1
@@ -144,15 +165,20 @@ capturar() {
   adb get-state >/dev/null 2>&1 || { adb start-server >/dev/null 2>&1 || true; sleep 5; }
   # v17.9.12-r30 · EL DUMP PRIMERO: la semántica manda y envejece (el velo
   # re-duerme, la barra vive 6 s) — el dump nace ANTES y el PNG después.
+  revivir || true
   timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
-  adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
+  timeout -k 5 30 adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
   # v17.9.12-r28 · EL DUMP COMPLETO: bajo la casa viva los dumps salen
   # PARCIALES (la llama invalida nodos) — si el árbol respira raquítico,
   # se dumpea OTRA vez y la última verdad manda.
-  if [ "$(grep -c '<node' "screenshots/$1.xml" 2>/dev/null || echo 0)" -lt 12 ]; then
+  # v17.9.12-r31 · EL CONTEO SANO: grep -c con 0 hallazgos sale con código
+  # 1 y «|| echo 0» devolvía DOS líneas (0\n0) — el [ ] moría con «integer
+  # expected» y el salvavidas jamás corría. awk cuenta siempre UNA línea.
+  NODOS=$(awk '/<node/{n++} END{print n+0}' "screenshots/$1.xml" 2>/dev/null)
+  if [ "${NODOS:-0}" -lt 12 ]; then
     sleep 2
     timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
-    adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
+    timeout -k 5 30 adb pull "/sdcard/$1.xml" "screenshots/$1.xml" >/dev/null 2>&1 || true
   fi
   timeout 25 adb exec-out screencap -p > "screenshots/$1.png" || { sleep 3; timeout 25 adb exec-out screencap -p > "screenshots/$1.png"; }
   curar_anr
@@ -211,8 +237,12 @@ sleep 1
 capturar 02_home_revelada
 # v17.9.12-r30 · SI LA REVELACIÓN SE DURMIÓ EN EL DUMP (las CUATRO
 # ausentes), la segunda revelación es la buena — la verdad manda.
-if [ "$(grep -c 'home-app-row' screenshots/02_home_revelada.xml 2>/dev/null || echo 0)" -lt 3 ]; then
-  echo "02 sin las CUATRO en el dump: la segunda revelación manda"
+# v17.9.12-r31 · EL CONTEO SANO (awk, una sola línea — el idiom «grep -c
+# || echo 0» devolvía 0\n0 y el [ ] moría sin revelar la segunda vez).
+FILAS_02=$(awk '/home-app-row/{n++} END{print n+0}' screenshots/02_home_revelada.xml 2>/dev/null)
+if [ "${FILAS_02:-0}" -lt 3 ]; then
+  echo "02 sin las CUATRO en el dump ($FILAS_02 filas): la segunda revelación manda"
+  arrancar 15
   revelar
   capturar 02_home_revelada
 fi
@@ -294,7 +324,7 @@ timeout 12 adb shell input touchscreen swipe 540 1900 540 1200 300
 sleep 2
 for t in 1 2 3 4 5; do
   timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-  D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
+  D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
   echo "$D" | grep -q "Prueba Ajedrez" && ! echo "$D" | grep -q "isn.t responding" && break
   echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 8; } || { timeout 12 adb shell input touchscreen swipe 540 1900 540 1200 300; }
   sleep 2
@@ -334,7 +364,7 @@ timeout 12 adb shell input text "A"
 sleep 2
 for t in 1 2 3; do
   timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-  D=$(adb shell cat /sdcard/probe.xml 2>/dev/null)
+  D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
   echo "$D" | grep -q 'resource-id="dr-rail"' && break
   timeout 12 adb shell input tap 540 280; sleep 2; timeout 12 adb shell input text "A"; sleep 2
 done
@@ -351,8 +381,13 @@ sleep 2
 adb shell dumpsys gfxinfo com.fuego.launcher > screenshots/gfxinfo.txt
 
 # ── 10 · monkey 250 + guardián de crashes ───────────────────────
-timeout 180 adb shell monkey -p com.fuego.launcher -c android.intent.category.LAUNCHER --throttle 150 -v 250 > screenshots/monkey_log.txt || echo "monkey interrumpido (no fatal)" >> screenshots/monkey_log.txt
-adb logcat -d -s AndroidRuntime:E > screenshots/crashes_logcat.txt || true
+# v17.9.12-r31 · EL MONKEY DOMADO: --ignore-* para que no aborte, sin
+# teclas de sistema (pct-syskeys 0 — la fuente del suicide del emulador
+# bajo SwiftShader) y CON timeout -k (el TERM que adb ignora en su espera
+# jamás mató el proceso y r30 colgó 5,5 h en «waiting for device»).
+timeout -k 5 180 adb shell monkey -p com.fuego.launcher -c android.intent.category.LAUNCHER --throttle 150 --ignore-crashes --ignore-timeouts --ignore-security-exceptions --pct-syskeys 0 -v 250 > screenshots/monkey_log.txt || echo "monkey interrumpido (no fatal)" >> screenshots/monkey_log.txt
+revivir || true
+timeout -k 5 60 adb logcat -d -s AndroidRuntime:E > screenshots/crashes_logcat.txt || true
 sh -c 'if grep -q "Process: com.fuego.launcher" screenshots/crashes_logcat.txt; then echo "CRASH DE LA CASA DETECTADO:"; grep -B3 "Process: com.fuego.launcher" screenshots/crashes_logcat.txt; fi' || true
 [ -s screenshots/crashes_logcat.txt ] || echo "(logcat sin entradas AndroidRuntime — guardian limpio)" > screenshots/crashes_logcat.txt
 
