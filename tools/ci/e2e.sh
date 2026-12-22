@@ -70,13 +70,22 @@ XML
 sembrar_casa "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN"
 echo "== SEMILLA =="; adb shell run-as com.fuego.launcher cat shared_prefs/FlutterSharedPreferences.xml || true
 
+# v17.9.12-r34 · LA CORONACIÓN DE LA VERDAD: tras la siembra (installs que
+# SÍ deben morir si fallan) el riel vivo pasa a set +e — r33 murió con exit
+# 124 en la sección 08 porque un `D=$(timeout … adb shell cat …)` hereda el
+# 124 del timeout bajo set -e y un hipo de adb mató la corrida entera a
+# cuatro capturas del final. A partir de aquí NINGÚN hipo mata: el juez
+# único del verde/rojo es la certificación Python (certificar_8.py), que
+# decide con la verdad medida, no con la salud del cristal.
+set +e
+
 # v17.9.12-r27 · EL MATADOR DEL ANR AJENO: la casa ya es la HOME del
 # cristal — el launcher del sistema (Quickstep/Launcher3) sobra y es la
 # fuente del ANR que rebiene cada 5 s bajo SwiftShader (cada rebote cuelga
 # los dumps y la corrida entera). La casa manda: el ajeno, SIN VIDA.
 adb shell cmd package set-home-activity com.fuego.launcher/.ui.HomeActivity >/dev/null 2>&1 || true
 LANZ=$(timeout 10 adb shell cmd package resolve-activity --brief -c android.intent.category.HOME 2>/dev/null \
-  | tr -d '\r' | grep -v '^com.fuego.launcher' | grep -v '^$' | grep -oE '^[a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+' | head -1 | cut -d/ -f1)
+  | tr -d '\r' | grep -v '^com.fuego.launcher' | grep -v '^$' | grep -oE '^[a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+' | head -1 | cut -d/ -f1) || true
 echo "LANZADOR AJENO DETECTADO: ${LANZ:-ninguno}"
 if [ -n "$LANZ" ]; then
   timeout 12 adb shell pm disable-user --user 0 "$LANZ" >/dev/null 2>&1 || true
@@ -115,7 +124,7 @@ revivir() {  # v17.9.12-r31 · EL GUARDIÁN DE LA CONEXIÓN: si el dispositivo
   echo "revivir: sigue sordo — reboot del emulador"
   timeout -k 5 15 adb reboot >/dev/null 2>&1 || true
   for b in $(seq 1 30); do
-    B=$(timeout -k 5 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r\n ')
+    B=$(timeout -k 5 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r\n ') || true
     [ "$B" = "1" ] && { echo "revivir: boot completado en el intento $b"; return 0; }
     sleep 6
   done
@@ -125,7 +134,7 @@ revivir() {  # v17.9.12-r31 · EL GUARDIÁN DE LA CONEXIÓN: si el dispositivo
 curar_anr() {
   for i in 1 2 3 4; do
     timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-    PROBE=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
+    PROBE=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null) || true
     if echo "$PROBE" | grep -q "isn.t responding"; then
       toca_anr "$PROBE"; sleep 4; continue
     fi
@@ -136,7 +145,7 @@ curar_anr() {
 esperar_home() {
   for t in 1 2 3 4 5 6 7 8; do
     timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-    D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
+    D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null) || true
     echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; continue; }
     echo "$D" | grep -q 'resource-id="anchor-photo"' && return 0
     adb shell am start -n com.fuego.launcher/.ui.HomeActivity >/dev/null 2>&1
@@ -174,7 +183,7 @@ capturar() {
   # v17.9.12-r31 · EL CONTEO SANO: grep -c con 0 hallazgos sale con código
   # 1 y «|| echo 0» devolvía DOS líneas (0\n0) — el [ ] moría con «integer
   # expected» y el salvavidas jamás corría. awk cuenta siempre UNA línea.
-  NODOS=$(awk '{n+=gsub(/<node/,"")} END{print n+0}' "screenshots/$1.xml" 2>/dev/null)
+  NODOS=$(awk '{n+=gsub(/<node/,"")} END{print n+0}' "screenshots/$1.xml" 2>/dev/null) || true
   if [ "${NODOS:-0}" -lt 12 ]; then
     sleep 2
     timeout 20 adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true
@@ -211,7 +220,7 @@ for t in 1 2 3 4; do
   doble_toque 540 1032
   sleep 4
   timeout 20 adb shell uiautomator dump /sdcard/zoom.xml >/dev/null 2>&1 || true
-  D=$(adb shell cat /sdcard/zoom.xml 2>/dev/null)
+  D=$(timeout -k 5 10 adb shell cat /sdcard/zoom.xml 2>/dev/null) || true
   if echo "$D" | grep -q "Zoom 2,5x"; then ZOOM_OK=1; break; fi
   # v17.9.12-r24 · EL PULSO DEL INTENTO en el log (la verdad del desc para
   # el siguiente ciclo, sin sakar la casa del cristal: jamás ATRÁS aquí).
@@ -242,11 +251,11 @@ REVELA_OK=0
 for t in 1 2 3 4; do
   revelar
   timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-  D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
+  D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null) || true
   # v17.9.12-r33 · EL CONTEO DE OCURRENCIAS: el XML del dump llega en UNA
   # sola línea — contar LÍNEAS (grep -c · awk /pat/{n++}) siempre decía 1
   # y vetaba cacerías verdaderas. gsub cuenta lo que de verdad hay.
-  FILAS=$(awk '{n+=gsub(/home-app-row/,"")} END{print n+0}' <<< "$D")
+  FILAS=$(awk '{n+=gsub(/home-app-row/,"")} END{print n+0}' <<< "$D") || true
   echo "REVELA intento $t: filas=$FILAS frase_larga=$(echo "$D" | grep -c 'NO APAGARÉ' | head -1)"
   echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 4; arrancar 12; continue; }
   if [ "$FILAS" -ge 3 ] && echo "$D" | grep -q "NO APAGARÉ"; then
@@ -281,7 +290,7 @@ for t in 1 2 3; do
   timeout 12 adb shell input motionevent UP 540 1687
   for d in 1 2 3 4; do
     timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-    D=$(timeout 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
+    D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null) || true
     if echo "$D" | grep -q "DESINSTALAR"; then
       # v17.9.12-r30 · LA CAZA INMEDIATA: el probe YA ES el XML del menú
       # (la barra vive 6 s — el capturar llegaba tarde); el PNG nace AHORA.
@@ -341,7 +350,7 @@ timeout 12 adb shell input touchscreen swipe 540 1900 540 1200 300
 sleep 2
 for t in 1 2 3 4 5; do
   timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-  D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
+  D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null) || true
   echo "$D" | grep -q "Prueba Ajedrez" && ! echo "$D" | grep -q "isn.t responding" && break
   echo "$D" | grep -q "isn.t responding" && { toca_anr "$D"; sleep 8; } || { timeout 12 adb shell input touchscreen swipe 540 1900 540 1200 300; }
   sleep 2
@@ -381,7 +390,7 @@ timeout 12 adb shell input text "A"
 sleep 2
 for t in 1 2 3; do
   timeout 20 adb shell uiautomator dump /sdcard/probe.xml >/dev/null 2>&1 || true
-  D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null)
+  D=$(timeout -k 5 10 adb shell cat /sdcard/probe.xml 2>/dev/null) || true
   echo "$D" | grep -q 'resource-id="dr-rail"' && break
   timeout 12 adb shell input tap 540 280; sleep 2; timeout 12 adb shell input text "A"; sleep 2
 done
@@ -409,4 +418,8 @@ sh -c 'if grep -q "Process: com.fuego.launcher" screenshots/crashes_logcat.txt; 
 [ -s screenshots/crashes_logcat.txt ] || echo "(logcat sin entradas AndroidRuntime — guardian limpio)" > screenshots/crashes_logcat.txt
 
 # ── 11 · LA CERTIFICACIÓN DE LOS 8 (Python: geometría y sellos) ────────
+# v17.9.12-r34 · EL ÚNICO JUEZ: con el riel en set +e ningún hipo adb
+# decide el verde/rojo — la certificación manda y su exit es el exit del
+# riel entero (0 = los ocho verdes · 1 = la lista de defectos).
 python3 "$GITHUB_WORKSPACE/tools/ci/certificar_8.py" screenshots
+exit $?
