@@ -764,7 +764,8 @@ class VisualParityTest {
         // Una frase LARGA de verdad (la que el Director escribe): la casa la
         // baja de talla hasta que las DOS líneas respiran completas.
         val frase = "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN NI POR " +
-            "MIL DISTRACCIONES QUE SE EMPEÑEN EN APAGARLO"
+            "MIL DISTRACCIONES QUE SE EMPEÑEN EN APAGARLO, PORQUE MI FUEGO " +
+            "ES MÍO Y NADIE LO APAGARÁ JAMÁS"
         val stateHolder = mutableStateOf(
             homeState().copy(anchor = AnchorState(phrase = frase, showPhrase = true)),
         )
