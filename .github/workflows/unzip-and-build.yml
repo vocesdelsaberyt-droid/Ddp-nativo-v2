@@ -26,12 +26,20 @@ jobs:
       - name: 1. Checkout repositorio
         uses: actions/checkout@v4
 
-      - name: 2. Preparar código fuente (ZIP o árbol directo)
+      - name: 2. Preparar código fuente (ZIP del fuente o árbol directo)
         run: |
-          if ls *.zip 1> /dev/null 2>&1; then
-            unzip -q "*.zip" -d src
+          # EL ÁRBOL DEL REPO ES LA FUENTE DE LA VERDAD. Solo si existe un
+          # ZIP DEL FUENTE (DOPAMINE-DETOX-PHONE-*-src.zip) se descomprime
+          # ese — JAMÁS el zip de la referencia web85 (no es una app
+          # compilable). v17.9.13-r2: el ZIP viejo de la v17.9.12 mandaba y
+          # el APK nacía 17.9.12; hoy el árbol manda.
+          SRCZIP=$(ls DOPAMINE-DETOX-PHONE-*-src.zip 2>/dev/null | head -n 1)
+          if [ -n "$SRCZIP" ]; then
+            echo "Fuente: $SRCZIP"
+            unzip -q "$SRCZIP" -d src
             GRADLEW_PATH=$(find src -name "gradlew" | head -n 1)
           else
+            echo "Fuente: el árbol del repositorio"
             GRADLEW_PATH=$(find . -name "gradlew" | head -n 1)
           fi
           ANDROID_DIR=$(dirname "$GRADLEW_PATH")
