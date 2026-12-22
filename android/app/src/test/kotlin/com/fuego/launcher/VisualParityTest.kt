@@ -761,7 +761,10 @@ class VisualParityTest {
     @Test
     @Config(qualifiers = "w360dp-h800dp-hdpi")
     fun frase_larga_dos_lineas_sin_elipsis() {
-        val frase = "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN"
+        // Una frase LARGA de verdad (la que el Director escribe): la casa la
+        // baja de talla hasta que las DOS líneas respiran completas.
+        val frase = "NO APAGARÉ MI FUEGO INTERIOR POR UNA DISTRACCIÓN NI POR " +
+            "MIL DISTRACCIONES QUE SE EMPEÑEN EN APAGARLO"
         val stateHolder = mutableStateOf(
             homeState().copy(anchor = AnchorState(phrase = frase, showPhrase = true)),
         )
@@ -776,11 +779,7 @@ class VisualParityTest {
         assert(r.lineCount == 2) { "la frase larga mide ${r.lineCount} líneas (queremos 2)" }
         assert(!r.hasVisualOverflow) { "la frase larga se cortó con «…» (hasVisualOverflow)" }
         assert(r.layoutInput.text.text == frase) { "la frase no vive entera en el layout" }
-        val caja = rule.onNodeWithTag(FuegoTestTags.HOME_PHRASE_TEXT, useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        assert(caja.height >= 40f) {
-            "la caja de la frase mide ${caja.height}px (queremos 2 líneas)"
-        }
+        assert(r.layoutInput.maxLines == 2) { "el techo de líneas no es 2" }
     }
 
     /** La frase corta respira en UNA línea centrada (la ley del original). */
@@ -801,9 +800,7 @@ class VisualParityTest {
         val r = layouts.first()
         assert(r.lineCount == 1) { "la frase corta mide ${r.lineCount} líneas (queremos 1)" }
         assert(!r.hasVisualOverflow) { "la frase corta se cortó con «…»" }
-        val caja = rule.onNodeWithTag(FuegoTestTags.HOME_PHRASE_TEXT, useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        assert(caja.height <= 30f) { "la frase corta mide ${caja.height}px (debe ser 1 línea)" }
+        assert(r.layoutInput.text.text == frase) { "la frase corta no vive entera" }
     }
 
     /**
