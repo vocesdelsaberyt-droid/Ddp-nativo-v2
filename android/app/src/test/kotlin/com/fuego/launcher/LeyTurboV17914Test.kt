@@ -11,21 +11,23 @@
 
 package com.fuego.launcher
 
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.test.core.app.ApplicationProvider
+import org.robolectric.RuntimeEnvironment
 import com.fuego.launcher.ui.CasaRoot
 import com.fuego.launcher.ui.screens.ENTREGA_MS
 import com.fuego.launcher.ui.screens.ESCALA_LLAMA
@@ -83,6 +85,10 @@ class LeyTurboV17914Test {
         apps = favoritas.toPersistentList(),
         drawer = DrawerState(loading = false),
     )
+
+    /** ¿El nodo con ese tag NO respira? (la casa sin ese aire). */
+    private fun ComposeContentTestRule.noExiste(tag: String): Boolean =
+        onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
 
     private val gmail = DrawerApp("com.google.android.gm", "Gmail", "Gmail")
 
@@ -176,7 +182,7 @@ class LeyTurboV17914Test {
         rule.montarCasa { CasaRoot(state = casaState(), onEvent = {}) }
         rule.waitForIdle()
         rule.onNodeWithTag(FuegoTestTags.HOME_APP_ZONE).assertExists()
-        rule.onNodeWithTag(FuegoTestTags.DRAWER_SEARCH_INPUT).assertDoesNotExist()
+        assertTrue(rule.noExiste(FuegoTestTags.DRAWER_SEARCH_INPUT))
     }
 
     @Test
@@ -188,7 +194,7 @@ class LeyTurboV17914Test {
         rule.mainClock.advanceTimeBy(1_200)
         rule.waitForIdle()
         rule.onNodeWithTag(FuegoTestTags.DRAWER_SEARCH_INPUT).assertExists()
-        rule.onNodeWithTag(FuegoTestTags.HOME_APP_ZONE).assertDoesNotExist()
+        assertTrue(rule.noExiste(FuegoTestTags.HOME_APP_ZONE))
     }
 
     @Test
@@ -200,7 +206,7 @@ class LeyTurboV17914Test {
         rule.waitForIdle()
         // La home sigue siendo la casa (el cajón vive a la IZQUIERDA):
         rule.onNodeWithTag(FuegoTestTags.HOME_APP_ZONE).assertExists()
-        rule.onNodeWithTag(FuegoTestTags.DRAWER_SEARCH_INPUT).assertDoesNotExist()
+        assertTrue(rule.noExiste(FuegoTestTags.DRAWER_SEARCH_INPUT))
     }
 
     // ═════════════════════════════════════════════════════════════════════
@@ -221,7 +227,7 @@ class LeyTurboV17914Test {
 
     @Test
     fun `el ajuste del ritual persiste en sus preferencias`() {
-        val ctx = ApplicationProvider.getApplication<android.content.Context>()
+        val ctx = RuntimeEnvironment.getApplication()
         assertFalse(FireStateBridge.pedirMotivoEnPase(ctx))
         FireStateBridge.guardarPedirMotivoEnPase(ctx, true)
         assertTrue(FireStateBridge.pedirMotivoEnPase(ctx))
@@ -276,7 +282,7 @@ class LeyTurboV17914Test {
     @Test
     fun `en breath no hay selector de motivos - directo al aliento`() {
         rule.montarHoja(PassStep.Breath)
-        rule.onNodeWithTag(FuegoTestTags.PA_TRIGGER).assertDoesNotExist()
+        assertTrue(rule.noExiste(FuegoTestTags.PA_TRIGGER))
         rule.onNodeWithTag(FuegoTestTags.PA_BREATH).assertExists()
     }
 
@@ -320,11 +326,11 @@ class LeyTurboV17914Test {
         var completa = 0
         rule.montarEntrega { completa++ }
         // A mitad de camino el bolsillo jamás se toca:
-        rule.mainClock.advanceTimeBy(ENTREGA_MS / 2)
+        rule.mainClock.advanceTimeBy(ENTREGA_MS.toLong() / 2)
         rule.waitForIdle()
         assertEquals(0, completa)
         // Al completar la animación rápida, la app destino abre AL INSTANTE:
-        rule.mainClock.advanceTimeBy(ENTREGA_MS + 100)
+        rule.mainClock.advanceTimeBy(ENTREGA_MS.toLong() + 100)
         rule.waitForIdle()
         assertEquals(1, completa)
     }
