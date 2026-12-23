@@ -4,6 +4,7 @@ import com.fuego.launcher.ui.screens.DrawerSection
 import com.fuego.launcher.ui.screens.PASES_AL_DIA
 import com.fuego.launcher.ui.screens.buildSections
 import com.fuego.launcher.ui.screens.railTargets
+import com.fuego.launcher.ui.state.DrawerApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
