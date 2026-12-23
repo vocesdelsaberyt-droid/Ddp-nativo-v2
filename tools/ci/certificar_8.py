@@ -246,7 +246,7 @@ def main():
                 "TU MEDIDA", "PRÓXIMAMENTE", "CANCELAR"]:
         exige(f"07 · «{txt}» en la hoja", f'text="{txt}"' in t)
     tokens = t.count('resource-id="pa-token-vivo"')
-    exige("07 · los 5 tokens circulares vivos", tokens >= 5, f"tokens={tokens}")
+    exige("07 · los 3 tokens circulares vivos (la ley del canon: passesTotal:3)", tokens >= 3, f"tokens={tokens}")
     # v17.9.13 · LA GEOMETRÍA DEL DOM, MEDIDA: la hoja reconstruida tiene que
     # caer en las MISMAS cajas del web85 (±3dp) — la cura definitiva del ⑤.
     def cerca(nombre: str, nodo_: dict | None, y: float, tol: float = 3.0):
