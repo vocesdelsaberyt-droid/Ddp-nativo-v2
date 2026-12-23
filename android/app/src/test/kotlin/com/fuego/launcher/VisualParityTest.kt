@@ -546,9 +546,9 @@ class VisualParityTest {
         val stateHolder = mutableStateOf(
             HomeUiState(
                 drawer = DrawerState(apps = listOf(toll).toPersistentList(), loading = false),
-                // v17.9.12-r11 · EL BOLSILLO DEL CANON: 5 pases (lo que el
-                // E2E siembra en fuego_fire_state.xml y la hoja respira).
-                fire = FireCounterState(passesAvailable = 5),
+                // v18.0.0 · EL BOLSILLO DEL CANON: 3 pases (passesTotal:3 del
+                // bundle r85 — «PASES · 3 AL DÍA»; el 5 viejo pisaba la ley).
+                fire = FireCounterState(passesAvailable = 3),
                 anchor = AnchorState(phrase = "NO APAGARÉ MI FUEGO INTERIOR"),
             ),
         )
@@ -611,7 +611,7 @@ class VisualParityTest {
         }
         rule.onNodeWithTag(FuegoTestTags.HOJA_PASES, useUnmergedTree = true).assertExists()
         rule.onNodeWithText("PASES").assertExists()
-        rule.onNodeWithText("· 5 AL DÍA").assertExists()
+        rule.onNodeWithText("· 3 AL DÍA").assertExists()
         rule.onNodeWithText("EL PASE").assertExists()
         rule.onNodeWithText("2 MIN").assertExists()
         rule.onNodeWithText("5 MIN").assertExists()
@@ -620,18 +620,22 @@ class VisualParityTest {
         rule.onNodeWithText("TU MEDIDA").assertExists()
         rule.onNodeWithText("PRÓXIMAMENTE").assertExists()
         rule.onNodeWithText("CANCELAR").assertExists()
-        // LOS TOKENS: 5 vivos con el bolsillo por defecto (5 pases).
+        // LOS TOKENS: 3 vivos con el bolsillo por defecto (3 pases).
         val tokens = rule.onAllNodesWithTag(FuegoTestTags.HOJA_PASES_TOKEN_VIVO, useUnmergedTree = true)
             .fetchSemanticsNodes()
-        assert(tokens.size == 5) {
-            "la hoja nació con ${tokens.size} tokens vivos (el canon mide 5)"
+        assert(tokens.size == 3) {
+            "la hoja nació con ${tokens.size} tokens vivos (el canon mide 3)"
         }
 
-        // UNA DOSIS DE VERDAD: «2 MIN» dispara GrantPass(2).
+        // v18.0.0 · UNA DOSIS DE VERDAD: «2 MIN» abre el RITUAL del original
+        // (PassDoseChosen → TRIGGER → BREATH → ENTREGA) — jamás la concesión
+        // seca: el aliento ES el precio de verdad.
         events.clear()
         rule.onNodeWithText("2 MIN").performTouchInput { click(center) }
-        assert(events.any { it is HomeUiEvent.GrantPass && it.minutes == 2 }) {
-            "la dosis «2 MIN» no disparó GrantPass(2)"
+        assert(events.any {
+            it is HomeUiEvent.PassDoseChosen && it.dosis.mins == 2 && it.dosis.cost == 2
+        }) {
+            "la dosis «2 MIN» no disparó PassDoseChosen(2→2)"
         }
 
         // CANCELAR cierra la hoja (y el banco aplica la ley real).
