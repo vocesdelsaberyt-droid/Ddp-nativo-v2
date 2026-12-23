@@ -364,11 +364,13 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-manifest")
     // v18.0.0-r8 · FASE 0 (TURBO): LAS GOLDENS DE LA CASA. roborazzi (el
     // motor de captura), roborazzi-compose (captureComposeImage) y
-    // roborazzi-junit4-rule (RoborazziRule) — verifyRoborazziDebug en la
+    // roborazzi-junit-rule (RoborazziRule) — verifyRoborazziDebug en la
     // lane rápida compara píxel a píxel contra los goldens del repo.
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.26.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.26.0")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit4-rule:1.26.0")
+    // v18.0.0-r9 · EL NOMBRE VERDAD EN MAVEN CENTRAL: el módulo del
+    // RoborazziRule es roborazzi-junit-rule (no "junit4-rule").
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.26.0")
     // El coroutine-test no hace falta: los tests miden geometría tras
     // mainClock.advanceUntilIdle() del compose test rule.
 }
