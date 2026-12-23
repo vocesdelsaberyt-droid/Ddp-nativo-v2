@@ -46,6 +46,17 @@ jobs:
         with:
           cache-read-only: false
 
+      # LA VERDAD DEL HOST: android/settings.gradle exige flutter.sdk
+      # (local.properties) — nace con el pub get del Flutter tool.
+      - name: Flutter 3.35.7 (caché)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          cache: true
+
+      - name: pub get (nace android/local.properties)
+        run: flutter pub get
+
       - name: Compilar debug (sin lint)
         working-directory: android
         run: ./gradlew :app:assembleDebug -x lint --stacktrace
