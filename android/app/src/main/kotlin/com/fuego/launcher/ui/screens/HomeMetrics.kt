@@ -43,9 +43,15 @@ internal object HomeMetrics {
     const val CLOCK_FONT = 80.6f        // 88·s (W200)
     const val CLOCK_LH = 78.2f          // 85,36·s (0,97em)
     const val CLOCK_LS = -2.29f         // -2,5·s
-    const val DATE_PAD_TOP = 7.33f     // 8·s
-    const val DATE_FONT = 12.83f        // 14·s (W300)
-    const val DATE_LH = 16.92f          // 18,48·s (1,32em)
+    // v18.0.0 · EL DÍA CRECE UN PUNTO (orden del Director tras el Redmi):
+    // 14 → 15px CSS (visual 12,83 → 13,75). La caja crece 1,22 (16,92 →
+    // 18,14) y el padding-top cede EXACTAMENTE ese crecimiento (7,33 →
+    // 6,11) para que el BOTTOM — la línea base compartida con el 45/100 —
+    // quede anclado en 141,75 y el aire sobre la divisoria siga siendo
+    // 7,34: la nivelación exacta y el aire limpio sobreviven al cambio.
+    const val DATE_PAD_TOP = 6.11f      // 8·s − el crecimiento de la caja
+    const val DATE_FONT = 13.75f        // 15·s (W300) — un punto más
+    const val DATE_LH = 18.14f          // 19,8·s (1,32em)
     const val DATE_LS = 0.34f           // 0,37·s
 
     // ── v17.9.12 · EL ANCLAJE ABSOLUTO DEL DOM (defecto ① del Redmi) ────
@@ -58,7 +64,9 @@ internal object HomeMetrics {
     //   .home-date      y = 124,83 · h = 16,92  → bottom 141,75
     //   .home-fire-num  y = 111,53 · h = 31,14  → bottom 142,67
     //   .home-divider.up y = 149,09            → aire 7,34 / 6,42 dp
-    const val DATE_TOP_DOM = 124.83f    // .home-date rect.y (con sat 10)
+    // v18.0.0 · con el día a 15px, la caja nace en 123,61 (bottom anclado
+    // en 141,75 — la línea base del 45/100 no se mueve).
+    const val DATE_TOP_DOM = 123.61f    // .home-date rect.y (con sat 10)
     const val NUM_TOP_DOM = 111.53f     // .home-fire-num rect.y
 
     // ── La llama y el número ───────────────────────────────────────────

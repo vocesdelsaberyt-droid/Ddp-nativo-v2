@@ -128,6 +128,11 @@ fun CasaRoot(
                 app = passesApp,
                 fire = state.fire,
                 phrase = state.anchor.phrase,
+                // v18.0.0 · el aliento respira la FOTO ANCLA de la casa y el
+                // ritual vive en el estado del cajón.
+                photoPath = state.anchor.photoPath,
+                passStep = state.drawer.passStep,
+                passDosis = state.drawer.passDosis,
                 onEvent = onEvent,
                 modifier = Modifier.align(Alignment.Center),
             )

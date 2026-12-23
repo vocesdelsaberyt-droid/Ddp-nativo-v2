@@ -204,6 +204,7 @@ fun HomeScreen(
                     AppZone(
                         apps = state.apps,
                         actionRow = state.actionRow,
+                        menuSession = state.menuSession,
                         revealed = revealed,
                         s = s,
                         onReveal = { if (!revealed) revealed = true },
@@ -506,6 +507,7 @@ private fun HomeDivider(
 private fun AppZone(
     apps: ImmutableList<AppRowState>,
     actionRow: AppRowState?,
+    menuSession: Long,
     revealed: Boolean,
     s: Float,
     onReveal: () -> Unit,
@@ -844,6 +846,10 @@ private fun AppZone(
         if (actionRow != null) {
             AppActionBar(
                 app = actionRow,
+                // v18.0.0 · la sesión del menú: la línea ámbar nace con CADA
+                // apertura (reabrir para la misma app ya no encuentra el
+                // Animatable muerto en 0f).
+                session = menuSession,
                 s = s,
                 onInfo = onInfo,
                 onUninstall = onUninstall,
@@ -865,6 +871,7 @@ private fun AppZone(
 @Composable
 private fun AppActionBar(
     app: AppRowState,
+    session: Long,
     s: Float,
     onInfo: (AppRowState) -> Unit,
     onUninstall: (AppRowState) -> Unit,
@@ -873,12 +880,16 @@ private fun AppActionBar(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(app.packageName) {
+    LaunchedEffect(session) {
         delay(FuegoMotion.DUR_ACTION_TIMEOUT.toLong())
         onClose()
     }
-    val progress = remember(app.packageName) { Animatable(1f) }
-    LaunchedEffect(app.packageName) {
+    // v18.0.0 · LA LÍNEA QUE SIEMPRE SE CONSUME (el defecto ③ del Redmi):
+    // el Animatable se aferra a la SESIÓN del menú (un pulso nuevo en cada
+    // apertura) — jamás a la identidad de la app, que repetida dejaba la
+    // línea estática en su valor muerto.
+    val progress = remember(session) { Animatable(1f) }
+    LaunchedEffect(session) {
         progress.animateTo(
             targetValue = 0f,
             animationSpec = tween(

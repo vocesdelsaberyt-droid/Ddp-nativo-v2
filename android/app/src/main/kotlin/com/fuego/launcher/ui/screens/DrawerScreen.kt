@@ -260,6 +260,11 @@ internal object FuegoTestTags {
     const val HOJA_PASES_DOSIS = "pa-dosis"
     const val HOJA_PASES_TOKEN_VIVO = "pa-token-vivo"
     const val HOJA_PASES_TOKEN_GASTADO = "pa-token-gastado"
+
+    // ── v18.0.0 · EL RITUAL DEL PASE (trigger → breath → entrega) ──
+    const val PA_TRIGGER = "pa-trigger"
+    const val PA_BREATH = "pa-breath"
+    const val PA_ENTREGA = "pa-entrega"
     const val HOJA_PASES_APP = "pa-app"
     const val HOJA_PASES_ORO = "pa-oro"
     // v17.9.13-r12 · la píldora «PRÓXIMAMENTE» en su caja exacta del DOM
@@ -505,6 +510,35 @@ internal fun buildSections(apps: List<DrawerApp>, query: String): List<DrawerSec
                 .thenBy { it },
         )
         .map { (letter, list) -> DrawerSection(letter, list) }
+}
+
+/**
+ * v18.0.0 · EL MAPA DE VERDAD DEL RIEL (el defecto ② del Redmi: arrastrar
+ * a la Y aterrizaba en la G). La lista del LazyColumn no son 2 ítems por
+ * sección: son 1 cabecera (stickyHeader TAMBIÉN es ítem) + N filas. El
+ * viejo «sectionIndex × 2» pisaba el error acumulado de TODAS las
+ * secciones previas — con A(3 apps) + G(1), la Y fantasma caía en el
+ * índice 4, que ES la cabecera de la G. La cura: suma prefijada EXACTA
+ * (1 + apps.size) y, para letras sin apps, la letra disponible
+ * inmediatamente ANTERIOR (o la primera si aún no hay nada por encima).
+ * PURO: el banco JVM lo prueba sin Compose (RailTargetsCanonTest).
+ */
+internal fun railTargets(
+    sections: List<DrawerSection>,
+    letters: List<String>,
+): Map<String, Int> {
+    var acc = 0
+    val starts = HashMap<String, Int>(sections.size)
+    sections.forEach { sec -> starts[sec.letter] = acc; acc += 1 + sec.apps.size }
+    val out = HashMap<String, Int>(letters.size)
+    var lastHit = -1
+    letters.forEach { letter ->
+        val direct = starts[letter]
+        if (direct != null) lastHit = direct
+        if (lastHit >= 0) out[letter] = lastHit
+        else if (sections.isNotEmpty()) out[letter] = 0
+    }
+    return out
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -770,11 +804,13 @@ private fun DrawerRail(
     val letterRestPx = 8f - (imeDesignPx * 0.008f).coerceIn(0f, 2.2f)
 
     fun scrollToLetter(letter: String) {
-        val sectionIndex = sections.indexOfFirst { it.letter == letter }
-        if (sectionIndex >= 0) {
+        // v18.0.0 · el índice REAL del LazyColumn (cabecera + todas las
+        // filas acumuladas), con caída a la letra anterior disponible.
+        val target = railTargets(sections, letters)[letter]
+        if (target != null) {
             scope.launch {
-                // 2 índices por sección (header + primera fila).
-                listState.animateScrollToItem(sectionIndex * 2)
+                // AL INSTANTE (el original asigna scrollTop sin animación).
+                listState.scrollToItem(target)
             }
         }
     }

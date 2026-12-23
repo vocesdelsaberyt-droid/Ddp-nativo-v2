@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -73,6 +74,8 @@ import com.fuego.launcher.ui.components.FuegoFlame
 import com.fuego.launcher.ui.state.DrawerApp
 import com.fuego.launcher.ui.state.FireCounterState
 import com.fuego.launcher.ui.state.HomeUiEvent
+import com.fuego.launcher.ui.state.PassDosis
+import com.fuego.launcher.ui.state.PassStep
 import com.fuego.launcher.ui.theme.FuegoColor
 import com.fuego.launcher.ui.theme.FuegoType
 import com.fuego.launcher.ui.theme.Roboto
@@ -114,19 +117,35 @@ import kotlinx.coroutines.launch
  * honesto, las alarmas y la contabilidad diferida), la hoja muere y la app
  * enemiga nace. CANCELAR cierra. TU MEDIDA es la promesa «PRÓXIMAMENTE».
  */
+/**
+ * v18.0.0 · LA LEY DEL BOLSILLO, VERBATIM DEL CANON: el bundle r85 renderiza
+ * «· passesTotal AL DÍA» con `passesTotal:3` («PASES · 3 AL DÍA» — el
+ * comentario del propio chunk lo certifica). El «5» de la v17.9.13 pisaba
+ * esa ley — el defecto ① del Redmi v18. La cabecera y los tokens beben de
+ * esta constante.
+ */
+internal const val PASES_AL_DIA = 3
+
 @Composable
 fun HojaPases(
     app: DrawerApp,
     fire: FireCounterState,
     phrase: String,
+    // v18.0.0 · EL RITUAL DEL PASE: la foto ancla del aliento y la fase
+    // viva (Idle → Trigger → Breath → Entrega) con su dosis elegida.
+    photoPath: String,
+    passStep: PassStep,
+    passDosis: PassDosis?,
     onEvent: (HomeUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
-    val total = 5
+    val total = PASES_AL_DIA
     val vivos = fire.passesAvailable.coerceIn(0, total)
     val fireLevel = fire.value.coerceIn(0, fire.cap.coerceAtLeast(1)) / 100f
+    // v18.0.0 · ¿el ritual respira? (el CANCELAR y el espejo cambian de ley)
+    val enRitual = passStep != PassStep.Idle
 
     // v17.9.13 · LA ESCALA DE LA HOJA: el lienzo del web85 es 360 de ancho
     // (los valores medidos), y escala por el ancho del cristal — jamás un dp
@@ -205,25 +224,62 @@ fun HojaPases(
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                    onEvent(HomeUiEvent.GrantPass(app, min))
+                    // v18.0.0 · el toque YA NO concede: abre el RITUAL del
+                    // original (trigger → breath → entrega). Cambiar de dosis
+                    // durante el aliento la reinicia («EL ALIENTO NACE DE NUEVO»).
+                    onEvent(HomeUiEvent.PassDoseChosen(app, PassDosis(min, coste)))
                 }
             }
 
             Spacer(Modifier.height((11f * s).dp))
             OroRow(s = s, alpha = alphaFila, sube = subeFila)
 
-            // ── .passes-mirror: LA FRASE DE LA CASA ───────────────────────────
-            Text(
-                text = phrase.ifBlank { "NO APAGARÉ MI FUEGO INTERIOR" },
-                style = TxMirror(s),
-                color = FuegoColor.Ink2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = (14.6f * s).dp)
-                    .testTag(FuegoTestTags.HOJA_PASES_MIRROR),
-            )
-            Spacer(Modifier.height((11f * s).dp))
+            // ── v18.0.0 · EL RITUAL (.pa-ritual, bajo las dosis) ────────────
+            // dosis → TRIGGER («¿QUÉ TE TRAJO AQUÍ?» · 5 fichas · OMITIR) →
+            // BREATH (foto ancla + aliento 15 s) → ENTREGA (el recibo).
+            if (passStep == PassStep.Trigger || passStep == PassStep.Breath) {
+                Spacer(Modifier.height((14f * s).dp))
+                Text(
+                    text = "TOCA OTRA DOSIS PARA CAMBIARLA · EL ALIENTO NACE DE NUEVO",
+                    style = TxPaOmitir(fp(s)),
+                    color = FuegoColor.Ink3,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height((8f * s).dp))
+                if (passStep == PassStep.Trigger) {
+                    PaseTriggerZone(
+                        onTrigger = { onEvent(HomeUiEvent.PassTriggerChosen(it)) },
+                        s = s,
+                    )
+                }
+                if (passStep == PassStep.Breath && passDosis != null) {
+                    // LA KEY DE LA DOSIS: cambiarla reinicia el aliento.
+                    key(passDosis.mins) {
+                        PaseBreath(
+                            photoPath = photoPath,
+                            phrase = phrase,
+                            s = s,
+                            onDone = { onEvent(HomeUiEvent.PassBreathDone) },
+                        )
+                    }
+                }
+            }
+
+            // ── .passes-mirror: LA FRASE DE LA CASA (solo en reposo) ─────────
+            if (!enRitual) {
+                Text(
+                    text = phrase.ifBlank { "NO APAGARÉ MI FUEGO INTERIOR" },
+                    style = TxMirror(s),
+                    color = FuegoColor.Ink2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = (14.6f * s).dp)
+                        .testTag(FuegoTestTags.HOJA_PASES_MIRROR),
+                )
+                Spacer(Modifier.height((11f * s).dp))
+            }
 
             // ── .passes-cancel ────────────────────────────────────────────────
             Text(
@@ -239,17 +295,31 @@ fun HojaPases(
                         indication = null,
                     ) {
                         view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                        onEvent(HomeUiEvent.ClosePassesSheet)
+                        // v18.0.0 · en ritual, CANCELAR muere con «PASE SIN
+                        // GASTAR» (el bolsillo jamás se toca); en reposo, la
+                        // hoja entera se cierra.
+                        if (enRitual) onEvent(HomeUiEvent.PassRitualCancel)
+                        else onEvent(HomeUiEvent.ClosePassesSheet)
                     }
                     .testTag(FuegoTestTags.HOJA_PASES_CANCELAR)
                     .padding(vertical = (12f * s).dp),
+            )
+        }
+
+        // ── v18.0.0 · LA ENTREGA (.pa-entrega, overlay absoluto) ────────────
+        if (passStep == PassStep.Entrega && passDosis != null) {
+            PaseEntrega(
+                appLabel = app.label,
+                dosis = passDosis,
+                s = s,
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// .pa-head — PASES · 5 AL DÍA · LOS CINCO TOKENES
+// .pa-head — PASES · 3 AL DÍA · LOS TRES TOKENES (passesTotal:3 del canon)
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** La cabecera: 41,3 de alto, los tokens arriba y el borde al pie. */
@@ -267,7 +337,7 @@ private fun HojaHead(total: Int, vivos: Int, s: Float) {
             modifier = Modifier.offset(x = 0.dp, y = (5.3f * s).dp),
         )
         Text(
-            text = "· 5 AL DÍA",
+            text = "· $PASES_AL_DIA AL DÍA",
             style = TxPaRule(fp(s)),
             color = FuegoColor.Ink2,
             modifier = Modifier.offset(x = (46.5f * s).dp, y = (5.6f * s).dp),

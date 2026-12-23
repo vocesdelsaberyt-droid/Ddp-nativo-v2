@@ -29,6 +29,14 @@ data class HomeUiState(
     val sheet: HomeSheet? = null,
     /** Fila con la barra de acciones contextuales abierta. */
     val actionRow: AppRowState? = null,
+    /**
+     * v18.0.0 · LA SESIÓN DEL MENÚ (el defecto ③ del Redmi): un pulso que
+     * nace con CADA apertura de la barra. La línea ámbar del temporizador
+     * se aferra a este pulso — reabrir el menú para la MISMA app reinicia
+     * su Animatable (la key packageName vieja lo dejaba muerto en 0f:
+     * «la línea estática que no se consume»).
+     */
+    val menuSession: Long = 0L,
     /** EL CAJÓN (FASE 3 · C): su verdad vive aparte, la home no respira con ella. */
     val drawer: DrawerState = DrawerState(),
 ) {
@@ -142,6 +150,23 @@ data class DrawerApp(
 
 /** La verdad viva del cajón. */
 @Immutable
+/**
+ * v18.0.0 · LAS FASES DEL RITUAL DEL PASE (r85 verbatim: idle → trigger →
+ * breath, y la entrega como recibo sobre la hoja). JAMÁS la concesión
+ * seca: el aliento ES el precio de verdad del original.
+ */
+enum class PassStep { Idle, Trigger, Breath, Entrega }
+
+/**
+ * Una dosis de la ley eE del bundle r85: [{mins:2,cost:2},{mins:5,cost:5},
+ * {mins:10,cost:12},{mins:15,cost:20}] — VERBATIM.
+ */
+data class PassDosis(val mins: Int, val cost: Int) {
+    companion object {
+        val DOSIS = listOf(PassDosis(2, 2), PassDosis(5, 5), PassDosis(10, 12), PassDosis(15, 20))
+    }
+}
+
 data class DrawerState(
     /** El catálogo completo, ordenado con Collator es (localeCompare "es"). */
     val apps: ImmutableList<DrawerApp> = persistentListOf(),
@@ -161,6 +186,16 @@ data class DrawerState(
      * ESTA hoja, composición nativa 1:1.
      */
     val passesApp: DrawerApp? = null,
+    /**
+     * v18.0.0 · EL RITUAL DEL PASE: tras elegir la dosis la hoja respira
+     * SU flujo — trigger («¿QUÉ TE TRAJO AQUÍ?») → breath (foto ancla +
+     * aliento de 15 s) → entrega (el recibo «N MIN») → la app nace.
+     */
+    val passStep: PassStep = PassStep.Idle,
+    /** La dosis que el dedo eligió (la ley eE: 2→2 · 5→5 · 10→12 · 15→20). */
+    val passDosis: PassDosis? = null,
+    /** El trigger elegido (OMITIR → null — el canon lo guarda igual). */
+    val passTrigger: String? = null,
 ) {
     /** ¿Esta app ya vive en una de las CUATRO de la home? */
     fun isPinned(pkg: String, favorites: List<String>): Boolean = pkg in favorites
@@ -217,6 +252,18 @@ sealed interface HomeUiEvent {
      * honesto, las alarmas, la contabilidad diferida) y la app nace.
      */
     data class GrantPass(val app: DrawerApp, val minutes: Int) : HomeUiEvent
+    /**
+     * v18.0.0 · EL RITUAL DEL PASE (r85 1:1): la dosis elegida abre el
+     * paso TRIGGER («¿QUÉ TE TRAJO AQUÍ?» + las 5 fichas + OMITIR) — la
+     * concesión nace SOLO tras el aliento completo.
+     */
+    data class PassDoseChosen(val app: DrawerApp, val dosis: PassDosis) : HomeUiEvent
+    /** La ficha del trigger (o OMITIR → null): nace el ALIENTO. */
+    data class PassTriggerChosen(val trigger: String?) : HomeUiEvent
+    /** El aliento respiró completo (15 s): nace el recibo de la entrega. */
+    data object PassBreathDone : HomeUiEvent
+    /** «PASE SIN GASTAR» — cancelar el ritual (el bolsillo jamás se toca). */
+    data object PassRitualCancel : HomeUiEvent
     /** CANCELAR de la hoja de pases (o ATRÁS del sistema sobre ella). */
     data object ClosePassesSheet : HomeUiEvent
     /** Long-press: la hoja de acciones de la app (dr-sheet). */

@@ -281,7 +281,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             is HomeUiEvent.OpenActionBar -> _uiState.update {
                 // Tocar la misma fila de nuevo cierra el menú (el gesto natural).
                 if (it.actionRow == event.app) it.copy(actionRow = null)
-                else it.copy(actionRow = event.app)
+                // v18.0.0 · cada apertura nace SU sesión: la línea ámbar del
+                // temporizador respira desde 1f aunque la app sea la misma
+                // (el defecto ③ del Redmi: la línea estática que no se consume).
+                else it.copy(actionRow = event.app, menuSession = it.menuSession + 1)
             }
 
             HomeUiEvent.CloseActionBar -> _uiState.update { it.copy(actionRow = null) }
@@ -383,6 +386,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                         pickerSlot = -1,
                         sheetApp = null,
                         passesApp = null,
+                        // v18.0.0 · el ritual muere con la hoja (fases a Idle).
+                        passStep = PassStep.Idle,
+                        passDosis = null,
+                        passTrigger = null,
                     ))
                 }
                 if (expiry > 0L) {
@@ -395,8 +402,64 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
+            // ── v18.0.0 · EL RITUAL DEL PASE (r85 1:1) ───────────────
+            // dosis → trigger («¿QUÉ TE TRAJO AQUÍ?» · 5 fichas · OMITIR)
+            // → breath (foto ancla + aliento 15 s) → entrega (recibo 2,4 s)
+            // → la concesión TRANQUILA nace y la app enemiga respira.
+            is HomeUiEvent.PassDoseChosen -> _uiState.update {
+                it.copy(drawer = it.drawer.copy(
+                    passesApp = event.app,
+                    passDosis = event.dosis,
+                    passStep = PassStep.Trigger,
+                ))
+            }
+
+            is HomeUiEvent.PassTriggerChosen -> _uiState.update {
+                it.copy(drawer = it.drawer.copy(
+                    passTrigger = event.trigger,
+                    passStep = PassStep.Breath,
+                ))
+            }
+
+            HomeUiEvent.PassBreathDone -> {
+                val st = _uiState.value
+                val dosis = st.drawer.passDosis
+                val app = st.drawer.passesApp
+                if (st.drawer.passStep == PassStep.Breath && dosis != null && app != null) {
+                    _uiState.update {
+                        it.copy(drawer = it.drawer.copy(passStep = PassStep.Entrega))
+                    }
+                    // r128: el recibo respira 2,4 s y la casa vuelve sola —
+                    // si el dedo canceló mientras tanto, el recibo muere sin
+                    // gastar (el bolsillo jamás se toca dos veces).
+                    viewModelScope.launch {
+                        delay(2_400L)
+                        val now = _uiState.value
+                        if (now.drawer.passStep == PassStep.Entrega &&
+                            now.drawer.passDosis == dosis
+                        ) {
+                            onEvent(HomeUiEvent.GrantPass(app, dosis.mins))
+                        }
+                    }
+                }
+            }
+
+            HomeUiEvent.PassRitualCancel -> _uiState.update {
+                it.copy(drawer = it.drawer.copy(
+                    passStep = PassStep.Idle,
+                    passDosis = null,
+                    passTrigger = null,
+                    passesApp = null,
+                ))
+            }
+
             HomeUiEvent.ClosePassesSheet -> _uiState.update {
-                it.copy(drawer = it.drawer.copy(passesApp = null))
+                it.copy(drawer = it.drawer.copy(
+                    passesApp = null,
+                    passStep = PassStep.Idle,
+                    passDosis = null,
+                    passTrigger = null,
+                ))
             }
 
             is HomeUiEvent.OpenDrawerSheet -> _uiState.update {
