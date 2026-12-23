@@ -265,6 +265,10 @@ internal object FuegoTestTags {
     const val PA_TRIGGER = "pa-trigger"
     const val PA_BREATH = "pa-breath"
     const val PA_ENTREGA = "pa-entrega"
+    // v17.9.14 · EL FUEGO REAL DEL RECIBO (la llama auténtica + el número
+    // 45→25): el banco JVM los lee por su resource-id.
+    const val PA_ENTREGA_FUEGO = "pa-entrega-fuego"
+    const val PA_ENTREGA_NUM = "pa-entrega-num"
     const val HOJA_PASES_APP = "pa-app"
     const val HOJA_PASES_ORO = "pa-oro"
     // v17.9.13-r12 · la píldora «PRÓXIMAMENTE» en su caja exacta del DOM

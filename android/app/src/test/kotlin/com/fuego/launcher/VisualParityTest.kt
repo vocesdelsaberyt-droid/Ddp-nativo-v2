@@ -567,10 +567,13 @@ class VisualParityTest {
                 },
             )
         }
-        // EL VIAJE REAL AL CAJÓN (v17.9.12-r4): el pager de la casa compone
-        // la página visible — la página del cajón nace con el MISMO gesto
-        // del Redmi (swipe lateral), y entonces su sello PASE respira.
-        rule.onRoot().performTouchInput { swipeLeft() }
+        // EL VIAJE REAL AL CAJÓN (v17.9.14 · LA DIRECCIÓN DE VERDAD): el
+        // pager de la casa compone la página visible — desde la ronda de los
+        // cinco ajustes el cajón vive a la IZQUIERDA (ley r85: dx>0 →
+        // r("drawer")) y el swipe DERECHO del Redmi lo nace. La página del
+        // cajón nace con el MISMO gesto del Redmi y entonces su sello PASE
+        // respira.
+        rule.onRoot().performTouchInput { swipeRight() }
         rule.mainClock.advanceTimeBy(700)
         rule.waitForIdle()
         rule.onNodeWithText("PASE").assertExists()
@@ -627,9 +630,10 @@ class VisualParityTest {
             "la hoja nació con ${tokens.size} tokens vivos (el canon mide 3)"
         }
 
-        // v18.0.0 · UNA DOSIS DE VERDAD: «2 MIN» abre el RITUAL del original
-        // (PassDoseChosen → TRIGGER → BREATH → ENTREGA) — jamás la concesión
-        // seca: el aliento ES el precio de verdad.
+        // v17.9.14 · UNA DOSIS DE VERDAD: «2 MIN» abre el RITUAL del original
+        // (PassDoseChosen → BREATH directo — la ley askTrigger:!1 del canon:
+        // el trigger solo respira con el ajuste pedirMotivoEnPase) — jamás
+        // la concesión seca: el aliento ES el precio de verdad.
         events.clear()
         rule.onNodeWithText("2 MIN").performTouchInput { click(center) }
         assert(events.any {

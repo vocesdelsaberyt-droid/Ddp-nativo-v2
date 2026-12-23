@@ -37,9 +37,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorMatrix
@@ -55,6 +53,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -63,12 +63,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.view.HapticFeedbackConstants
 import com.fuego.launcher.R
+import com.fuego.launcher.ui.components.FuegoFlame
 import com.fuego.launcher.ui.state.PassDosis
 import com.fuego.launcher.ui.state.PassStep
 import com.fuego.launcher.ui.theme.FuegoColor
 import com.fuego.launcher.ui.theme.FuegoType
 import com.fuego.launcher.ui.theme.Roboto
 import com.fuego.launcher.ui.theme.design
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
@@ -342,19 +344,72 @@ internal fun PaseBreath(
 }
 
 /**
- * EL RECIBO (.pa-entrega): overlay a sangre con fade .32s — kicker ember
- * («LA APP» de verdad, la ley r128), «N MIN» 44px w200 y el coste con
- * su llama. La casa vuelve sola 2,4 s después (el ViewModel manda).
+ * EL RECIBO (.pa-entrega) — v17.9.14 · EL FUEGO REAL QUE SE ENCOGE
+ * (ajuste 5 del Redmi, mandato del Director).
+ *
+ * La pantalla que sale tras elegir el pase («Gmail · 15 MIN») ahora
+ * respira el bolsillo de verdad:
+ *
+ *   · El kicker de la app REAL (la ley r128) y «N MIN» 44px w200 — la
+ *     identidad del recibo del canon, intactas.
+ *   · EL FUEGO REAL: la llama AUTÉNTICA de la casa — el MISMO motor
+ *     FuegoFlame de la home (FlamaEngine, seed 7; jamás un icono
+ *     inventado) — pintada al nivel que QUEDA (después del gasto, la ley
+ *     r103 «la casa ya cobró: la llama es la que TE QUEDA») y encogiéndose
+ *     en GPU (graphicsLayer, cero recomposición) con la ley de escala del
+ *     bundle (home-flame-box: 0.78 + 0.30·fuego/100) desde el tamaño del
+ *     fuego ANTES del gasto (ej. 45) hasta el suyo (ej. 25).
+ *   · EL NÚMERO REAL contando 45 → 25 (Canvas + TextMeasurer: redraw
+ *     puro, las maquetas de dígitos se cachean — cero recomposición por
+ *     frame) con su «/100» a la derecha.
+ *   · El coste con su llama auténtica pequeña (22×30 de r103, estática
+ *     como las de las dosis) y «−N».
+ *
+ * Al COMPLETAR la animación (1,1 s, la curva de la casa) nace
+ * [onAnimacionCompleta] → el ViewModel concede el pase y la app destino
+ * abre AL INSTANTE (getLaunchIntentForPackage = FLAG_ACTIVITY_NEW_TASK,
+ * sin esperas muertas). Si el dedo canceló a mitad de camino, el recibo
+ * sale de composición, la animación muere y el bolsillo jamás se toca.
  */
+
+/** La vida del recibo (la animación rápida del encogimiento). */
+internal const val ENTREGA_MS = 1_100
+
+/** El aire entre el número y el «/100» (el hueco del home-fire-num). */
+private const val NUM_GAP_DP = 6f
+
 @Composable
 internal fun PaseEntrega(
     appLabel: String,
     dosis: PassDosis,
+    fuegoAntes: Int,
+    fuegoDespues: Int,
     s: Float,
+    onAnimacionCompleta: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val fade = remember { Animatable(0f) }
     LaunchedEffect(Unit) { fade.animateTo(1f, tween(320, easing = BreathIn)) }
+
+    // EL ENCOGIMIENTO: un Animatable único manda el número (Canvas) y la
+    // escala de la llama (graphicsLayer) — ambos en fase de dibujo.
+    val encoge = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        encoge.animateTo(1f, tween(ENTREGA_MS, easing = BreathIn))
+        onAnimacionCompleta()
+    }
+
+    // LA LEY DE ESCALA DE LA CASA (bundle home-flame-box verbatim:
+    // 0.78 + 0.30·max(0,min(100,intensity))/100). La llama nace al tamaño
+    // del fuego ANTES del gasto y respira hasta su tamaño final.
+    val escalaAntes = ESCALA_LLAMA(fuegoAntes)
+    val escalaDespues = ESCALA_LLAMA(fuegoDespues)
+    val factorInicial = if (escalaDespues > 0f) {
+        (escalaAntes / escalaDespues).coerceIn(0.5f, 3f)
+    } else {
+        1f
+    }
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -365,29 +420,112 @@ internal fun PaseEntrega(
             .background(FuegoColor.Bg)
             .padding(horizontal = (30f * s).dp),
     ) {
-        // .pa-entrega-kicker: ember · 11px · ls 2,5.
+        // .pa-entrega-kicker: ember · 11px · ls 2,5 (la app REAL, ley r128).
         Text(
             text = appLabel.uppercase(),
             style = TxEntregaKicker(fp(s)),
             color = FuegoColor.Ember,
         )
         Spacer(Modifier.height((16f * s).dp))
-        // .pa-entrega-mins: Sora 200 · 44px · ls −1,5 · lh 1 · ink.
+        // .pa-entrega-mins: Roboto 200 · 44px · ls −1,5 · lh 1 · ink.
         Text(
             text = "${dosis.mins} MIN",
             style = TxEntregaMins(fp(s)),
             color = FuegoColor.Ink,
         )
-        Spacer(Modifier.height((6f * s).dp))
-        // .pa-entrega-cost: la llama (12) + «−N» · gap 6 · ink2.
-        Row {
-            Canvas(modifier = Modifier.size((12f * s).dp)) { drawLlamaRecibo(this) }
+
+        Spacer(Modifier.height((28f * s).dp))
+
+        // LA LLAMA AUTÉNTICA (el mismo motor de la home, seed 7): pintada
+        // al nivel que QUEDA (r103) y encogiéndose de la escala ANTES a la
+        // suya — GPU puro (graphicsLayer), cero recomposición por frame.
+        Box(
+            contentAlignment = Alignment.BottomCenter,
+            modifier = Modifier
+                .size(width = (120f * s).dp, height = (160f * s).dp)
+                .testTag(FuegoTestTags.PA_ENTREGA_FUEGO),
+        ) {
+            FuegoFlame(
+                evolution = (fuegoDespues.coerceIn(0, 100)) / 100f,
+                seed = 7,
+                modifier = Modifier
+                    .size(width = (108f * s).dp, height = (148f * s).dp)
+                    .graphicsLayer {
+                        val f = factorInicial + (1f - factorInicial) * encoge.value
+                        scaleX = f
+                        scaleY = f
+                    },
+            )
+        }
+
+        Spacer(Modifier.height((10f * s).dp))
+
+        // EL NÚMERO REAL contando 45 → 25 (redraw puro: el Canvas lee el
+        // Animatable en fase de dibujo y el TextMeasurer cachea cada
+        // maqueta de dígitos — jamás una recomposición por frame).
+        val medidor = entregaMedidor()
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height((52f * s).dp)
+                .testTag(FuegoTestTags.PA_ENTREGA_NUM),
+        ) {
+            val n = fuegoAntes +
+                ((fuegoDespues - fuegoAntes).toFloat() * encoge.value).roundToInt()
+            val medNum = medidor.measure("$n")
+            val medSuf = medidor.measure("/100")
+            val gap = (NUM_GAP_DP * s).dp.toPx()
+            val totalW = medNum.size.width + gap + medSuf.size.width
+            val x0 = (size.width - totalW) / 2f
+            val cy = size.height / 2f
+            drawText(
+                medNum,
+                topLeft = Offset(x0, cy - medNum.size.height / 2f),
+            )
+            drawText(
+                medSuf,
+                topLeft = Offset(x0 + medNum.size.width + gap, cy - medSuf.size.height / 2f),
+            )
+        }
+
+        Spacer(Modifier.height((20f * s).dp))
+
+        // .pa-entrega-cost: la llama auténtica pequeña (22×30 de r103) +
+        // «−N» · gap 6 · ink2. Estática (la ley de las llamas pequeñas de
+        // la hoja — cuatro latidos de 120 fps la ahogaban).
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FuegoFlame(
+                evolution = (fuegoDespues.coerceIn(0, 100)) / 100f,
+                seed = 7,
+                animated = false,
+                modifier = Modifier.size(width = (22f * s).dp, height = (30f * s).dp),
+            )
             Spacer(Modifier.width((6f * s).dp))
             Text(
                 text = "−${dosis.cost}",
                 style = TxEntregaCost(fp(s)),
                 color = FuegoColor.Ink2,
             )
+        }
+    }
+}
+
+/**
+ * LA LEY DE ESCALA DE LA CASA (bundle r85 verbatim: home-flame-box)
+ * translateX(-50%) scale(0.78+0.30·max(0,min(100,intensity))/100).
+ */
+internal fun ESCALA_LLAMA(fuego: Int): Float =
+    0.78f + 0.30f * fuego.coerceIn(0, 100) / 100f
+
+/** El medidor del número del recibo (cachea cada maqueta de dígitos). */
+@Composable
+private fun entregaMedidor(): (String) -> androidx.compose.ui.text.TextLayoutResult {
+    val medidor = rememberTextMeasurer()
+    val estNum = TxEntregaMins(fp(1f)).copy(color = FuegoColor.Ink)
+    val estSuf = TxEntregaSufijo(fp(1f)).copy(color = FuegoColor.Ink2)
+    return remember(estNum, estSuf) {
+        { texto: String ->
+            medidor.measure(texto, style = if (texto == "/100") estSuf else estNum)
         }
     }
 }
@@ -507,6 +645,16 @@ private fun TxEntregaMins(s: Float) = TextStyle(
     letterSpacing = (-1.5f * s).sp,
 )
 
+/** El «/100» del número del recibo (el .d del home-fire-num): Roboto 300 · 16. */
+private fun TxEntregaSufijo(s: Float) = TextStyle(
+    fontFamily = Roboto,
+    fontWeight = FontWeight.W300,
+    fontSize = (16f * s).sp,
+    lineHeight = (22f * s).sp,
+    lineHeightStyle = CajaLineaRitual,
+    letterSpacing = 0.sp,
+)
+
 /** .pa-entrega-cost: JBM 400 · 11. */
 private fun TxEntregaCost(s: Float) = TextStyle(
     fontFamily = FuegoType.JetBrainsMono,
@@ -522,33 +670,6 @@ private val CajaLineaRitual = LineHeightStyle(
     alignment = LineHeightStyle.Alignment.Center,
     trim = LineHeightStyle.Trim.None,
 )
-
-/** La llama del recibo (.fl-vida 12 de r103) — el goteo del precio de verdad. */
-internal fun drawLlamaRecibo(scope: DrawScope) {
-    val w = scope.size.width
-    val h = scope.size.height
-    scope.drawOval(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0xFFFF8A1F), Color(0xFFC24E00)),
-            center = Offset(w * 0.5f, h * 0.38f),
-            radius = w * 0.55f,
-        ),
-        topLeft = Offset(w * 0.08f, h * 0.04f),
-        size = Size(w * 0.84f, h * 0.62f),
-    )
-    scope.drawOval(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0xFFFFE0A3), Color(0xFFFFB53D00)),
-            center = Offset(w * 0.5f, h * 0.40f),
-            radius = w * 0.30f,
-        ),
-        topLeft = Offset(w * 0.28f, h * 0.22f),
-        size = Size(w * 0.44f, h * 0.34f),
-    )
-    scope.drawRoundRect(
-        color = Color(0xFF3A2A12),
-        topLeft = Offset(w * 0.30f, h * 0.86f),
-        size = Size(w * 0.40f, h * 0.10f),
-        cornerRadius = CornerRadius(w * 0.06f, w * 0.06f),
-    )
-}
+// v17.9.14 (ajuste 5) · drawLlamaRecibo (los óvalos pintados a mano) MUERE:
+// el recibo viste la llama AUTÉNTICA de la casa (FuegoFlame, el mismo motor
+// de la home) — jamás un icono inventado.

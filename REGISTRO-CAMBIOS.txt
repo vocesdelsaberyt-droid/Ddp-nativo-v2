@@ -1,4 +1,75 @@
 ╔══════════════════════════════════════════════════════════════════════╗
+═ REGISTRO DE CAMBIOS · v17.9.14 · LOS CINCO AJUSTES QUIRÚRGICOS (MODO TURBO) ═
+╚══════════════════════════════════════════════════════════════════════╝
+Base: v18.0.0-r9 (todo su trabajo se CONSERVA · versión etiquetada 17.9.14
+por orden del Director · versionCode 1709014). Prueba física del Redmi
+(v17.9.13/v18): cinco ajustes quirúrgicos con entrega turbo (CI Turbo JVM,
+sin emulador).
+
+① EL TOQUE QUE MIENTE (HomeScreen · AppZone): un swipe horizontal o
+   vertical sobre las CUATRO disparaba por error el toque corto y abría
+   una app. La causa: el up disparaba onOpenApp sin mirar el
+   desplazamiento total (el arrastre exigía long-press primero). La cura
+   — la ley del Director en `LeyToqueCorto` (pura, probada): el toque
+   SOLO abre si hypot(dx, dy) es ESTRICTAMENTE menor que
+   viewConfiguration.touchSlop y no hubo ningún gesto activo; el
+   movimiento ≥ slop mata el menú temporizado (la ley eY del original) y
+   cancela el toque. Además los movimientos sin reclamar dejan de
+   consumirse: el swipe derecho sobre las CUATRO también nace el cajón.
+
+② LA DIRECCIÓN DEL CAJÓN (CasaRoot): el cajón se abría con swipe hacia
+   la izquierda; el original (f-safe onPointerUp, bundle r85) manda
+   |dx|>60 && |dx|>1.5|dy| → dx>0 ? r("drawer") : r("league") — swipe
+   hacia la DERECHA. La casa remapa el pager: página 0 = CAJÓN,
+   página 1 = HOME (inicial). El dedo de izquierda a derecha arrastra la
+   casa y el cajón entra con transición fluida finger-follow 1:1. ATRÁS
+   en el cajón vuelve a la home. El swipe izquierdo sobre la home ya no
+   abre nada (la LIGA nativa llegará con su ronda).
+
+③ EL DIRECTO AL ALIENTO (HomeViewModel · HomeUiState · FireStateBridge):
+   la dosis caía al TRIGGER («¿QUÉ TE TRAJO AQUÍ?»); el canon vive
+   `askTrigger:!1` (offset 32425 del bundle) — motivos DESACTIVADOS por
+   defecto. La cura: `pasoTrasDosis(pedirMotivo)` (pura, probada) — por
+   defecto BREATH directo (foto ancla + aliento 15 s); el código del
+   trigger NO se borra: respira detrás del flag `pedirMotivoEnPase`
+   (persistido en fuego_ritual_pases, listo para AJUSTES del futuro).
+
+④ LA FRASE MUERTA (HojaPases): «TOCA OTRA DOSIS PARA CAMBIARLA · EL
+   ALIENTO NACE DE NUEVO» (.pa-switch-law del bundle, offset 172479)
+   eliminada por mandato del Director — override deliberado del canon,
+   la trayectoria escrita en el fuente y en el banco (la hoja en Breath
+   jamás la renderiza).
+
+⑤ EL FUEGO REAL EN LA ENTREGA (PaseRitual · HomeUiState ·
+   HomeViewModel): el recibo («Gmail · 15 MIN») no mostraba el fuego del
+   usuario ni su reducción. La cura: el recibo congeló el bolsillo al
+   nacer (passFuegoAntes/Despues — ej. 45 → 25) y ahora respira:
+   · la llama AUTÉNTICA de la casa — FuegoFlame (el MISMO motor de la
+     home, FlamaEngine seed 7; drawLlamaRecibo, el icono inventado,
+     MUERE) pintada al nivel que QUEDA (la ley r103) y encogiéndose en
+     GPU (graphicsLayer, cero recomposición) con la ley de escala del
+     bundle (0.78 + 0.30·fuego/100) desde el tamaño del 45 al del 25;
+   · el NÚMERO REAL contando 45 → 25 (Canvas + TextMeasurer, redraw
+     puro, maquetas de dígitos cacheadas) con su «/100»;
+   · el coste con su llama auténtica pequeña (22×30 de r103) y «−N».
+   La concesión nace AL COMPLETAR la animación (1,1 s, PassEntregaDone)
+   — la app destino abre AL INSTANTE (getLaunchIntentForPackage =
+   FLAG_ACTIVITY_NEW_TASK), sin la espera fija de 2,4 s del r128.
+   Cancelar a mitad de camino muere sin gastar (el bolsillo jamás se
+   toca dos veces).
+
+EL BANCO (LeyTurboV17914Test · JVM sin emulador): 12 pruebas que
+   custodian las cinco leyes — hypot estricto, la verdad del swipe
+   (derecha abre · izquierda no abre nada), askTrigger:!1 con su
+   persistencia, la frase muerta y la entrega completa (identidad del
+   canon, ley de escala, concesión SOLO al completar la animación).
+   VisualParityTest viaja a la ley nueva (swipe derecho al cajón).
+
+HERENCIA v18.0.0-r9: el ritual completo, la herramienta ci-fast.yml,
+   los goldens Roborazzi, el riel A–Z con su Map exacto, «3 AL DÍA», la
+   línea ámbar de 6 s y la fecha +1pt — todo vivo.
+
+╔══════════════════════════════════════════════════════════════════════╗
 ═ REGISTRO DE CAMBIOS · v17.9.12 · LOS CINCO DEFECTOS DEL REDMI CURADOS ═
 ╚══════════════════════════════════════════════════════════════════════╝
 Base: v17.9.11 (todo su trabajo se CONSERVA). Auditoría visual del Redmi

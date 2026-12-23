@@ -136,6 +136,10 @@ fun HojaPases(
     photoPath: String,
     passStep: PassStep,
     passDosis: PassDosis?,
+    // v17.9.14 (ajuste 5) · EL FUEGO REAL del recibo, congelado en el
+    // estado al nacer la entrega (ej. 45 → 25 tras pagar la dosis).
+    fuegoAntes: Int,
+    fuegoDespues: Int,
     onEvent: (HomeUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -235,18 +239,17 @@ fun HojaPases(
             OroRow(s = s, alpha = alphaFila, sube = subeFila)
 
             // ── v18.0.0 · EL RITUAL (.pa-ritual, bajo las dosis) ────────────
-            // dosis → TRIGGER («¿QUÉ TE TRAJO AQUÍ?» · 5 fichas · OMITIR) →
-            // BREATH (foto ancla + aliento 15 s) → ENTREGA (el recibo).
+            // dosis → breath (foto ancla + aliento 15 s) → ENTREGA (el recibo
+            // con el FUEGO REAL 45→25 animado).
+            // v17.9.14 (ajuste ③): el TRIGGER («¿QUÉ TE TRAJO AQUÍ?») solo
+            // respira si el ajuste pedirMotivoEnPase lo manda — por defecto
+            // la dosis cae DIRECTO al aliento (ley askTrigger:!1 del canon).
+            // v17.9.14 (ajuste ④): la frase «TOCA OTRA DOSIS PARA CAMBIARLA ·
+            // EL ALIENTO NACE DE NUEVO» (el .pa-switch-law del bundle,
+            // offset 172479) MUERE por mandato del Director — override
+            // deliberado del canon, aquí quedó escrito.
             if (passStep == PassStep.Trigger || passStep == PassStep.Breath) {
                 Spacer(Modifier.height((14f * s).dp))
-                Text(
-                    text = "TOCA OTRA DOSIS PARA CAMBIARLA · EL ALIENTO NACE DE NUEVO",
-                    style = TxPaOmitir(fp(s)),
-                    color = FuegoColor.Ink3,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height((8f * s).dp))
                 if (passStep == PassStep.Trigger) {
                     PaseTriggerZone(
                         onTrigger = { onEvent(HomeUiEvent.PassTriggerChosen(it)) },
@@ -308,10 +311,15 @@ fun HojaPases(
 
         // ── v18.0.0 · LA ENTREGA (.pa-entrega, overlay absoluto) ────────────
         if (passStep == PassStep.Entrega && passDosis != null) {
+            // v17.9.14 (ajuste 5): el recibo respira el FUEGO REAL (antes →
+            // después del gasto) y su animación manda la concesión al final.
             PaseEntrega(
                 appLabel = app.label,
                 dosis = passDosis,
+                fuegoAntes = fuegoAntes.coerceAtLeast(0),
+                fuegoDespues = fuegoDespues.coerceAtLeast(0),
                 s = s,
+                onAnimacionCompleta = { onEvent(HomeUiEvent.PassEntregaDone) },
                 modifier = Modifier.fillMaxSize(),
             )
         }

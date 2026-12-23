@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Genera el informe PDF visual de la v18.0.0 (capturas a página completa).
+"""Genera el informe PDF visual de la v17.9.14 (capturas a página completa).
 
 Uso: informe_visual.py <dir_capturas> <salida.pdf> <resumen.json>
 
-v18.0.0: portada con el veredicto del RITUAL DEL PASE COMPLETO + el canon 3 AL DÍA
+v17.9.14: portada con el veredicto del RITUAL DEL PASE COMPLETO + el canon 3 AL DÍA
 (certificacion-8.json), una página por captura real con su pie (qué defecto
 certifica) y las comparaciones side-by-side. Cero imágenes falsas.
 """
@@ -60,10 +60,10 @@ def main():
     c.rect(0, 0, PW, PH, fill=1, stroke=0)
     y = PH - 40
     c.setFont(f, 16); c.setFillColorRGB(*EMBER)
-    c.drawString(30, y, "FUEGO · Dopamine Detox Phone v18.0.0")
+    c.drawString(30, y, "FUEGO · Dopamine Detox Phone v17.9.14")
     y -= 20
     c.setFont(f, 10); c.setFillColorRGB(*INK2)
-    c.drawString(30, y, "Informe visual · El ritual del pase completo (v18.0.0) · capturas reales a página completa")
+    c.drawString(30, y, "Informe visual · El ritual del pase completo (v17.9.14) · capturas reales a página completa")
     y -= 26
     c.setFont(f, 9); c.setFillColorRGB(*INK)
     filas = [

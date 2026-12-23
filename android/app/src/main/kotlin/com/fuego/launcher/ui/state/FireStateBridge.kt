@@ -257,6 +257,27 @@ object FireStateBridge {
     }
 
     // ═══════════════════════════════════════════════════════════════════════
+    // v17.9.14 · EL AJUSTE DEL RITUAL (ajuste ③ del Redmi): la ley del canon
+    // `askTrigger:!1` (offset 32425 del bundle r85) — la selección de motivos
+    // («¿QUÉ TE TRAJO AQUÍ?») vive DESACTIVADA por defecto. El flag respira
+    // en SUS preferencias (fichero propio, nunca el de la casa) y queda
+    // preparado para el selector de AJUSTES del futuro.
+    // ═══════════════════════════════════════════════════════════════════════
+    private const val RITUAL_PREFS = "fuego_ritual_pases"
+    private const val KEY_PEDIR_MOTIVO = "pedir_motivo_en_pase"
+
+    /** ¿El pase pregunta el motivo? El canon: NO (flujo directo al aliento). */
+    fun pedirMotivoEnPase(context: Context): Boolean =
+        context.getSharedPreferences(RITUAL_PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_PEDIR_MOTIVO, false)
+
+    /** Activa/desactiva la pregunta de motivos (ajuste del futuro). */
+    fun guardarPedirMotivoEnPase(context: Context, pedir: Boolean) {
+        context.getSharedPreferences(RITUAL_PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_PEDIR_MOTIVO, pedir).apply()
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
     // EL CAJÓN Y LAS CUATRO (FASE 3 · C) — escrituras a la bóveda Dart con
     // el MISMO formato del motor (setStringList de Flutter = JSON String),
     // lecturas del muro y del peaje, y el catálogo con Collator es-ES.

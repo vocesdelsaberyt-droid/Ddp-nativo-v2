@@ -490,7 +490,31 @@ private fun HomeDivider(
 
 // ═════════════════════════════════════════════════════════════════════════
 // LA ZONA DE LAS CUATRO — UN SOLO pointerInput, gestos unificados.
+// v17.9.14 · LA LEY DEL TOQUE PURO (ajuste ① del Redmi): el toque corto
+// SOLO abre si el desplazamiento total down→up — hypot(dx, dy) — es
+// estrictamente menor que viewConfiguration.touchSlop y no hubo ningún
+// gesto activo (swipe, menú o arrastre). Los movimientos sin reclamar
+// DEJAN DE CONSUMIRSE: el pager de la casa ve el swipe horizontal y el
+// cajón nace fluido también desde las CUATRO (ley r85: dx>0 → drawer).
 // ═════════════════════════════════════════════════════════════════════════
+
+/**
+ * LA LEY DEL TOQUE PURO (pura, probada en el banco JVM): la decisión de
+ * si un up abre una app o es solo el final de un gesto que manda.
+ */
+internal object LeyToqueCorto {
+    /** ¿El dedo pasó el borde del toque? (hypot(dx, dy) ≥ touchSlop). */
+    fun pasoElBorde(dx: Float, dy: Float, touchSlop: Float): Boolean =
+        kotlin.math.hypot(dx, dy) >= touchSlop
+
+    /** ¿Este up abre la app? Toque corto puro: sin swipe, sin menú, sin drag. */
+    fun abreAlSoltar(
+        swiped: Boolean,
+        longPressed: Boolean,
+        longAtUp: Boolean,
+        dragStarted: Boolean,
+    ): Boolean = !swiped && !longPressed && !longAtUp && !dragStarted
+}
 
 /**
  * Las CUATRO: 186,86dp (204·s), cuatro filas de 46,47. La pulsación larga
@@ -631,6 +655,11 @@ private fun AppZone(
                                 var lastY = down.position.y
                                 val downTime = down.uptimeMillis
                                 val originIndex = index
+                                // v17.9.14 · EL TOQUE QUE MIENTE (ajuste ①): la
+                                // bandera del gesto que manda — con movimiento
+                                // total ≥ touchSlop este dedo JAMÁS abre una app
+                                // (ni al soltar, ni con menú temporizado).
+                                var swiped = false
 
                                 while (true) {
                                     // EL RELOJ DEL LONG-PRESS: el primer await
@@ -666,8 +695,21 @@ private fun AppZone(
                                     esperando = false
                                     val change = event.changes.firstOrNull { it.id == down.id }
                                         ?: break
+                                    // v17.9.14 · EL PAGER TOMÓ EL GESTO: un swipe
+                                    // horizontal de la casa cruzó SU slop y consumió
+                                    // los eventos — la zona suelta el dedo aquí
+                                    // mismo, sin abrir nada (el cajón manda).
+                                    if (change.isConsumed && !dragStarted && !longPressed) {
+                                        pressedIndex = -1
+                                        break
+                                    }
                                     if (change.changedToUp()) {
-                                        val longAtUp = change.uptimeMillis - downTime >= 500
+                                        // v17.9.14 (ajuste ①): la retención al soltar
+                                        // exige un dedo QUE NO SE MOVIÓ — el original
+                                        // mata el temporizador del long-press con el
+                                        // primer movimiento (eY: |dx|>8 || |dy|>8).
+                                        val longAtUp = !swiped &&
+                                            change.uptimeMillis - downTime >= 500
                                         if (dragStarted) {
                                             view.performHapticFeedback(
                                                 HapticFeedbackConstants.GESTURE_END,
@@ -684,15 +726,47 @@ private fun AppZone(
                                                 )
                                                 onOpenMenu(app)
                                             }
-                                        } else if (app.ghost) {
-                                            onPickSlot(app.slot)
-                                        } else {
-                                            onOpenApp(app)
+                                        } else if (LeyToqueCorto.abreAlSoltar(
+                                                swiped, longPressed, longAtUp, dragStarted,
+                                            )
+                                        ) {
+                                            if (app.ghost) {
+                                                onPickSlot(app.slot)
+                                            } else {
+                                                onOpenApp(app)
+                                            }
                                         }
+                                        // si el dedo se movió (swiped): el gesto que
+                                        // manda no abre — la app jamás nace por error.
                                         pressedIndex = -1
                                         break
                                     }
-                                    if (!longPressed && change.uptimeMillis - downTime >= 500) {
+                                    // v17.9.14 · EL DESPLAZAMIENTO TOTAL (ambos ejes,
+                                    // hypot): al pasar el borde del toque el gesto se
+                                    // convierte en swipe — mata el menú temporizado
+                                    // (la ley del original) y cancela el toque corto.
+                                    val dx = change.position.x - down.position.x
+                                    val dyTotal = change.position.y - down.position.y
+                                    if (!swiped &&
+                                        LeyToqueCorto.pasoElBorde(
+                                            dx, dyTotal, viewConfiguration.touchSlop,
+                                        )
+                                    ) {
+                                        swiped = true
+                                        pressedIndex = -1
+                                        // El menú que respiraba con el dedo quieto
+                                        // muere cuando el dedo manda un swipe.
+                                        if (menuAbierto && !longPressed) {
+                                            menuAbierto = false
+                                            onCloseActions()
+                                        }
+                                    }
+                                    // El menú temporizado exige un dedo que NO cruzó
+                                    // el borde (el original mata el reloj con el
+                                    // primer movimiento).
+                                    if (!longPressed && !swiped &&
+                                        change.uptimeMillis - downTime >= 500
+                                    ) {
                                         longPressed = true
                                         view.performHapticFeedback(
                                             HapticFeedbackConstants.LONG_PRESS,
@@ -767,7 +841,15 @@ private fun AppZone(
                                         }
                                     }
                                     lastY = change.position.y
-                                    change.consume()
+                                    // v17.9.14 · EL CONSUMO QUE MANDA: sólo se
+                                    // reclaman los movimientos con gesto propio
+                                    // (menú o arrastre de fila). Un swipe sin
+                                    // reclamar deja respirar los eventos: el pager
+                                    // de la casa ve el swipe horizontal y el cajón
+                                    // nace fluido también desde las CUATRO.
+                                    if (dragStarted || longPressed || menuAbierto) {
+                                        change.consume()
+                                    }
                                 }
                             }
                         }

@@ -158,6 +158,15 @@ data class DrawerApp(
 enum class PassStep { Idle, Trigger, Breath, Entrega }
 
 /**
+ * v17.9.14 · LA LEY DEL PASO TRAS LA DOSIS (ajuste ③): el canon vive
+ * `askTrigger:!1` (offset 32425 del bundle r85) — sin el ajuste, la dosis
+ * cae DIRECTO al aliento (foto ancla + 15 s); con él, pasa por el trigger
+ * de los motivos. Función PURA: el banco JVM la custodia.
+ */
+fun pasoTrasDosis(pedirMotivo: Boolean): PassStep =
+    if (pedirMotivo) PassStep.Trigger else PassStep.Breath
+
+/**
  * Una dosis de la ley eE del bundle r85: [{mins:2,cost:2},{mins:5,cost:5},
  * {mins:10,cost:12},{mins:15,cost:20}] — VERBATIM.
  */
@@ -196,6 +205,21 @@ data class DrawerState(
     val passDosis: PassDosis? = null,
     /** El trigger elegido (OMITIR → null — el canon lo guarda igual). */
     val passTrigger: String? = null,
+    /**
+     * v17.9.14 · LA LEY askTrigger:!1 del canon (offset 32425 del bundle):
+     * la selección de motivos vive DESACTIVADA por defecto — la dosis pasa
+     * DIRECTO al aliento. El ajuste activable del futuro (persistido en
+     * SharedPreferences por FireStateBridge).
+     */
+    val pedirMotivoEnPase: Boolean = false,
+    /**
+     * v17.9.14 · EL FUEGO REAL DEL RECIBO, congelado al nacer la entrega:
+     * passFuegoAntes es el fuego que el usuario tenía antes del gasto
+     * (ej. 45) y passFuegoDespues el que le queda (ej. 45 − coste).
+     * −1 = no congelado (la entrega aún no nació).
+     */
+    val passFuegoAntes: Int = -1,
+    val passFuegoDespues: Int = -1,
 ) {
     /** ¿Esta app ya vive en una de las CUATRO de la home? */
     fun isPinned(pkg: String, favorites: List<String>): Boolean = pkg in favorites
@@ -262,6 +286,12 @@ sealed interface HomeUiEvent {
     data class PassTriggerChosen(val trigger: String?) : HomeUiEvent
     /** El aliento respiró completo (15 s): nace el recibo de la entrega. */
     data object PassBreathDone : HomeUiEvent
+    /**
+     * v17.9.14 · LA ANIMACIÓN DEL RECIBO COMPLETÓ (el fuego real contó
+     * 45 → 25 y la llama auténtica se encogió en GPU): la concesión
+     * TRANQUILA nace y la app destino abre AL INSTANTE — sin esperas muertas.
+     */
+    data object PassEntregaDone : HomeUiEvent
     /** «PASE SIN GASTAR» — cancelar el ritual (el bolsillo jamás se toca). */
     data object PassRitualCancel : HomeUiEvent
     /** CANCELAR de la hoja de pases (o ATRÁS del sistema sobre ella). */

@@ -60,6 +60,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         refreshFire()
         refreshApps()
         refreshDrawer()
+        // v17.9.14 · LA LEY askTrigger:!1 del canon: el ajuste del ritual
+        // (¿el pase pregunta el motivo?) vive en SUS preferencias — false
+        // por defecto (la dosis cae DIRECTO al aliento).
+        _uiState.update {
+            it.copy(drawer = it.drawer.copy(
+                pedirMotivoEnPase = FireStateBridge.pedirMotivoEnPase(appContext),
+            ))
+        }
     }
 
     /** El ciclo de vida manda: el ticker vive solo con la pantalla viva. */
@@ -410,7 +418,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(drawer = it.drawer.copy(
                     passesApp = event.app,
                     passDosis = event.dosis,
-                    passStep = PassStep.Trigger,
+                    // v17.9.14 (ajuste 3): la ley `askTrigger:!1` del canon
+                    // (offset 32425 del bundle r85) — el paso TRIGGER solo
+                    // respira con el ajuste pedirMotivoEnPase; por defecto
+                    // la dosis cae DIRECTO al aliento (foto ancla + 15 s).
+                    passStep = pasoTrasDosis(it.drawer.pedirMotivoEnPase),
                 ))
             }
 
@@ -426,21 +438,34 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 val dosis = st.drawer.passDosis
                 val app = st.drawer.passesApp
                 if (st.drawer.passStep == PassStep.Breath && dosis != null && app != null) {
+                    // v17.9.14 · EL FUEGO REAL SE CONGELA AQUÍ: el recibo
+                    // respira la verdad del bolsillo (ej. 45 → 25 tras el
+                    // coste). El bolsillo AÚN NO SE TOCA — la entrega pinta
+                    // la cuenta y la concesión nace cuando la animación
+                    // COMPLETA (PassEntregaDone) — cancelar a mitad de camino
+                    // muere sin gastar (el bolsillo jamás se toca dos veces).
                     _uiState.update {
-                        it.copy(drawer = it.drawer.copy(passStep = PassStep.Entrega))
+                        it.copy(drawer = it.drawer.copy(
+                            passStep = PassStep.Entrega,
+                            passFuegoAntes = st.fire.value,
+                            passFuegoDespues = (st.fire.value - dosis.cost).coerceAtLeast(0),
+                        ))
                     }
-                    // r128: el recibo respira 2,4 s y la casa vuelve sola —
-                    // si el dedo canceló mientras tanto, el recibo muere sin
-                    // gastar (el bolsillo jamás se toca dos veces).
-                    viewModelScope.launch {
-                        delay(2_400L)
-                        val now = _uiState.value
-                        if (now.drawer.passStep == PassStep.Entrega &&
-                            now.drawer.passDosis == dosis
-                        ) {
-                            onEvent(HomeUiEvent.GrantPass(app, dosis.mins))
-                        }
-                    }
+                }
+            }
+
+            // v17.9.14 (ajuste 5): la animación del recibo (el fuego real
+            // contando 45 → 25 y la llama auténtica encogiéndose en GPU)
+            // COMPLETÓ — la app destino nace AL INSTANTE (sin esperas
+            // muertas): la espera fija de 2,4 s del r128 muere. Si el dedo
+            // canceló mientras la animación vivía, el estado ya no es
+            // Entrega y el bolsillo jamás se toca.
+            HomeUiEvent.PassEntregaDone -> {
+                val now = _uiState.value
+                val dosis = now.drawer.passDosis
+                val app = now.drawer.passesApp
+                if (now.drawer.passStep == PassStep.Entrega && dosis != null && app != null) {
+                    onEvent(HomeUiEvent.GrantPass(app, dosis.mins))
                 }
             }
 
