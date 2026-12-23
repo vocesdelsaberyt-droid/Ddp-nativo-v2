@@ -472,8 +472,10 @@ internal fun PaseEntrega(
         ) {
             val n = fuegoAntes +
                 ((fuegoDespues - fuegoAntes).toFloat() * encoge.value).roundToInt()
-            val medNum = medidor.measure("$n")
-            val medSuf = medidor.measure("/100")
+            // medidor ya ES la función (String) → TextLayoutResult: cada
+            // maqueta distinta queda cacheada dentro del TextMeasurer.
+            val medNum = medidor("$n")
+            val medSuf = medidor("/100")
             val gap = (NUM_GAP_DP * s).dp.toPx()
             val totalW = medNum.size.width + gap + medSuf.size.width
             val x0 = (size.width - totalW) / 2f
