@@ -754,7 +754,7 @@ private fun OroRow(s: Float, alpha: Animatable<Float, *>, sube: Animatable<Float
  * su cursiva verdadera ya casa 1:1 con la oblicua sintética del Chromium
  * (902 contra 883px, Δ2%) — escalarla la dejaba 6,5% corta.
  */
-private fun fp(s: Float): Float = s * HomeMetrics.DESIGN_W / HomeMetrics.WEB85_W
+internal fun fp(s: Float): Float = s * HomeMetrics.DESIGN_W / HomeMetrics.WEB85_W
 
 /** .pa-head .t «PASES»: Roboto 600 · 11px · ls 2. */
 private fun TxPaKicker(s: Float) = TextStyle(

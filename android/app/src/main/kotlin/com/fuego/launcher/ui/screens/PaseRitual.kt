@@ -111,9 +111,6 @@ private val DiscShadow = Color(0x99000000)
 /** #00000061 — el velo interior de la foto. */
 private val PhotoVeil = Color(0x61000000)
 
-/** La ley de tinta de la hoja (r12): fp = s · 360/393 — el --fp-s real. */
-internal fun fp(s: Float): Float = s * 360f / 393f
-
 /** La curva del original: cubic-bezier(.215, .61, .355, 1) — easeOutCubic. */
 private val BreathIn = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)
 
@@ -218,6 +215,9 @@ internal fun PaseBreath(
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
+    // v18.0.0-r3 · el contexto sale AQUÍ: dentro del remember no hay
+    // contexto composable (el compilador lo rechaza, y tiene razón).
+    val ctx = LocalContext.current
 
     // El latido único de los 15 s (el reloj del aliento).
     val ring = remember { Animatable(0f) }
@@ -290,7 +290,7 @@ internal fun PaseBreath(
                     val raw = photoPath.takeIf { it.isNotBlank() }
                         ?.let { runCatching { BitmapFactory.decodeFile(it) }.getOrNull() }
                         ?: BitmapFactory.decodeResource(
-                            LocalContext.current.resources,
+                            ctx.resources,
                             R.drawable.fuego_anchor_leon,
                         )
                     raw?.asImageBitmap()
@@ -299,7 +299,7 @@ internal fun PaseBreath(
                     Image(
                         bitmap = bitmap,
                         contentDescription = null,
-                        contentScale = ContentScale.Cover,
+                        contentScale = ContentScale.Crop,
                         colorFilter = ColorMatrixColorFilter(fotoDelAliento()),
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -394,20 +394,21 @@ internal fun PaseEntrega(
 
 // ── La foto del aliento: grayscale() contrast(1.06) brightness(.86) ──────
 private fun fotoDelAliento(): ColorMatrix {
-    // grayscale (la matriz de luminancia del CSS) → contrast 1,06 → brightness .86.
-    val gray = ColorMatrix().apply { setToSaturation(0f) }
+    // grayscale (luminancia CSS) → contrast(1,06) → brightness(.86), todo en
+    // UNA matriz manual (ColorMatrix de Compose no conoce postConcat):
+    //   fila = coef · c · b ; offset = (0,5 − 0,5·c) · b
     val c = 1.06f
     val b = 0.86f
-    val cb = ColorMatrix(
+    val k = c * b
+    val off = (0.5f - 0.5f * c) * b
+    return ColorMatrix(
         floatArrayOf(
-            c * b, 0f, 0f, 0f, (0.5f - 0.5f * c) * b,
-            0f, c * b, 0f, 0f, (0.5f - 0.5f * c) * b,
-            0f, 0f, c * b, 0f, (0.5f - 0.5f * c) * b,
+            0.213f * k, 0.715f * k, 0.072f * k, 0f, off,
+            0.213f * k, 0.715f * k, 0.072f * k, 0f, off,
+            0.213f * k, 0.715f * k, 0.072f * k, 0f, off,
             0f, 0f, 0f, 1f, 0f,
         ),
     )
-    gray.postConcat(cb)
-    return gray
 }
 
 /** La entrada escalonada de las fichas (pa-row-in .48s both, delay 55ms). */
