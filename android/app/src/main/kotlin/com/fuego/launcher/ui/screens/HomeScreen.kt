@@ -565,7 +565,15 @@ private fun AppZone(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(zoneH)
+            // v17.9.13-r12 · LA CUARTA FILA SOBRE EL DOCK (la ley open-zone
+            // del original): con el menú abierto el contenedor respira
+            // listH (menú + las CUATRO) — el web85 mide .home-apps 186,86
+            // con las filas SANGRANDO por debajo (fav-row 4 en y 744,7,
+            // su pie en 791,2 sobre el dock 748): la fila cuarta se pinta
+            // ENCIMA del dock. Con height(zoneH) el LazyColumn se medía a
+            // 186,86 y el viewport MATABA la fila 4 (el CI sólo veía tres
+            // filas con el menú abierto — el web85 ve cuatro).
+            .height(if (open) listH else zoneH)
             .testTag(FuegoTestTags.HOME_APP_ZONE)
             // El velo se abre con una pulsación larga en la zona (la ley
             // eE de .home-apps): SOLO vive cuando las filas duermen.

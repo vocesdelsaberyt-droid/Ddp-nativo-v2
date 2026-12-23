@@ -155,6 +155,18 @@ def main():
     exige("04 · chips del menú", all(f'text="{x}"' in t for x in ["INFO", "NOMBRE", "BLOQUEAR", "CERRAR"]))
     exige("04 · barra con temporizador", nodo(t, rid="home-action-bar") is not None and
           nodo(t, rid="home-action-progress") is not None)
+    # v17.9.13-r12 · LAS CUATRO FILAS CON EL MENÚ ABIERTO (la ley open-zone
+    # del original): el web85 mide las 4 fav-rows con la barra viva y la 4ª
+    # SANGRA sobre el dock (fav-row y=744,7 · pie 791,2 · dock 748). El
+    # viewport que medía 186,86 mataba la fila 4 — el CI sólo veía tres.
+    filas_menu = [nodo(t, rid=f"home-app-row-{i}") for i in range(4)]
+    exige("04 · las CUATRO filas con el menú abierto", all(f is not None for f in filas_menu),
+          [bool(f) for f in filas_menu])
+    dock_menu = nodo(t, rid="home-dock")
+    if all(f is not None for f in filas_menu) and dock_menu:
+        exige("04 · la fila 4 sangra sobre el dock (overflow del original)",
+              filas_menu[3]["bottom"] >= dock_menu["top"] - 3,
+              f"fila4.bottom={filas_menu[3]['bottom']:.0f} · dock.top={dock_menu['top']:.0f}")
 
     # ── 05 · DRAG LIMITADO (defecto ③) ──────────────────────────────────
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -245,6 +257,16 @@ def main():
     cerca("«2 MIN»", nodo(t, text="2 MIN"), 171.2)
     cerca("«15 MIN»", nodo(t, text="15 MIN"), 385.9)
     cerca("la fila del oro", nodo(t, rid="pa-oro"), 438.2)
+    # v17.9.13-r12 · LA PÍLDORA EN SU CAJA EXACTA: 74,91 de ancho (el rect
+    # del web85) — antes nacía de la métrica de la fuente y respiraba ancha
+    # o estrecha según el cristal; la caja manda y el texto se centra.
+    pildora = nodo(t, rid="pa-oro-pill")
+    if pildora:
+        ancho_p = pildora["right"] - pildora["left"]
+        exige("07 · la píldora en su caja del DOM (74,91)", abs(ancho_p - 74.91) <= 3.0,
+              f"píldora={ancho_p:.1f}dp (DOM 74,91)")
+    else:
+        exige("07 · la píldora en su caja del DOM (74,91)", False, "ausente")
     # El CANCELAR es un botón de 37,1dp: el cajón táctil lo expande a 48
     # (el minimum touch target de la casa) — la verdad es su CENTRO, el del
     # DOM (533,1 + 37,1/2 = 551,65).

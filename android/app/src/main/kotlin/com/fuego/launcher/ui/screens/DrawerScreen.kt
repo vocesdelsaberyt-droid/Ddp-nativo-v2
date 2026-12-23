@@ -262,6 +262,9 @@ internal object FuegoTestTags {
     const val HOJA_PASES_TOKEN_GASTADO = "pa-token-gastado"
     const val HOJA_PASES_APP = "pa-app"
     const val HOJA_PASES_ORO = "pa-oro"
+    // v17.9.13-r12 · la píldora «PRÓXIMAMENTE» en su caja exacta del DOM
+    // (74,91 × 17,33) — el banco la mide por su resource-id.
+    const val HOJA_PASES_PILL = "pa-oro-pill"
     const val HOJA_PASES_MIRROR = "pa-mirror"
     const val HOJA_PASES_CANCELAR = "pa-cancelar"
 

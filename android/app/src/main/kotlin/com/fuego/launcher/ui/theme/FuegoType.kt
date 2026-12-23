@@ -83,7 +83,16 @@ object FuegoType {
     val Anton = FontFamily(Font(R.font.anton_regular, FontWeight.W400))
 
     /** JetBrains Mono 500: datos, contadores y monospace. */
-    val JetBrainsMono = FontFamily(Font(R.font.jetbrains_mono_medium, FontWeight.W500))
+    // v17.9.13-r12 · EL JBM REGULAR NACE (la cura de la tinta gorda de la
+    // hoja): la casa sólo tenía el Medium (W500) — todo lo que pedía W400
+    // (el sub de TU MEDIDA, los costes −2/−5/−12/−20, la píldora, «· 5 AL
+    // DÍA») se vestía Medium y la tinta engordaba frente al Chromium del
+    // web85 (trazos 9-10px contra 5-8px medidos a 3×). El archivo es EL del
+    // original (assets/web85/fonts/JetBrainsMono-Regular.ttf, hash 769bcd…).
+    val JetBrainsMono = FontFamily(
+        Font(R.font.jetbrains_mono_regular, FontWeight.W400),
+        Font(R.font.jetbrains_mono_medium, FontWeight.W500),
+    )
 
     // ── Escala del home (Tabla 8) ─────────────────────────────────────────
     /**

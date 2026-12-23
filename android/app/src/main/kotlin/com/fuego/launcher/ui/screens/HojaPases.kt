@@ -183,7 +183,7 @@ fun HojaPases(
             // ── .pa-app «EL PASE» ────────────────────────────────────────────
             Text(
                 text = "EL PASE",
-                style = TxPaApp(s),
+                style = TxPaApp(fp(s)),
                 color = FuegoColor.Ember,
                 modifier = Modifier
                     .padding(start = (1.8f * s).dp)
@@ -228,7 +228,7 @@ fun HojaPases(
             // ── .passes-cancel ────────────────────────────────────────────────
             Text(
                 text = "CANCELAR",
-                style = TxCancel(s),
+                style = TxCancel(fp(s)),
                 color = FuegoColor.Ink3,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -262,13 +262,13 @@ private fun HojaHead(total: Int, vivos: Int, s: Float) {
     ) {
         Text(
             text = "PASES",
-            style = TxPaKicker(s),
+            style = TxPaKicker(fp(s)),
             color = FuegoColor.Ink,
             modifier = Modifier.offset(x = 0.dp, y = (5.3f * s).dp),
         )
         Text(
             text = "· 5 AL DÍA",
-            style = TxPaRule(s),
+            style = TxPaRule(fp(s)),
             color = FuegoColor.Ink2,
             modifier = Modifier.offset(x = (46.5f * s).dp, y = (5.6f * s).dp),
         )
@@ -347,7 +347,7 @@ private fun DosisPase(
         // .mins: Roboto 400 16 · ls −0,1 · a 19,3 del techo (y 46,8 del cajón).
         Text(
             text = "$minutos MIN",
-            style = TxMins(s),
+            style = TxMins(fp(s)),
             color = FuegoColor.Ink,
             modifier = Modifier.offset(x = (19.3f * s).dp, y = (19.3f * s).dp),
         )
@@ -368,7 +368,7 @@ private fun DosisPase(
         // El coste (JBM 11, #8A8A8A) a 22,7 del techo y 19,4 del borde.
         Text(
             text = "−$coste",
-            style = TxCost(s),
+            style = TxCost(fp(s)),
             color = FuegoColor.Ink2,
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -590,26 +590,32 @@ private fun OroRow(s: Float, alpha: Animatable<Float, *>, sube: Animatable<Float
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        Spacer(Modifier.width((10f * s).dp))
+        Spacer(Modifier.width((10.08f * s).dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "TU MEDIDA",
-                style = TxOroTitle(s),
+                style = TxOroTitle(fp(s)),
                 color = FuegoColor.Pearl,
             )
             Spacer(Modifier.height((2.5f * s).dp))
             Text(
                 text = "de 1 a 30 min · al precio justo de tu fuego",
-                style = TxOroSub(s),
+                style = TxOroSub(fp(s)),
                 color = FuegoColor.Ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.width((10f * s).dp))
-        // .r103-oro-pill: «PRÓXIMAMENTE» con su brillo que barre cada 3,4 s
+        Spacer(Modifier.width((10.08f * s).dp))
+        // .r103-oro-pill: «PRÓXIMAMENTE» con su brillo que barre cada 3,4 s.
+        // v17.9.13-r12 · LA CAJA EXACTA DEL DOM: 74,91 × 17,33 (rect de la
+        // píldora) — la caja ya no depende de la métrica de la fuente; el
+        // texto respira centrado dentro (el banco la mide por su testTag).
         Box(
             modifier = Modifier
+                .width((74.91f * s).dp)
+                .height((17.33f * s).dp)
+                .testTag(FuegoTestTags.HOJA_PASES_PILL)
                 .clip(RoundedCornerShape(99.dp))
                 .background(Gold.copy(alpha = 0.13f))
                 .border(1.dp, Gold.copy(alpha = 0.42f), RoundedCornerShape(99.dp))
@@ -635,25 +641,50 @@ private fun OroRow(s: Float, alpha: Animatable<Float, *>, sube: Animatable<Float
                     )
                 }
                 .padding(horizontal = (7f * s).dp, vertical = (3.5f * s).dp),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = "PRÓXIMAMENTE",
-                style = TxPill(s),
+                style = TxPill(fp(s)),
                 color = Gold,
             )
         }
-        Spacer(Modifier.width((10f * s).dp))
-        Text(
-            text = "›",
-            style = TxOroGo(s),
-            color = Gold.copy(alpha = 0.75f),
-        )
+        Spacer(Modifier.width((10.08f * s).dp))
+        // .r103-oro-go «›»: la caja del DOM mide 4dp de ancho (el trazo del
+        // glifo); el Text respira centrado en ella y su tinta sangra al aire
+        // del padding, como el inline span del original.
+        Box(
+            modifier = Modifier.width((4f * s).dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "›",
+                style = TxOroGo(fp(s)),
+                color = Gold.copy(alpha = 0.75f),
+            )
+        }
     }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // LOS ESTILOS (px CSS del web85, escalados por s)
 // ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * v17.9.13-r12 · EL --fp-s DE LA HOJA (la cura de la tinta grande): el web85
+ * vive en un lienzo de 393px de ancho escalado por transform a 360
+ * (--fp-s = 360/393 = 0,916) — las CAJAS del DOM ya viajan escaladas (los
+ * rects de Playwright) y aquí viven con s; pero el getComputedStyle de las
+ * FUENTES reporta el px ANTES de la escala (11,5px), y pintar 11,5sp
+ * directamente daba una hoja ~9% más grande que el original (medido en el
+ * CI: «TU MEDIDA» 234px de tinta contra 210 del web85 · el sub de TU MEDIDA
+ * trunca en «jus…» donde el web85 trunca en «justo…» · «PASES» 120 contra
+ * 108). La tinta manda por fp = s · 360/393 — la MISMA ley de la casa
+ * (HomeMetrics.homeTextScale). El espejo .passes-mirror se queda con s:
+ * su cursiva verdadera ya casa 1:1 con la oblicua sintética del Chromium
+ * (902 contra 883px, Δ2%) — escalarla la dejaba 6,5% corta.
+ */
+private fun fp(s: Float): Float = s * HomeMetrics.DESIGN_W / HomeMetrics.WEB85_W
 
 /** .pa-head .t «PASES»: Roboto 600 · 11px · ls 2. */
 private fun TxPaKicker(s: Float) = TextStyle(
