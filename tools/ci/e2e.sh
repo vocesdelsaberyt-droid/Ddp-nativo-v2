@@ -335,7 +335,7 @@ timeout 20 adb shell uiautomator dump /sdcard/orden_reinicio.xml >/dev/null 2>&1
 adb pull /sdcard/orden_reinicio.xml screenshots/orden_reinicio.xml >/dev/null 2>&1 || true
 
 # ── 06 · CAJÓN CON SELLOS PASE DE VERDAD (el defecto ④) ────────────────
-timeout 12 adb shell input touchscreen swipe 900 1200 150 1200 300
+timeout 12 adb shell input touchscreen swipe 150 1200 900 1200 300
 sleep 3
 # v17.9.13-r21 · UN SOLO RIEL CHICO: el clúster «Prueba» vive justo bajo
 # el plegue (Ajedrez asomaba a 696dp con la fila cortada); 233dp de riel
@@ -377,7 +377,7 @@ timeout 12 adb shell input keyevent 4
 sleep 2
 timeout 12 adb shell input keyevent 4
 sleep 3
-timeout 12 adb shell input touchscreen swipe 900 1200 150 1200 300
+timeout 12 adb shell input touchscreen swipe 150 1200 900 1200 300
 sleep 3
 timeout 12 adb shell input tap 540 280
 sleep 2
