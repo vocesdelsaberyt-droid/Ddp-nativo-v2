@@ -9,6 +9,9 @@ plugins {
     // declararse en settings.gradle (apply false) y aplicarse AQUÍ, con
     // la misma versión que org.jetbrains.kotlin.android (2.2.20).
     id "org.jetbrains.kotlin.plugin.compose"
+    // v18.0.0-r8 · FASE 0 (TURBO): el banco de goldens 1:1 — la lane
+    // rápida corre verifyRoborazziDebug (píxel a píxel, sin emulador).
+    id "io.github.takahirom.roborazzi"
 }
 
 def localProperties = new Properties()
@@ -359,6 +362,13 @@ dependencies {
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.compose.ui:ui-test-manifest")
+    // v18.0.0-r8 · FASE 0 (TURBO): LAS GOLDENS DE LA CASA. roborazzi (el
+    // motor de captura), roborazzi-compose (captureComposeImage) y
+    // roborazzi-junit4-rule (RoborazziRule) — verifyRoborazziDebug en la
+    // lane rápida compara píxel a píxel contra los goldens del repo.
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.26.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.26.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit4-rule:1.26.0")
     // El coroutine-test no hace falta: los tests miden geometría tras
     // mainClock.advanceUntilIdle() del compose test rule.
 }

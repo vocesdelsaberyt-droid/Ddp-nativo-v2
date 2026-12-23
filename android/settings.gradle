@@ -87,6 +87,12 @@ plugins {
     // se aplica ESTE plugin con la MISMA versión del Kotlin del proyecto.
     // Una versión distinta a 2.2.20 produce un fallo seco de compilación.
     id "org.jetbrains.kotlin.plugin.compose" version "2.2.20" apply false
+    // v18.0.0-r8 · FASE 0 · LA PIEZA QUE FALTABA DEL MANDATO TURBO: el
+    // banco de GOLDENS Roborazzi — verifyRoborazziDebug compara píxel a
+    // píxel contra las capturas en la lane rápida. El plugin SOLO
+    // registra tareas: sin tests con captureRoboImage, verify es no-op
+    // y verde — las goldens migran lote a lote (Lote A → B → C).
+    id "io.github.takahirom.roborazzi" version "1.26.0" apply false
 }
 
 include ":app"

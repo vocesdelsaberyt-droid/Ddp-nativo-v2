@@ -65,6 +65,24 @@ jobs:
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
+      # v18.0.0-r8 · FASE 0 · LAS GOLDENS: verifyRoborazziDebug compara
+      # píxel a píxel contra las capturas del repo (migración lote a lote).
+      # El fallo deja su evidencia (diff/delta) en el artifact del paso 9.
+      - name: Goldens Roborazzi (verifyRoborazziDebug)
+        working-directory: android
+        run: ./gradlew :app:verifyRoborazziDebug --stacktrace
+
+      - name: La evidencia del rojo (diffs Roborazzi + informes de test)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: turbo-rojo-roborazzi-diffs
+          path: |
+            android/app/build/outputs/roborazzi/
+            android/app/build/reports/tests/
+          retention-days: 3
+          if-no-files-found: ignore
+
       - name: Resumen
         if: always()
         run: |
