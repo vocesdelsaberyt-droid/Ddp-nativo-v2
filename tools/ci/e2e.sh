@@ -207,6 +207,29 @@ doble_toque() {  # v17.9.13-r24 · LOS DOS TOQUES EN PARALELO DESDE EL HOST:
   wait
 }
 
+# ── v18.0.1 · EL CAJÓN ENTRA AUN CON SWIFTSHADER DESPISTADO ───────────
+# La corrida del tag v17.9.14 lo delató (24 PASS · 26 FAIL · toda la
+# cascada 06/07/08 muerta tras UN solo swipe): el `input touchscreen swipe`
+# de 300 ms muere sin cruzar el slop del pager cuando el emulador degrada
+# los MOVE bajo SwiftShader (el WARN del flujo 05 es el mismo morro).
+# La ley nueva: 600 ms y hasta 4 intentos, con sondeo del riel entre
+# intentos — JAMÁS keyevent 4 dentro del bucle (el ATRÁS sin BackHandler
+# en la home mata la actividad y la casa entera se apaga).
+abre_cajon() {
+  for i in 1 2 3 4; do
+    timeout 12 adb shell input touchscreen swipe 150 1200 900 1200 600
+    sleep 3
+    timeout 20 adb shell uiautomator dump /sdcard/cajon_probe.xml >/dev/null 2>&1 || true
+    D=$(timeout -k 5 10 adb shell cat /sdcard/cajon_probe.xml 2>/dev/null) || true
+    if echo "$D" | grep -q 'dr-rail\|dr-buscador\|Prueba'; then
+      echo "CAJÓN abierto (intento $i)"
+      return 0
+    fi
+    echo "cajón dormido (intento $i) — el dedo repite"
+  done
+  echo "AVISO: el cajón no abrió tras 4 intentos (SwiftShader)"
+}
+
 # ── 01 · HOME EN REPOSO (foto + dock; la divisoria respira) ────────────
 adb shell am start -n com.fuego.launcher/.ui.HomeActivity
 sleep 45
@@ -335,8 +358,8 @@ timeout 20 adb shell uiautomator dump /sdcard/orden_reinicio.xml >/dev/null 2>&1
 adb pull /sdcard/orden_reinicio.xml screenshots/orden_reinicio.xml >/dev/null 2>&1 || true
 
 # ── 06 · CAJÓN CON SELLOS PASE DE VERDAD (el defecto ④) ────────────────
-timeout 12 adb shell input touchscreen swipe 150 1200 900 1200 300
-sleep 3
+abre_cajon
+sleep 1
 # v17.9.13-r21 · UN SOLO RIEL CHICO: el clúster «Prueba» vive justo bajo
 # el plegue (Ajedrez asomaba a 696dp con la fila cortada); 233dp de riel
 # lo centra entero con su sello. El sondeo reienta CHICO (jamás el salto
@@ -377,8 +400,8 @@ timeout 12 adb shell input keyevent 4
 sleep 2
 timeout 12 adb shell input keyevent 4
 sleep 3
-timeout 12 adb shell input touchscreen swipe 150 1200 900 1200 300
-sleep 3
+abre_cajon
+sleep 1
 timeout 12 adb shell input tap 540 280
 sleep 2
 timeout 12 adb shell input text "A"

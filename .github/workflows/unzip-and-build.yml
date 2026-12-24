@@ -1,16 +1,27 @@
-name: CI Industrial Android · v17.9.14 · El ritual del pase completo + Emulador KVM
+name: CI Industrial Android · v18.0.1 · La línea correcta (+ emulador opcional)
 
-# v17.9.14 · LA PUERTA DEL CIERRE (no en cada push):
+# v18.0.1 · LA PUERTA DEL CIERRE (no en cada push):
 #   · El carril rápido (JVM, 3-5 min) vive en ci-fast.yml y corre en cada
-#     push. ESTE workflow — emulador real, capturas, PDF y Release — solo
-#     nace por workflow_dispatch o al etiquetar una versión. El emulador
-#     deja de ser el precio de cada ronda.
+#     push. ESTE workflow — APK release, forense y Release — nace por
+#     workflow_dispatch o al etiquetar una versión. El emulador deja de
+#     ser el precio de cada ronda.
+#   · v18.0.1 · LA ENTREGA NO CUELGA DEL EMULADOR: el APK + la forense +
+#     el Release nacen SIEMPRE (sin emulador, ~15 min). La certificación
+#     E2E (capturas + PDF + dom-paridad) vive detrás de la puerta
+#     con_emulador (solo dispatch, a mano). El sello de versión se LEE
+#     del pubspec (2b): jamás un nombre viejo clavado en el workflow.
 #   · KVM fail-fast + cache de system-images: el boot infierno muere aquí.
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      con_emulador:
+        description: '¿Encender el emulador E2E (capturas + PDF)? Por defecto NO — el APK no cuelga de él.'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: release-${{ github.ref }}
@@ -57,6 +68,22 @@ jobs:
           APP_DIR=$(dirname "$ANDROID_DIR")
           echo "APP_DIR=$APP_DIR" >> $GITHUB_ENV
           echo "ANDROID_DIR=$ANDROID_DIR" >> $GITHUB_ENV
+
+      - name: 2b. LA VERSIÓN DE VERDAD (el pubspec manda — jamás un sello viejo)
+        run: |
+          # v18.0.1 · EL FIN DE LOS SELLOS CLAVADOS: el nombre del APK, la
+          # identidad aapt2, el tag del release y el PDF se LEEN del
+          # pubspec.yaml. Una ronda nueva = un número nuevo, cero diffs de
+          # workflow (el bug que bautizó «v17.9.14» un árbol ya muerto).
+          APPYAML="$GITHUB_WORKSPACE/$APP_DIR/pubspec.yaml"
+          [ -f "$APPYAML" ] || APPYAML=$(find "$GITHUB_WORKSPACE" -maxdepth 2 -name pubspec.yaml | head -n 1)
+          LINEA=$(grep -E '^version:' "$APPYAML")
+          VER=$(echo "$LINEA" | sed -E 's/version: ([0-9.]+)\+[0-9]+/\1/')
+          VCODE=$(echo "$LINEA" | sed -E 's/version: [0-9.]+\+([0-9]+)/\1/')
+          [ -n "$VER" ] && [ -n "$VCODE" ] || { echo "FALLO: pubspec sin version: $LINEA"; exit 1; }
+          echo "VER=$VER" >> $GITHUB_ENV
+          echo "VCODE=$VCODE" >> $GITHUB_ENV
+          echo "Versión de verdad: v$VER · versionCode $VCODE"
 
       - name: 3. Configurar Java 17 (Temurin)
         uses: actions/setup-java@v4
@@ -133,7 +160,7 @@ jobs:
           fi
           SRC_APK="build/app/outputs/flutter-apk/app-$VARIANT.apk"
           test -f "$SRC_APK" || { echo "No existe $SRC_APK"; exit 1; }
-          ARM_APK="$GITHUB_WORKSPACE/Dopamine-Detox-Phone-v17.9.14-arm64-$VARIANT.apk"
+          ARM_APK="$GITHUB_WORKSPACE/Dopamine-Detox-Phone-v$VER-arm64-$VARIANT.apk"
           cp "$SRC_APK" "$ARM_APK"
           echo "ARM_APK=$ARM_APK" >> $GITHUB_ENV
           echo "APK_VARIANT=$VARIANT" >> $GITHUB_ENV
@@ -155,7 +182,7 @@ jobs:
           [ "$PESO_MB" -le 120 ] || echo "AVISO: el entregable pesa ${PESO_MB} MB (revisar R8/strip)"
           echo "== BADGING =="
           "$AAPT2" dump badging "$APK" | tee "$GITHUB_WORKSPACE/informes-apk/aapt2-badging.txt" | grep -E '^package:|^sdkVersion:|^targetSdkVersion:|^native-code:'
-          grep -q "^package: name='com.fuego.launcher' versionCode='1709014' versionName='17.9.14'" "$GITHUB_WORKSPACE/informes-apk/aapt2-badging.txt" || { echo "FALLO: identidad inesperada (se esperaba 17.9.14/1709014)"; exit 1; }
+          grep -q "^package: name='com.fuego.launcher' versionCode='$VCODE' versionName='$VER'" "$GITHUB_WORKSPACE/informes-apk/aapt2-badging.txt" || { echo "FALLO: identidad inesperada (se esperaba $VER/$VCODE)"; exit 1; }
           grep -q "^native-code: 'arm64-v8a'" "$GITHUB_WORKSPACE/informes-apk/aapt2-badging.txt" || { echo "FALLO: el entregable no es arm64-v8a exclusivo"; exit 1; }
           echo "== FIRMA (apksigner verify) =="
           "$APKSIGNER" verify --print-certs --verbose "$APK" | tee "$GITHUB_WORKSPACE/informes-apk/apksigner-verify.txt" | sed -n '1,14p'
@@ -174,8 +201,8 @@ jobs:
           DUPES=$(echo "$AUTHS" | tr ';' '\n' | sort | uniq -d)
           [ -z "$DUPES" ] || { echo "CONFLICTO REAL DETECTADO — authorities duplicadas: $DUPES"; exit 1; }
           cat > "$GITHUB_WORKSPACE/informes-apk/validacion-resumen.txt" <<RESUMEN
-          VALIDACIÓN FORENSE v17.9.14 — TODO PASS
-          - Identidad: com.fuego.launcher · versionName 17.9.14 · versionCode 1709014
+          VALIDACIÓN FORENSE v$VER — TODO PASS
+          - Identidad: com.fuego.launcher · versionName $VER · versionCode $VCODE
           - ABI exclusiva: arm64-v8a · variante: $APK_VARIANT · peso: ${PESO_MB} MB
           - Firma: esquema v2 verificado con la llave FIJA (keys/fuego-debug.keystore)
           - Baseline Profile: baseline.prof presente (ART precompila las rutas críticas)
@@ -185,6 +212,7 @@ jobs:
           echo "VALIDACIÓN FORENSE: IDENTIDAD + ABI + FIRMA + BASELINE + AUTHORITIES — PASS"
 
       - name: 6c. Compilar APK x86_64 DEBUG (emulador del CI — la ABI del release es arm64 por ley)
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         run: |
           cd "$APP_DIR"
           # El release del proyecto es arm64 puro (el Redmi): el emulador del CI
@@ -202,9 +230,10 @@ jobs:
           echo "Variante del E2E: debug x86_64"
 
       - name: 6d. Liberar disco para el emulador (los builds R8 llenan el runner)
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         run: |
           set -e
-          E2E_APK="$GITHUB_WORKSPACE/Dopamine-Detox-Phone-v17.9.14-x86_64-e2e.apk"
+          E2E_APK="$GITHUB_WORKSPACE/Dopamine-Detox-Phone-v$VER-x86_64-e2e.apk"
           cp "$APK_PATH" "$E2E_APK"
           echo "APK_PATH=$E2E_APK" >> $GITHUB_ENV
           mkdir -p "$GITHUB_WORKSPACE/informes-apk/compose-reports"
@@ -231,6 +260,7 @@ jobs:
           free -m || true
 
       - name: 7b. FAIL-FAST SIN KVM (el boot infierno muere aquí en 3 s)
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         run: |
           if ! ls -la /dev/kvm >/dev/null 2>&1; then
             echo "::error::/dev/kvm ausente — el emulador nacería por software (el infierno del boot). Abortando rápido para no quemar la ronda."
@@ -239,6 +269,7 @@ jobs:
           echo "/dev/kvm presente: el boot respira acelerado."
 
       - name: 7c. Cache de system-images + AVD (jamás otra descarga de 2 GB)
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         uses: actions/cache@v4
         with:
           path: |
@@ -248,12 +279,14 @@ jobs:
           key: avd-api34-default-x86_64-v3
 
       - name: 7. Habilitar aceleración KVM
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: 8. Emulador Android Real (360x800 Redmi) · Flujos E2E 10/10 + gfxinfo + persistencia
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -265,6 +298,7 @@ jobs:
           script: bash "$GITHUB_WORKSPACE/tools/ci/e2e.sh"
 
       - name: 8a1. LA FOTO ANCLA NO SE ENCOGE (bounds idénticos en 01 y 02)
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         run: |
           python3 - <<'PY'
           import re, sys
@@ -285,6 +319,7 @@ jobs:
           PY
 
       - name: 8a2. Verificar el reorden real y su persistencia (drag & drop)
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         continue-on-error: true   # el gesto del input motionevent es flajo bajo SwiftShader; el MoveApp lo certifica Robolectric
         run: |
           python3 - <<'PY'
@@ -315,6 +350,7 @@ jobs:
           PY
 
       - name: 8b. Gfxinfo — exigir 0 frames congelados / 0 deadlines perdidos
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         continue-on-error: true   # SwiftShader no es el Redmi: la cifra se publica en el PDF
         run: |
           python3 - <<'PY'
@@ -337,6 +373,7 @@ jobs:
           PY
 
       - name: 8c. PARIDAD DOM — la casa nativa contra el DOM web85 medido (Playwright @360×800)
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         run: |
           # v17.9.13-r35 · LA CAPTURA ES LA REVELADA (02): el orden_antes vive
           # EN PLENO DRAG (el dedo abajo mueve el contador) y el reposo (01)
@@ -346,11 +383,13 @@ jobs:
           cat screenshots/dom-paridad.json
 
       - name: "8c2. Side-by-side visual · la casa nativa vs el WebView web85 (para el PDF)"
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         continue-on-error: true
         run: |
           python3 tools/ci/comparar_visual.py screenshots tools/ci/refs
 
       - name: 8d. INFORME PDF VISUAL (capturas a página completa)
+        if: github.event_name == 'workflow_dispatch' && inputs.con_emulador == true
         run: |
           python3 - <<'PY'
           import json, os
@@ -369,14 +408,17 @@ jobs:
                                 if cert.get('ok') else 'FALLO: ' + '; '.join(cert.get('fallas', []))[:80])
           json.dump(s, open('screenshots/resumen.json', 'w'), indent=2)
           PY
-          python3 "$GITHUB_WORKSPACE/tools/ci/informe_visual.py" \
-            screenshots "$GITHUB_WORKSPACE/informe-visual-v17.9.14.pdf" screenshots/resumen.json
-          ls -la "$GITHUB_WORKSPACE/informe-visual-v17.9.14.pdf"
+          FUEGO_VER="v$VER" python3 "$GITHUB_WORKSPACE/tools/ci/informe_visual.py" \
+            screenshots "$GITHUB_WORKSPACE/informe-visual-v$VER.pdf" screenshots/resumen.json
+          ls -la "$GITHUB_WORKSPACE/informe-visual-v$VER.pdf"
 
-      - name: 8e. ZIP ligero de evidencia + ZIP del código fuente
+      - name: 8e. ZIP del código fuente (siempre) + evidencia ligera (con emulador)
         run: |
-          (cd screenshots && zip -q "$GITHUB_WORKSPACE/evidencia-visual-v17.9.14.zip" *.png *.xml *.txt *.json) || true
-          git -C "$GITHUB_WORKSPACE" archive --format=zip -o "$GITHUB_WORKSPACE/DOPAMINE-DETOX-PHONE-v17.9.14-src.zip" HEAD
+          # EL ZIP DEL FUENTE NACE SIEMPRE (el APK no cuelga del emulador).
+          git -C "$GITHUB_WORKSPACE" archive --format=zip -o "$GITHUB_WORKSPACE/DOPAMINE-DETOX-PHONE-v$VER-src.zip" HEAD
+          if [ -d screenshots ]; then
+            (cd screenshots && zip -q "$GITHUB_WORKSPACE/evidencia-visual-v$VER.zip" *.png *.xml *.txt *.json) || true
+          fi
           ls -la "$GITHUB_WORKSPACE"/*.zip
 
       - name: "9. Publicar evidencia como Artifact (best-effort — la cuota manda)"
@@ -384,7 +426,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: evidencia-ci-android-v17.9.14
+          name: evidencia-ci-android-v${{ env.VER }}
           path: |
             ${{ env.ARM_APK }}
             screenshots/
@@ -392,60 +434,67 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-      - name: 9b. RELEASE v17.9.14 · APK arm64 + PDF + evidencia + fuente
+      - name: 9b. RELEASE · APK arm64 + evidencia + fuente (el tag lo bautiza el pubspec)
         if: always()
         run: |
-          TAG="v17.9.14"
-          cat > /tmp/notas-v17.9.14.md <<'NOTAS'
-          ## FUEGO · Dopamine Detox Phone v17.9.14 — LOS CINCO AJUSTES QUIRÚRGICOS DEL REDMI
+          TAG="v$VER"
+          cat > /tmp/notas-release.md <<'NOTAS'
+          ## FUEGO · Dopamine Detox Phone v18.0.1 — LA LÍNEA CORRECTA
 
-          **① EL TOQUE QUE MIENTE (zona de las 4 apps):** un swipe horizontal o vertical sobre las
-          CUATRO disparaba por error el toque corto y abría una app. La ley nueva: el toque SOLO
-          se dispara si el desplazamiento total entre down y up — `hypot(dx, dy)` — es
-          estrictamente menor que `viewConfiguration.touchSlop` y no hubo ningún gesto activo
-          (menú, arrastre ni swipe). La ley vive en `LeyToqueCorto` (pura, probada en el banco JVM).
+          Los CINCO AJUSTES QUIRÚRGICOS del Redmi visten SU versión de verdad. La sesión
+          anterior los entregó como v17.9.14 POR ENCIMA de la v18.0.0 (la migración de seis
+          pantallas): la línea de versiones retrocedió. El Director corrigió la ley: el
+          siguiente salto vive en la 18.0.1 (versionCode 1800001) — el MISMO árbol JVM-verde
+          de los cinco ajustes, ahora con su identidad correcta.
 
-          **② LA DIRECCIÓN DEL CAJÓN (la ley r85):** el cajón se abría con swipe hacia la
-          IZQUIERDA; el original (`f-safe` onPointerUp del bundle r85) manda
-          `|dx|>60 && |dx|>1.5|dy| → dx>0 ? drawer : league` — swipe hacia la DERECHA. La casa
-          remapa el pager: página 0 = CAJÓN, página 1 = HOME (inicial). El dedo de izquierda a
-          derecha arrastra la casa y el cajón entra con transición fluida 1:1.
+          **① EL TOQUE QUE MIENTE (zona de las 4 apps):** un swipe sobre las CUATRO ya no abre
+          ninguna app: el toque corto SOLO dispara si el desplazamiento total down→up
+          (`hypot(dx, dy)`) es estrictamente menor que `viewConfiguration.touchSlop` y no hubo
+          gesto activo (menú, arrastre, swipe). Ley pura en `LeyToqueCorto`, probada en el
+          banco JVM (LeyTurboV17914Test).
 
-          **③ EL DIRECTO A LA PANTALLA DE CONFIRMACIÓN (la ley `askTrigger:!1`):** el estado
-          por defecto del bundle r85 (offset 32425) vive `askTrigger:!1` — la selección de
-          motivos («¿QUÉ TE TRAJO AQUÍ?») está DESACTIVADA por defecto: la dosis pasa DIRECTO
-          al aliento (foto ancla + 15 s). El código del trigger NO se borra: respira detrás del
-          flag `pedirMotivoEnPase` (persistido en SharedPreferences, `false` por defecto).
+          **② LA DIRECCIÓN DEL CAJÓN (la ley r85):** el original (`f-safe` onPointerUp, offset
+          ~85841) manda `|dx|>60 && |dx|>1.5|dy| → dx>0 ? drawer : league` — el cajón nace con
+          swipe hacia la DERECHA. El pager remapeado: página 0 = CAJÓN, página 1 = HOME
+          (inicial). El dedo de izquierda a derecha arrastra la casa y el cajón entra con
+          transición fluida 1:1; el swipe a la izquierda ya no abre nada (la LIGA vivirá ahí).
+
+          **③ EL DIRECTO AL ALIENTO (la ley `askTrigger:!1`):** el estado por defecto del bundle
+          r85 (offset 32425) vive `askTrigger:!1` — los motivos («¿QUÉ TE TRAJO AQUÍ?»)
+          DESACTIVADOS por defecto: la dosis pasa DIRECTO al aliento (foto ancla + 15 s). El
+          código del trigger NO se borra: respira detrás del flag `pedirMotivoEnPase`
+          (persistido en SharedPreferences, `false` por defecto).
 
           **④ LA FRASE QUE NO SE QUIERE:** «TOCA OTRA DOSIS PARA CAMBIARLA · EL ALIENTO NACE DE
           NUEVO» — eliminada de la hoja por mandato del Director (el bundle la trae como
           `.pa-switch-law` aria-hidden; el Director manda su muerte: override deliberado, la
           trayectoria queda escrita en el fuente).
 
-          **⑤ EL FUEGO REAL EN LA ENTREGA (45 → 25):** el recibo («Gmail · 15 MIN») ahora muestra
-          el fuego REAL del usuario y su llama AUTÉNTICA — el MISMO motor `FuegoFlame` de la home
-          (FlamaEngine seed 7, jamás un icono inventado) — encogiéndose en GPU
-          (graphicsLayer, ley de escala `0.78 + 0.30·fuego/100` del bundle) mientras el número
-          cuenta 45 → 25 (redraw puro, cero recomposición por frame). Al completar la animación
-          (1,1 s) la app destino nace AL INSTANTE (`getLaunchIntentForPackage` =
-          FLAG_ACTIVITY_NEW_TASK), sin esperas muertas.
+          **⑤ EL FUEGO REAL EN LA ENTREGA (45 → 25):** el recibo («Gmail · 15 MIN») muestra el
+          fuego REAL y la llama AUTÉNTICA — el MISMO motor `FuegoFlame` de la home (FlamaEngine
+          seed 7, jamás un icono inventado) — encogiéndose en GPU (graphicsLayer, ley de escala
+          `0.78 + 0.30·fuego/100` del bundle) mientras el número cuenta 45 → 25 (redraw puro,
+          cero recomposición por frame). Al completar la animación (1,1 s) la app destino nace
+          AL INSTANTE (`getLaunchIntentForPackage` = FLAG_ACTIVITY_NEW_TASK), sin esperas muertas.
 
-          **CI TURBO:** `ci-fast.yml` valida cada push en JVM (3-5 min, sin emulador). El
-          emulador real queda reservado a ESTE workflow (dispatch/tag) como PUERTA DE CIERRE:
-          KVM fail-fast, cache de system-images, muro de 60 min. Certificación de los 8 antes
-          de firmar el PDF.
+          **CI:** `ci-fast.yml` valida cada push en JVM (3-5 min). ESTE workflow entrega el APK
+          SIN emulador (~15 min): la certificación E2E (capturas + PDF + dom-paridad) vive
+          detrás de la puerta `con_emulador` (dispatch, a mano) — el APK jamás cuelga de ella.
+          El nombre del APK, la identidad aapt2 y el tag se LEEN del pubspec (paso 2b):
+          jamás otro sello viejo.
 
-          **Entrega:** APK arm64-v8a optimizado (firma fija `keys/fuego-debug.keystore`, versionCode 1709014), PDF visual con las capturas a página completa, evidencia ligera y ZIP del fuente.
+          **Entrega:** APK arm64-v8a optimizado (firma fija `keys/fuego-debug.keystore`,
+          versionCode 1800001), forense aapt2/apksigner/baseline, ZIP del fuente (git archive).
           NOTAS
-          echo '```' >> /tmp/notas-v17.9.14.md
-          cat informes-apk/validacion-resumen.txt >> /tmp/notas-v17.9.14.md 2>/dev/null || echo "(informes no generados)" >> /tmp/notas-v17.9.14.md
-          echo '```' >> /tmp/notas-v17.9.14.md
-          echo '```' >> /tmp/notas-v17.9.14.md
-          cat screenshots/dom-paridad.json >> /tmp/notas-v17.9.14.md 2>/dev/null || true
-          echo '```' >> /tmp/notas-v17.9.14.md
+          echo '```' >> /tmp/notas-release.md
+          cat informes-apk/validacion-resumen.txt >> /tmp/notas-release.md 2>/dev/null || echo "(informes no generados)" >> /tmp/notas-release.md
+          echo '```' >> /tmp/notas-release.md
+          echo '```' >> /tmp/notas-release.md
+          cat screenshots/dom-paridad.json >> /tmp/notas-release.md 2>/dev/null || true
+          echo '```' >> /tmp/notas-release.md
           gh release create "$TAG" \
-            --title "FUEGO · v17.9.14 · Los cinco ajustes quirúrgicos del Redmi" \
-            --notes-file /tmp/notas-v17.9.14.md \
+            --title "FUEGO · v$VER · La línea correcta — los cinco ajustes quirúrgicos" \
+            --notes-file /tmp/notas-release.md \
             || gh release view "$TAG" || true
           # ── EL APK ES LA ENTREGA CRÍTICA: sube solo y se verifica ──
           if [ -n "$ARM_APK" ] && [ -f "$ARM_APK" ]; then
@@ -462,9 +511,9 @@ jobs:
             echo "FALLO: no hay APK arm64 para publicar (el build falló)"; exit 1
           fi
           # ── Evidencia (best-effort: el APK ya está a salvo) ──
-          for f in "$GITHUB_WORKSPACE/informe-visual-v17.9.14.pdf" \
-                   "$GITHUB_WORKSPACE/evidencia-visual-v17.9.14.zip" \
-                   "$GITHUB_WORKSPACE/DOPAMINE-DETOX-PHONE-v17.9.14-src.zip"; do
+          for f in "$GITHUB_WORKSPACE/informe-visual-v$VER.pdf" \
+                   "$GITHUB_WORKSPACE/evidencia-visual-v$VER.zip" \
+                   "$GITHUB_WORKSPACE/DOPAMINE-DETOX-PHONE-v$VER-src.zip"; do
             [ -f "$f" ] || { echo "Sin evidencia: $(basename "$f")"; continue; }
             for intento in 1 2 3; do
               gh release upload "$TAG" "$f" --clobber && break

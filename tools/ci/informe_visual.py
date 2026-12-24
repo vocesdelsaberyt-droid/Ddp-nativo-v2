@@ -34,6 +34,9 @@ PIES = {
     "08_cajon_buscador_riel.png": "EL CAJÓN — cápsula del buscador encendida + riel A-Z pegado al borde derecho",
 }
 
+VER = os.environ.get("FUEGO_VER", "v18.0.1")
+
+
 def font():
     for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
               "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
@@ -60,10 +63,10 @@ def main():
     c.rect(0, 0, PW, PH, fill=1, stroke=0)
     y = PH - 40
     c.setFont(f, 16); c.setFillColorRGB(*EMBER)
-    c.drawString(30, y, "FUEGO · Dopamine Detox Phone v17.9.14")
+    c.drawString(30, y, f"FUEGO · Dopamine Detox Phone {VER}")
     y -= 20
     c.setFont(f, 10); c.setFillColorRGB(*INK2)
-    c.drawString(30, y, "Informe visual · El ritual del pase completo (v17.9.14) · capturas reales a página completa")
+    c.drawString(30, y, f"Informe visual · La línea correcta ({VER}) · capturas reales a página completa")
     y -= 26
     c.setFont(f, 9); c.setFillColorRGB(*INK)
     filas = [

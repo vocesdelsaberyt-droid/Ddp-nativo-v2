@@ -1,4 +1,41 @@
 ╔══════════════════════════════════════════════════════════════════════╗
+═ REGISTRO DE CAMBIOS · v18.0.1 · LA LÍNEA CORRECTA ═
+╚══════════════════════════════════════════════════════════════════════╝
+Los CINCO AJUSTES QUIRÚRGICOS del Redmi visten SU versión de verdad. La
+sesión anterior los entregó como v17.9.14 POR ENCIMA de la v18.0.0 (la
+migración seis pantallas): la línea retrocedió 18.0.0 → 17.9.14. El
+Director corrigió la ley: el salto siguiente vive en la 18.0.1 ·
+versionCode 1800001 — el MISMO árbol JVM-verde de los cinco ajustes, con
+su identidad correcta.
+
+Código: cero cambios de app (los cinco ajustes ya viven aquí desde la
+entrega anterior, probados por LeyTurboV17914Test). Esta ronda cura el
+CANAL, no la casa:
+
+· ci-fast.yml · EL FILTRO ROTO: `branches: ain]` — el `[` de `[main]`
+  se perdió en una edición; GitHub rechazaba cada push en ~8 s («Invalid
+  workflow file»). El carril turbo de 3-5 min vuelve a la vida.
+· unzip-and-build.yml · LA VERSIÓN DE VERDAD (paso 2b): el nombre del
+  APK, la identidad aapt2 (versionCode/versionName), el tag del release,
+  el PDF y los ZIP se LEEN del pubspec.yaml — jamás otro sello viejo
+  clavado (el bug que bautizó «v17.9.14» un árbol ya muerto).
+· unzip-and-build.yml · EL APK NO CUELGA DEL EMULADOR: la certificación
+  E2E (capturas + PDF + dom-paridad) respira detrás de la puerta
+  `con_emulador` (workflow_dispatch, default false). El APK + forense +
+  Release nacen SIEMPRE (~15 min): la entrega turbo sin la corrida lenta.
+· tools/ci/e2e.sh · EL CAJÓN ENTRA AUN CON SWIFTSHADER DESPISTADO: la
+  corrida del tag v17.9.14 (24 PASS · 26 FAIL) murió en cascada tras UN
+  solo swipe de 300 ms — el input del emulador degrada los MOVE y el
+  dedo soltaba sin cruzar el slop del pager (el WARN del flujo 05 es el
+  mismo morro). abre_cajon(): 600 ms + hasta 4 intentos con sondeo del
+  riel entre intentos, JAMÁS keyevent 4 en el bucle (el ATRÁS sin
+  BackHandler en la home mata la actividad).
+· Diagnóstico con la evidencia del CI: la captura 06_cajon_sello_pase de
+  la corrida 62 muestra la HOME viva (el cajón jamás abrió) mientras el
+  banco JVM (swipeRight → cajón) está VERDE — la app respira correcta;
+  el gesto del emulador era el mentiroso.
+
+╔══════════════════════════════════════════════════════════════════════╗
 ═ REGISTRO DE CAMBIOS · v17.9.14 · LOS CINCO AJUSTES QUIRÚRGICOS (MODO TURBO) ═
 ╚══════════════════════════════════════════════════════════════════════╝
 Base: v18.0.0-r9 (todo su trabajo se CONSERVA · versión etiquetada 17.9.14
