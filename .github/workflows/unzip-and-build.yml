@@ -109,11 +109,54 @@ jobs:
           test -d "$SDK/ndk/27.0.12077973" || { echo "NDK 27.0.12077973 no pudo instalarse tras 3 intentos"; exit 1; }
           echo "NDK 27.0.12077973 presente: AGP no descargará nada en afterEvaluate"
 
-      - name: 4c. Cache de los android-all de Robolectric (Maven Central devuelve 429 bajo fuego)
+      - name: 4c. Cache del android-all de Robolectric (restore)
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-android-all-14-10818077
+          key: robolectric-android-all-14-10818077-r2
+
+      - name: 4c2. PREFETCH del android-all antes de los tests (el 429 de Central muere aquí)
+        run: |
+          # v18.0.1-r2 · CORRIDA 65: 48/64 tests rojos SIN UN SOLO FALLO DE
+          # CÓDIGO — todos por «HTTP 429» de repo1.maven.org al bajar el jar
+          # android-all IN DENTRO de los tests. El fetcher de Robolectric
+          # (MavenArtifactFetcher) mira primero ~/.m2 y sale temprano con
+          # «Found %s in local maven repository» — así que el jar se baja
+          # AQUÍ, con reintentos largos (curl reinicia el 429 solo) y se
+          # valida contra el .sha512 OFICIAL de Central. Durante los tests
+          # la red ya no existe.
+          M2="$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7"
+          mkdir -p "$M2"
+          BASE="https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7"
+          N="android-all-instrumented-14-robolectric-10818077-i7"
+
+          # El jar (120 MB): 4 intentos, cada uno con 12 reintentos curl.
+          if [ ! -f "$M2/$N.jar" ] || [ "$(stat -c%s "$M2/$N.jar")" -lt 100000000 ]; then
+            VERDE=0
+            for intento in 1 2 3 4; do
+              curl -fL --retry 12 --retry-all-errors --retry-delay 10 --connect-timeout 30 -C - \
+                -o "$M2/$N.jar" "$BASE/$N.jar" && VERDE=1 && break
+              echo "Intento $intento del jar falló (el 429 es transitorio). Esperando 30 s…"
+              rm -f "$M2/$N.jar"
+              sleep 30
+            done
+            [ "$VERDE" = "1" ] || { echo "Central agotó 4x12 intentos del jar"; exit 1; }
+          fi
+
+          # El .pom y las sumas oficiales (los pequeños casi nunca 429).
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 8 -o "$M2/$N.pom" "$BASE/$N.pom"
+          for ext in jar.sha512 pom.sha512 jar.sha1 pom.sha1; do
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 8 -o "$M2/$N.$ext" "$BASE/$N.$ext"
+          done
+
+          # La integridad se firma contra el .sha512 OFICIAL de Central.
+          echo "$(cat "$M2/$N.jar.sha512")  $M2/$N.jar" | sha512sum -c - || { echo "Jar corrupto contra .sha512 oficial"; exit 1; }
+          echo "$(cat "$M2/$N.pom.sha512")  $M2/$N.pom" | sha512sum -c - || { echo "POM corrupto contra .sha512 oficial"; exit 1; }
+
+          T=$(stat -c%s "$M2/$N.jar")
+          echo "Jar android-all local: $T bytes — Robolectric lo encontrará sin tocar la red"
+          [ "$T" -gt 100000000 ] || { echo "El jar pesa menos de lo esperado"; exit 1; }
+          ls -la "$M2"
 
       - name: 4d. Python de la certificación (Pillow, numpy, reportlab)
         run: |
